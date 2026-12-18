@@ -1,3 +1,4 @@
+import motion from "./movimento.css";
 import css from "./lote.css";
 export const lote = [
   "Percurso",
@@ -246,6 +247,7 @@ export function portfolio(i, d, esc, links, fonts, script) {
     fonts[1] +
     ")}" +
     css +
+    motion +
     '</style><body class="t' +
     i +
     '"><header>' +

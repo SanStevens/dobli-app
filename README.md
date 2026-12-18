@@ -78,9 +78,9 @@ Para usar Chromium já instalado, defina a variável CHROMIUM com o caminho do e
 
 O mascote foi fornecido para o projeto Dobli. As licenças das fontes estão em [assets](assets). O app incorpora Inter, Lora, Plus Jakarta Sans, Lucide, PDF.js, pdf-lib, Tesseract.js e os dados de idioma português. Consulte as licenças dos pacotes antes de distribuir.
 
-## Lote 1 em revisão
+## Modelos de portfólio
 
-Em **Gerar meu Portfólio**, preencha os dados e abra **Ver modelos**. O seletor identifica os dez novos visuais com o prefixo “Lote 1”. Os dezesseis anteriores continuam disponíveis. A prévia do site permite testar o menu. O PDF é uma versão estática em A4, sem os controles do site.
+Em **Gerar meu Portfólio**, preencha os dados e abra **Ver modelos**. O seletor mostra os 26 visuais pelo nome. A troca preserva as miniaturas e a posição de leitura. A prévia do site permite testar o menu. O PDF é uma versão estática em A4, sem os controles do site.
 
 Veja a [comparação individual](docs/lote-1.md) antes de aprovar o lote. Percurso e Órbita são interpretações parciais por falta de capturas do conteúdo carregado. As referências originais permanecem fora do repositório. Nenhum outro lote foi iniciado.
 

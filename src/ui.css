@@ -768,3 +768,187 @@ header button,
 .models.p .rail {
   min-height: 116px;
 }
+
+/* Dobras nos cartões e respostas ao toque */
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hero:before,
+.hero:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: 46%;
+  height: 84%;
+  right: 0;
+  top: 0;
+  background: #ffffff18;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  transform-origin: top right;
+}
+.hero:after {
+  background: #ffffff26;
+  clip-path: polygon(36% 0, 100% 0, 78% 51%);
+}
+.hero.coral:before {
+  clip-path: polygon(0 0, 100% 0, 100% 93%, 62% 54%);
+}
+.hero.coral:after {
+  clip-path: polygon(0 0, 79% 0, 62% 54%);
+}
+.hero i:first-child {
+  border: 1px solid #ffffff66;
+  box-shadow: inset 0 2px 8px #ffffff24;
+}
+.hero i:last-child {
+  box-shadow: 0 4px 12px #12211b19;
+}
+.hero i:last-child svg {
+  stroke-width: 2.6;
+}
+[data-screen="home"] .wave:after {
+  box-shadow: none;
+}
+.models.p .choice {
+  position: relative;
+}
+.models.p .choice.active:after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff8ec
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l4 4L19 6' fill='none' stroke='%230b7a4e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center/18px no-repeat;
+  box-shadow: 0 1px 5px #12211b33;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main[data-screen="home"] > .hero {
+    animation: arrive 0.36s cubic-bezier(0.2, 0.8, 0.26, 1.2) backwards;
+  }
+  main[data-screen="home"] > .hero:last-child {
+    animation-delay: 55ms;
+  }
+  main[data-screen="choose"] > .option {
+    animation: arrive 0.28s ease-out backwards;
+  }
+  main[data-screen="choose"] > .option + .option {
+    animation-delay: 30ms;
+  }
+  main[data-screen="choose"] > .option + .option + .option {
+    animation-delay: 60ms;
+  }
+  main[data-screen="choose"] > .option + .option + .option + .option {
+    animation-delay: 90ms;
+  }
+  .hero:before,
+  .hero:after,
+  .hero i:first-child,
+  .option i,
+  .option > svg {
+    transition: transform 0.32s cubic-bezier(0.2, 0.85, 0.2, 1.4);
+  }
+  .hero:is(:focus-visible, :active):after {
+    transform: scale(1.22);
+  }
+  .hero:active i:first-child,
+  .option:active i {
+    transform: rotate(-9deg) scale(1.1);
+  }
+  .models.p .choice.active:after {
+    animation: stamp 0.28s ease-out;
+  }
+  .models .choice {
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  .models #preview > iframe,
+  .models #preview > canvas:first-child {
+    animation: paper-in 0.28s cubic-bezier(0.2, 0.76, 0.25, 1);
+    transform-origin: left center;
+  }
+  .models #preview.reverse > iframe,
+  .models #preview.reverse > canvas:first-child {
+    --angle-in: 14deg;
+    transform-origin: right center;
+  }
+  .review[open] {
+    animation: arrive 0.22s ease-out;
+  }
+  .progress div {
+    transform-origin: left;
+    animation: progress-in 0.32s ease-out;
+  }
+  main[data-screen="home"] .art.wave {
+    animation:
+      greet 0.6s ease-out,
+      breathe 3.6s 0.6s ease-in-out infinite;
+  }
+  main[data-screen="export"] > .art,
+  main[data-screen="export"] div .art {
+    animation:
+      greet 0.58s ease-out,
+      breathe 3.6s 0.58s ease-in-out infinite;
+  }
+  main > .panel.suggest {
+    animation: arrive 0.34s ease-out;
+  }
+  @media (hover: hover) {
+    .hero:hover:after {
+      transform: scale(1.18);
+    }
+    .hero:hover:before {
+      transform: translateX(-5%);
+    }
+    .hero:hover i:first-child,
+    .option:hover i {
+      transform: rotate(-7deg) scale(1.06);
+    }
+    .option:hover > svg {
+      transform: translateX(3px);
+    }
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+@keyframes stamp {
+  from {
+    transform: scale(0.65);
+  }
+  60% {
+    transform: scale(1.14);
+  }
+}
+@keyframes paper-in {
+  from {
+    opacity: 0.6;
+    transform: perspective(860px) rotateY(var(--angle-in, -14deg));
+  }
+}
+@keyframes progress-in {
+  from {
+    transform: scaleX(0.55);
+  }
+}
+@keyframes greet {
+  0% {
+    transform: translateY(4px) rotate(-4deg);
+  }
+  45% {
+    transform: translateY(-6px) rotate(4deg);
+  }
+  75% {
+    transform: rotate(-2deg);
+  }
+}

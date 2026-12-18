@@ -1,0 +1,93 @@
+/* Movimentos de apresentação não ocultam conteúdo nem bloqueiam cliques. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .hero > div:first-child,
+  main > h1,
+  main > header:not(.window header) {
+    animation: welcome 0.42s cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  .hero figure img,
+  .hero .portrait img,
+  .hero .stage img,
+  img.portrait {
+    animation: portraitIn 0.52s cubic-bezier(0.18, 0.8, 0.28, 1);
+  }
+  .window:not([hidden]),
+  dialog[open],
+  .pane:not([hidden]),
+  details[open] > :not(summary) {
+    animation: unfold 0.26s cubic-bezier(0.2, 0.9, 0.35, 1.12);
+  }
+  dialog[open]::backdrop {
+    animation: shade 0.2s ease-out;
+  }
+  .t3 .down {
+    animation: invite 1.7s ease-in-out 3;
+  }
+  .desk button i {
+    transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.25, 1.5);
+  }
+  .desk button:is(:hover, :focus-visible) i {
+    transform: translateY(-5px) rotate(6deg);
+  }
+  .gallery img {
+    transition: scale 0.28s ease-out;
+  }
+  @media (hover: hover) {
+    .gallery img:hover {
+      scale: 1.025;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .grid article,
+    .gallery img,
+    main section h2,
+    #caminho article {
+      animation: approach linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+@keyframes approach {
+  from {
+    opacity: 0.65;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes welcome {
+  from {
+    opacity: 0.65;
+    translate: 0 9px;
+  }
+}
+@keyframes portraitIn {
+  from {
+    clip-path: inset(0 0 14% 0 round 24px);
+    opacity: 0.65;
+  }
+  to {
+    clip-path: inset(0 round 0);
+    opacity: 1;
+  }
+}
+@keyframes unfold {
+  from {
+    scale: 0.97;
+    opacity: 0.45;
+    translate: 0 7px;
+  }
+}
+@keyframes shade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes invite {
+  50% {
+    translate: 0 5px;
+  }
+}

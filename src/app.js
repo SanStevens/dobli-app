@@ -309,8 +309,11 @@ function miniatures(rail, rev) {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {
-          if (!isIntersecting) continue;
-          observer.unobserve(target);
+          if (!isIntersecting) {
+            target.querySelector(".siteThumb")?.remove();
+            continue;
+          }
+          if (target.querySelector(".siteThumb")) continue;
           const id = +target.dataset.action.split(":")[1];
           const preview = document.createElement("div");
           preview.className = "siteThumb";
@@ -318,15 +321,19 @@ function miniatures(rail, rev) {
           frame.setAttribute("sandbox", "");
           frame.tabIndex = -1;
           frame.setAttribute("aria-hidden", "true");
-          frame.srcdoc = site(
+          const thumbnail = site(
             { ...d, gallery: (d.gallery || []).slice(0, 2) },
             id,
+          );
+          frame.srcdoc = thumbnail.replace(
+            "</style>",
+            "*{animation:none!important;transition:none!important}</style>",
           );
           preview.append(frame);
           target.prepend(preview);
         }
       },
-      { root: rail },
+      { root: rail, rootMargin: "0px 100px" },
     );
     miniatureObserver = observer;
     rail.querySelectorAll(".choice").forEach((t) => observer.observe(t));
@@ -680,7 +687,6 @@ function render() {
               '" ' +
               (i === theme ? "selected" : "") +
               ">" +
-              (i >= 16 ? "Lote 1 · " + (i - 15) + " · " : "") +
               name +
               "</option>",
           )
@@ -697,11 +703,7 @@ function render() {
       '</div><div id="preview">Preparando a prévia…</div><div class="rail">' +
       (portfolio
         ? themes.map((name, i) =>
-            btn(
-              "theme:" + i,
-              (i === theme ? "✓ " : "") + name,
-              "choice " + (i === theme ? "active" : ""),
-            ),
+            btn("theme:" + i, name, "choice " + (i === theme ? "active" : "")),
           )
         : list.map((o) =>
             btn(
@@ -788,6 +790,7 @@ function render() {
             btn("existing", "Gerar QR code"));
   }
   root.innerHTML = s;
+  root.dataset.screen = step;
   if (step === "models") {
     if (portfolio)
       root
@@ -797,6 +800,7 @@ function render() {
       active = rail.querySelector(".active");
     rail.scrollLeft =
       active.offsetLeft - rail.offsetLeft - rail.clientWidth / 2 + 64;
+    if (portfolio) active.setAttribute("aria-current", "true");
     preview(rev);
     miniatures(rail, rev);
   }
@@ -821,7 +825,7 @@ async function preview(rev) {
   try {
     if (portfolio && !pdfView) {
       const f = document.createElement("iframe");
-      f.title = "Prévia do site";
+      f.title = "Prévia de " + themes[theme];
       f.setAttribute("sandbox", "allow-scripts");
       f.srcdoc = site(d, theme);
       el.replaceChildren(f);
@@ -846,6 +850,7 @@ async function preview(rev) {
       await doc.destroy();
     }
   } catch (e) {
+    if (rev !== revision) return;
     console.error(e);
     el.textContent =
       "Não consegui gerar a prévia. Confira os dados ou tente outro modelo.";
@@ -1176,11 +1181,42 @@ async function act(action) {
     fileBytes = null;
     return render();
   }
-  if (a === "model" || a === "theme") {
+  if (a === "theme" && portfolio && step === "models") {
+    const target = Number(v);
+    if (!themes[target] || target === theme) return;
+    const rail = root.querySelector(".rail");
+    const previous = rail.querySelector(".active");
+    const active = rail.querySelector('[data-action="theme:' + target + '"]');
+    previous.classList.remove("active");
+    previous.removeAttribute("aria-current");
+    active.classList.add("active");
+    active.setAttribute("aria-current", "true");
+    root.querySelector("#chooseSite").value = v;
+    const el = root.querySelector("#preview");
+    el.classList.toggle("reverse", target < theme);
+    theme = target;
+    fileBytes = null;
+    if (pdfView) el.textContent = "Preparando a prévia…";
+    el.scrollTop = 0;
+    preview(++revision);
+    const r = rail.getBoundingClientRect(),
+      item = active.getBoundingClientRect();
+    if (item.left < r.left || item.right > r.right) {
+      rail.scrollBy({
+        left: item.left - r.left + (item.width - r.width) / 2,
+        behavior:
+          matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          Math.abs(item.left - r.left) > r.width * 1.5
+            ? "instant"
+            : "smooth",
+      });
+    }
+    return;
+  }
+  if (a === "model") {
     fileBytes = null;
     const y = 0;
-    if (a === "model") model = +v;
-    else theme = +v;
+    model = +v;
     render();
     window.scrollTo(
       0,
