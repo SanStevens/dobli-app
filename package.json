@@ -1,0 +1,49 @@
+{
+  "name": "dobli-app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node build.mjs && node test.mjs",
+    "prepare": "node build.mjs",
+    "start": "node build.mjs && expo start",
+    "android": "node build.mjs && expo start --android"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SanStevens/dobli-app.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/SanStevens/dobli-app/issues"
+  },
+  "homepage": "https://github.com/SanStevens/dobli-app#readme",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@tesseract.js-data/por": "^1.0.0",
+    "esbuild": "^0.28.2",
+    "expo": "^54.0.38",
+    "expo-asset": "^12.0.14",
+    "expo-clipboard": "^8.0.8",
+    "expo-file-system": "^19.0.24",
+    "expo-sharing": "^14.0.8",
+    "lucide": "^1.94.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "prettier": "^3.10.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-native": "^0.81.5",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-webview": "^13.15.0",
+    "tesseract.js": "^6.0.1"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

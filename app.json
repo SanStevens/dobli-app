@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Dobli",
+    "slug": "dobli-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": { "package": "com.sanstevens.dobli" },
+    "ios": { "bundleIdentifier": "com.sanstevens.dobli" }
+  }
+}
