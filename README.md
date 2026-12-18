@@ -34,7 +34,7 @@ O projeto usa Expo SDK 54, React Native e uma WebView com o editor incluído no 
 - Uma foto de perfil e até 12 imagens de trabalho, inclusive páginas de PDF. A leitura do LinkedIn usa um PDF fornecido pela pessoa. O link informado aparece no documento.
 - 74 adaptações do caderno de referências, mais Começo para primeiro emprego. A tabela em [src/models.json](src/models.json) registra página, categoria, posição da coluna, cabeçalho, estilo, cor e foto. Em cada grupo de quatro, a ordem é da esquerda para a direita, de cima para baixo. Começo é adicional e compartilha a base de Essencial.
 - Um único gerador em [src/pdf.js](src/pdf.js) mede linhas, pagina colunas e incorpora fontes. A prévia usa PDF.js. A arquitetura é parametrizada e alguns modelos compartilham estruturas. As proporções são aproximações das imagens de referência. Falta validar a fidelidade individual e imprimir em aparelhos reais.
-- Dez temas em [src/site.js](src/site.js). O HTML é independente e os dados são escapados. O PDF de portfólio usa uma composição própria, sem animações. O compartilhamento no celular passa pelo menu do sistema.
+- Dezesseis temas em [src/site.js](src/site.js). O HTML é independente e os dados são escapados. O PDF de portfólio usa uma composição própria, sem animações. O compartilhamento no celular passa pelo menu do sistema.
 - A pasta [docs](docs) reúne capturas do editor em uma janela de 390 × 844 pixels. O nome e os trabalhos são fictícios.
 
 ## Referências de portfólio
@@ -47,13 +47,17 @@ A [lista de Dustin Brett](https://github.com/DustinBrett/developer-portfolios) �
 | Estúdio | [Sawad](https://sawad.framer.website) | Cartão de perfil e título tipográfico em destaque |
 | Caderno | [Lee Robinson](https://leerob.io) | Texto editorial e coluna visual |
 | Tela cheia | [Aashir Khan](https://portfolio-n4sn.vercel.app) | Apresentação central e acesso ao restante da página |
-| Desktop OS | [daedalOS](https://github.com/DustinBrett/daedalOS) | Janelas expansíveis com perfil, trabalhos e contato |
+| Mesa Dobli | [daedalOS](https://github.com/DustinBrett/daedalOS) | Busca, relógio e janelas móveis com minimizar, ampliar e fechar |
 
-Também há Vitrine Social, Minimal Premium, Editorial, Galeria Visual e Cartão Digital.
+Também há Vitrine Social, Essencial, Editorial, Galeria Visual e Cartão Digital. A nova seleção inclui Estudo de caso, Terminal, Ensaio, Mosaico, Perspectiva e Página única. O Terminal oferece comandos por toque. Perspectiva usa CSS. Os temas representam famílias de composição inspiradas no catálogo. Não existe correspondência individual com os 703 sites.
 
 ## Privacidade e publicação
 
+A pessoa autoriza a leitura antes de escolher o arquivo. As fotos passam por uma confirmação e os dados importados são editáveis antes de aceitar. A leitura é local.
+
 Os dados do editor ficam na memória da sessão. Salve o resultado antes de fechar. O compartilhamento nativo cria um arquivo no cache do app. O site exportado inclui os dados visíveis, os projetos e as fotos escolhidas. Confira tudo antes de compartilhar.
+
+Para enviar um site que já está na internet, use **Compartilhar meu site** e informe o endereço HTTPS para criar o QR code localmente. O Dobli não verifica a propriedade ou a disponibilidade desse endereço.
 
 Por padrão a publicação está desligada. O servidor experimental em `server.mjs` escuta em 127.0.0.1 na porta 8787. Para teste local, execute `node server.mjs` e gere o editor com `EXPO_PUBLIC_DOBLI_URL=http://127.0.0.1:8787 node build.mjs`. Abra o HTML no mesmo computador. A publicação exige um toque explícito, entrega link e QR code e expira em 30 dias. Mantenha o endereço privado de remoção separado do endereço público.
 

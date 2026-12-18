@@ -1,3 +1,5 @@
+import { behavior } from "./src/interactive.mjs";
+const digest = createHash("sha256").update(behavior).digest("base64");
 // Optional local publishing service. Serve from a dedicated origin behind HTTPS.
 import http from "node:http";
 import fs from "node:fs/promises";
@@ -28,8 +30,7 @@ const server = http.createServer(async (req, res) => {
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
-      "Content-Security-Policy":
-        "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; sandbox allow-popups allow-popups-to-escape-sandbox",
+      "Content-Security-Policy": `script-src 'sha256-${digest}'; default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox`,
     });
     res.end(body);
   };

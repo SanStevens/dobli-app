@@ -541,3 +541,230 @@ canvas {
 .models .row.buttons button {
   min-height: 48px;
 }
+main {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+main button,
+header button,
+.models .row button,
+.chips button,
+.review button {
+  min-height: 56px;
+}
+.panel,
+.option,
+.hero,
+.review {
+  border-radius: 24px;
+}
+.review {
+  border: none;
+  background: #fff8ec;
+  color: #12211b;
+  padding: 20px;
+  width: min(94%, 460px);
+  max-height: 90dvh;
+}
+.review::backdrop {
+  background: #12211b66;
+}
+.review > * {
+  margin-bottom: 16px;
+}
+.review button {
+  width: 100%;
+}
+.review iframe {
+  height: 37vh;
+}
+.art {
+  position: relative;
+}
+.art.wave:before,
+.art.wave:after {
+  position: absolute;
+  content: "";
+  top: 31%;
+  left: 42%;
+  height: 11%;
+  width: 10%;
+  border-radius: 50%;
+  transform: scaleY(0);
+  background: #fff3da;
+}
+.art.wave:after {
+  top: 34%;
+  left: 65%;
+}
+.ring,
+.celebrate {
+  pointer-events: none;
+  position: fixed;
+  z-index: 100;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+}
+.ring {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #0fa36b;
+  opacity: 0;
+}
+.celebrate {
+  left: 50%;
+  top: 45%;
+  padding: 18px;
+  background: #0b7a4e;
+  color: white;
+  display: grid;
+  place-items: center;
+}
+.celebrate.fly {
+  background: #fff8ec;
+}
+.celebrate i {
+  background: #ff6b4a;
+  position: absolute;
+  height: 12px;
+  width: 6px;
+  opacity: 0;
+}
+.celebrate i:nth-child(even) {
+  background: #0fa36b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main > .art,
+  .center .art,
+  .row .art,
+  .art {
+    animation: breathe 3.6s ease-in-out infinite;
+  }
+  .art.wave:before,
+  .art.wave:after {
+    animation: blink 5s infinite;
+  }
+  .ring {
+    animation: ripple 0.38s ease-out;
+  }
+  .celebrate i {
+    animation: burst 0.7s ease-out;
+  }
+  .fly {
+    animation: flight 0.8s ease-in forwards;
+  }
+  .primary {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.31s cubic-bezier(0.2, 1.8, 0.45, 1);
+  }
+  .primary:after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -40%;
+    width: 32%;
+    background: #ffffff42;
+    transform: skew(-20deg);
+    animation: shine 4s infinite;
+  }
+  .primary:active {
+    transform: scale(0.965);
+  }
+  .hero i:last-child {
+    transition: transform 0.2s;
+  }
+  .hero:is(:active, :hover) i:last-child {
+    transform: translateX(5px);
+  }
+  .chips .chosen {
+    animation: hop 0.24s ease-out;
+  }
+  #preview > canvas,
+  #preview > iframe {
+    transform-origin: left;
+    animation: turn 0.32s ease-out;
+  }
+}
+@keyframes turn {
+  from {
+    opacity: 0.4;
+    transform: perspective(800px) rotateY(-20deg);
+  }
+}
+@keyframes hop {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes shine {
+  0%,
+  75% {
+    left: -42%;
+  }
+  100% {
+    left: 120%;
+  }
+}
+@keyframes blink {
+  0%,
+  94%,
+  99%,
+  100% {
+    transform: scaleY(0);
+  }
+  96%,
+  97% {
+    transform: scaleY(1);
+  }
+}
+@keyframes ripple {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(5);
+  }
+}
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(20px);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(126px);
+  }
+}
+@keyframes flight {
+  to {
+    transform: translate(45vw, -40vh);
+    opacity: 0;
+  }
+}
+.models .sticky {
+  position: static;
+}
+.models .row:has(#chooseSite) select {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+}
+.models.p #preview,
+.models.p #preview > iframe {
+  height: clamp(250px, calc(100dvh - 520px), 520px);
+  min-height: 0;
+}
+.models.p #preview {
+  grid-auto-rows: max-content;
+}
+.models.p #preview > canvas {
+  max-height: clamp(250px, calc(100dvh - 520px), 520px);
+}
+.models.p #preview > iframe {
+  height: clamp(250px, calc(100dvh - 520px), 520px);
+}
+.models.p .rail {
+  min-height: 116px;
+}

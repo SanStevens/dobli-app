@@ -1,3 +1,4 @@
+import { ask, celebrate } from "./feedback";
 import sheet from "../assets/mascote.png";
 import jakarta from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2";
 import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2";
@@ -46,10 +47,14 @@ const art = (n, w) => {
       [128, 76, 96, 131],
       [230, 76, 122, 131],
       [119, 225, 116, 152],
+      [4, 231, 111, 148],
+      [237, 249, 111, 128],
     ][n],
     s = w / a;
   return (
-    '<div aria-hidden="true" class="art" style="width:' +
+    '<div aria-hidden="true" class="art ' +
+    (n === 0 ? "wave" : "") +
+    '" style="width:' +
     w +
     "px;height:" +
     s * h +
@@ -197,6 +202,8 @@ function home() {
   render();
 }
 window.goBack = () => {
+  const modal = document.querySelector("dialog[open]");
+  if (modal) return modal.close();
   if (step === "home" && native) return send("exit");
   step = history.pop() || "home";
   render();
@@ -271,7 +278,7 @@ function suggest(s) {
       s,
     )
   )
-    return "Atendimento ao cliente e operação de caixa em loja de varejo (2 anos), com foco em agilidade e bom relacionamento com o público.";
+    return "Atendimento ao cliente e operação de caixa em loja de varejo (2 anos).";
   let v = s
     .replace(/\s+/g, " ")
     .replace(
@@ -288,7 +295,9 @@ function suggest(s) {
     .replace(/\b(?:pra|pro)\b/gi, (x) => (x === "pro" ? "para o" : "para"));
   return v.charAt(0).toUpperCase() + v.slice(1) + (/[.!?]$/.test(v) ? "" : ".");
 }
-const portfolioModels = [2, 11, 14, 24, 5, 15, 7, 20, 16, 18];
+const portfolioModels = [
+  2, 11, 14, 24, 5, 15, 7, 20, 16, 18, 7, 10, 24, 46, 4, 14,
+];
 function printable() {
   const chosen = models[portfolioModels[theme]];
   return { ...chosen, photo: d.photo ? "circle" : chosen.photo };
@@ -367,12 +376,15 @@ function render() {
         '<div style="display:grid;justify-items:center;margin:18px">' +
         logo +
         "</div><p>Dobra, monta e mostra.</p></div>";
-      setTimeout(() => {
-        if (revision === rev) {
-          step = "intro0";
-          render();
-        }
-      }, 1050);
+      setTimeout(
+        () => {
+          if (revision === rev) {
+            step = "intro0";
+            render();
+          }
+        },
+        matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 760,
+      );
     } else {
       const j = +step.at(-1);
       s =
@@ -403,7 +415,6 @@ function render() {
     s =
       "<header>" +
       logo +
-      btn("profile", svg(UserRound)) +
       '</header><div class="row" style="margin:clamp(4px,4vh,40px) 0 16px"><div>' +
       title("O que vamos montar hoje?") +
       '<p style="margin-top:12px">Escolhe um, eu te guio em poucos toques.</p></div>' +
@@ -659,7 +670,20 @@ function render() {
         "</select>";
     if (portfolio)
       s +=
-        '<div class="row buttons">' +
+        '<select id="chooseSite" aria-label="Escolher modelo de site">' +
+        themes
+          .map(
+            (name, i) =>
+              '<option value="' +
+              i +
+              '" ' +
+              (i === theme ? "selected" : "") +
+              ">" +
+              name +
+              "</option>",
+          )
+          .join("") +
+        '</select><div class="row buttons">' +
         btn("webView", "Site", pdfView ? "" : "chosen") +
         btn("pdfView", "PDF", pdfView ? "chosen" : "") +
         "</div>";
@@ -717,7 +741,15 @@ function render() {
             Globe,
             "Salvar meu site",
             "Arquivo HTML com seus trabalhos.",
-          ) + opt("publish", Link, "Publicar meu site", "Criar link e QR code")
+          ) +
+          opt(
+            "publish",
+            Link,
+            PUBLISH_URL ? "Publicar meu site" : "Compartilhar meu site",
+            PUBLISH_URL
+              ? "Criar link e QR code"
+              : "Gerar QR code de um link existente",
+          )
         : "") +
       opt(
         "pdf",
@@ -742,15 +774,23 @@ function render() {
           '</div><img id="qr" alt="QR code" style="width:220px;margin:auto">' +
           next("copy", "Copiar link do meu site") +
           btn("wa", "Enviar no WhatsApp") +
-          btn("unpublish", "Retirar do ar")
+          (deleteToken
+            ? btn("unpublish", "Retirar do ar")
+            : btn("resetLink", "Trocar endereço"))
         : PUBLISH_URL
           ? "<p>Qualquer pessoa com o link poderá ver os dados e imagens da prévia. O link expira em 30 dias. Guarde o endereço para remoção.</p>" +
             next("confirm", "Publicar agora")
           : "<p>O serviço de publicação ainda não foi conectado. Você já pode salvar o site completo para hospedar.</p>" +
-            next("html", "Salvar meu site"));
+            next("html", "Salvar meu site") +
+            '<label>Já publicou seu site? Cole o endereço<input type="url" id="address" maxlength="900" placeholder="https://meusite.com"></label>' +
+            btn("existing", "Gerar QR code"));
   }
   root.innerHTML = s;
   if (step === "models") {
+    if (portfolio)
+      root
+        .querySelector("button[data-action=zoom]")
+        .previousElementSibling.replaceWith(root.querySelector("#chooseSite"));
     const rail = document.querySelector(".rail"),
       active = rail.querySelector(".active");
     rail.scrollLeft =
@@ -762,6 +802,7 @@ function render() {
     QR.toDataURL(link).then((x) => {
       if (rev === revision) document.querySelector("#qr").src = x;
     });
+    if (!deleteToken) return;
     const field = document.createElement("textarea");
     field.readOnly = true;
     field.value =
@@ -779,7 +820,7 @@ async function preview(rev) {
     if (portfolio && !pdfView) {
       const f = document.createElement("iframe");
       f.title = "Prévia do site";
-      f.setAttribute("sandbox", "");
+      f.setAttribute("sandbox", "allow-scripts");
       f.srcdoc = site(d, theme);
       el.replaceChildren(f);
       return;
@@ -846,7 +887,7 @@ function extract(text) {
     }
     values[key] = [values[key], l].filter(Boolean).join("\n");
   }
-  Object.assign(d, values);
+  return values;
 }
 async function files(kind) {
   const picker = document.createElement("input");
@@ -859,10 +900,11 @@ async function files(kind) {
         ? "application/pdf"
         : "image/*";
   picker.onchange = async () => {
+    const pending = [];
     const rev = revision,
       progress = (t) => {
         let p = document.querySelector("#progress");
-        if (p) p.textContent = t;
+        if (p) p.innerHTML = t ? art(4, 72) + esc(t) : "";
       };
     try {
       const file = picker.files[0];
@@ -875,16 +917,20 @@ async function files(kind) {
           throw Error("Não encontrei texto. Tente outra foto.");
         imported = value;
       } else if (kind === "photo") {
-        d.photo = await jpeg(file, true);
+        pending.push(await jpeg(file, true));
       } else if (kind === "gallery") {
         for (const f of picker.files) {
-          if (d.gallery.length >= 12) break;
-          d.gallery.push(await jpeg(f));
+          if (d.gallery.length + pending.length >= 12) break;
+          pending.push(await jpeg(f));
         }
       } else {
         const doc = await openPDF(new Uint8Array(await file.arrayBuffer()));
         try {
-          for (let i = 1; i <= doc.numPages && d.gallery.length < 12; i++) {
+          for (
+            let i = 1;
+            i <= doc.numPages && d.gallery.length + pending.length < 12;
+            i++
+          ) {
             progress("Adicionando página " + i);
             let c = await raster(
               doc,
@@ -894,13 +940,30 @@ async function files(kind) {
                 1500 / (await doc.getPage(i)).getViewport({ scale: 1 }).height,
               ),
             );
-            d.gallery.push(c.toDataURL("image/jpeg", 0.85));
+            pending.push(c.toDataURL("image/jpeg", 0.85));
           }
         } finally {
           await doc.destroy();
         }
       }
-      if (rev === revision) render();
+      if (rev !== revision) return;
+      progress("");
+      if (kind !== "read") {
+        if (!pending.length) return notice("Você já adicionou 12 imagens.");
+        const ok = await ask(
+          "Usar estas imagens?",
+          '<p>Confira a seleção antes de adicionar ao perfil.</p><div class="photos">' +
+            pending
+              .map((src) => '<img alt="Prévia" src="' + src + '">')
+              .join("") +
+            "</div>",
+          "Confirmar seleção",
+        );
+        if (!ok || revision !== rev) return;
+        if (kind === "photo") d.photo = pending[0];
+        else d.gallery.push(...pending);
+      }
+      render();
     } catch (e) {
       console.error(e);
       progress("");
@@ -947,6 +1010,7 @@ root.oninput = (e) => {
   }
 };
 root.onchange = (e) => {
+  if (e.target.id === "chooseSite") return act("theme:" + e.target.value);
   if (e.target.id === "filter") {
     filter = e.target.value;
     model = ordered()[0].id;
@@ -963,18 +1027,65 @@ async function act(action) {
     go("choose");
     return;
   }
-  if (["photo", "gallery", "read", "projectPDF"].includes(a)) return files(a);
+  if (["photo", "gallery", "read", "projectPDF"].includes(a)) {
+    const ok = await ask(
+      "Autorizar a leitura?",
+      "<p>O Dobli vai ler " +
+        (a === "read"
+          ? "o currículo para organizar seus dados."
+          : "as imagens para montar seu documento.") +
+        " O conteúdo fica nesta sessão, no aparelho. Nada será enviado à internet sem sua aprovação.</p><p>Escolha apenas arquivos que você tem permissão para usar.</p>",
+      "Autorizar e escolher",
+    );
+    if (ok) return files(a);
+    return;
+  }
   if (a === "delete") {
+    if (!(await ask("Remover esta imagem?", "", "Remover"))) return;
     d.gallery.splice(+v, 1);
     return render();
   }
   if (a === "removePhoto") {
+    if (!(await ask("Remover a foto?", "", "Remover"))) return;
     delete d.photo;
     return render();
   }
   if (a === "extract") {
     imported = document.querySelector("#original").value;
-    extract(imported);
+    const proposed = extract(imported);
+    const labels = {
+      name: "Nome",
+      email: "E-mail",
+      contact: "Telefone",
+      experience: "Experiência",
+      bio: "Resumo",
+      education: "Formação",
+      skills: "Habilidades",
+      languages: "Idiomas",
+      projects: "Projetos",
+    };
+    if (!Object.keys(proposed).length)
+      return notice("Escreva ou envie um texto.");
+    const approved = await ask(
+      "Confira antes de usar",
+      "<p>Edite os campos abaixo. Só estes dados serão substituídos.</p>" +
+        Object.entries(proposed)
+          .map(
+            ([k, v]) =>
+              "<label>" +
+              labels[k] +
+              '<textarea name="' +
+              k +
+              '">' +
+              esc(v) +
+              "</textarea></label>",
+          )
+          .join(""),
+      "Aceitar dados revisados",
+    );
+    if (!approved) return;
+    Object.assign(d, approved);
+    imported = "";
     return go("profile");
   }
   if (a === "example") {
@@ -1003,6 +1114,7 @@ async function act(action) {
     const text = a === "original" ? raw : proposal;
     if (!(d.experience || "").includes(text))
       d.experience = [d.experience, text].filter(Boolean).join("\n");
+    celebrate(svg(Check));
     raw = "";
     return go("profile");
   }
@@ -1064,7 +1176,7 @@ async function act(action) {
   }
   if (a === "model" || a === "theme") {
     fileBytes = null;
-    const y = window.scrollY;
+    const y = 0;
     if (a === "model") model = +v;
     else theme = +v;
     render();
@@ -1105,24 +1217,64 @@ async function act(action) {
     return notice("Aguarde a prévia do PDF.");
   if (["pdf", "html", "share"].includes(a))
     return save(a === "share" ? "pdf" : a, a === "share");
+  if (a === "existing") {
+    const address = url(document.querySelector("#address").value.trim());
+    if (!address.startsWith("https://") || address.length > 1400)
+      return notice("Confira o endereço. Use um link com https.");
+    link = address;
+    deleteToken = "";
+    published = site(d, theme);
+    return render();
+  }
+  if (a === "resetLink") {
+    link = "";
+    return render();
+  }
   if (a === "publish" && link && published !== site(d, theme)) {
-    notice("O link anterior continua ativo. Guarde o endereço de remoção.");
+    if (deleteToken)
+      notice("O link anterior continua ativo. Guarde o endereço de remoção.");
     link = "";
   }
   if (a === "confirm") {
-    const res = await fetch(PUBLISH_URL + "/sites", {
-      method: "POST",
-      body: site(d, theme),
-    });
-    if (!res.ok) throw Error("publicação");
-    const info = await res.json();
-    published = site(d, theme);
-    link = PUBLISH_URL + "/s/" + info.id;
-    deleteToken = info.token;
+    if (!PUBLISH_URL || link || step !== "publish") return;
+    const snapshot = site(d, theme);
+    const ok = await ask(
+      "Publicar este site?",
+      '<p>Confira o que ficará público por 30 dias, incluindo fotos, contatos e experiências. Qualquer pessoa com o link poderá compartilhar o site.</p><iframe sandbox="" title="Site a publicar" srcdoc="' +
+        esc(snapshot) +
+        '"></iframe>',
+      "Confirmar publicação",
+    );
+    if (!ok || step !== "publish" || snapshot !== site(d, theme)) return;
+    const confirm = root.querySelector("[data-action=confirm]");
+    if (!confirm || confirm.disabled) return;
+    confirm.disabled = true;
+    try {
+      const res = await fetch(PUBLISH_URL + "/sites", {
+        method: "POST",
+        body: snapshot,
+      });
+      if (!res.ok) throw Error("publicação");
+      const info = await res.json();
+      published = snapshot;
+      link = PUBLISH_URL + "/s/" + info.id;
+      deleteToken = info.token;
+      celebrate(art(5, 96), true);
+    } finally {
+      confirm.disabled = false;
+    }
     render();
     return;
   }
   if (a === "unpublish") {
+    if (
+      !(await ask(
+        "Retirar o site do ar?",
+        "<p>O endereço deixará de funcionar.</p>",
+        "Retirar do ar",
+      ))
+    )
+      return;
     const res = await fetch(link, {
       method: "DELETE",
       headers: { Authorization: "Bearer " + deleteToken },
