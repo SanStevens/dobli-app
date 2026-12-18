@@ -1,3 +1,4 @@
+import { lote, portfolio } from "./lote";
 import jakarta from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2";
 import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2";
 import { behavior } from "./interactive.mjs";
@@ -18,6 +19,7 @@ export const themes = [
   "Mosaico",
   "Perspectiva",
   "Página única",
+  ...lote,
 ];
 export const esc = (v) =>
   String(v ?? "").replace(
@@ -51,13 +53,15 @@ export function site(d, id) {
     esc(s) +
     '">' +
     esc(t) +
-    " ↗</a>";
+    " ↗︎</a>";
   const links = [d.linkedin, ...(d.networks || "").split("\n")]
     .filter((x) => x && url(x))
     .map((x) => link(url(x), new URL(url(x)).hostname.replace(/^www\./, "")));
   if (d.email)
     links.unshift(link("mailto:" + encodeURIComponent(d.email), "E-mail"));
   const nav = "<nav>" + links.join("") + "</nav>";
+  if (id >= 16)
+    return portfolio(id - 16, d, esc, nav, [jakarta, inter], behavior);
   const block = (t, v) =>
     v ? "<section><h2>" + t + "</h2><p>" + esc(v) + "</p></section>" : "";
   const about = block("Sobre mim", d.bio),

@@ -2,6 +2,38 @@
 export const behavior = String.raw`
 (()=>{
 const all=q=>Array.from(document.querySelectorAll(q))
+const menu=document.querySelector('[data-menu]')
+if(menu){
+ all('form[data-email]').forEach(form=>form.onsubmit=e=>{
+ e.preventDefault()
+ const values=new FormData(form)
+ location.href="mailto:"+encodeURIComponent(form.dataset.email)+"?subject="+encodeURIComponent("Contato de "+values.get('person'))+"&body="+encodeURIComponent(values.get('message'))
+ })
+ const nav=document.querySelector('header nav'),dialog=document.querySelector('dialog')
+ function toggle(open){nav.classList.toggle('open',open);menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'Fechar':'Menu'}
+ menu.onclick=()=>toggle(!nav.classList.contains('open'))
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)})
+ document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href^="#"]')
+ if(a){
+ e.preventDefault()
+ const id=a.getAttribute('href')
+ document.querySelector(id)?.scrollIntoView()
+ all('header a').forEach(n=>n.classList.toggle('active',n.getAttribute('href')===id))
+ }
+ if(!menu.contains(e.target))toggle(false)
+ const zoom=e.target.closest('.zoom')
+ if(zoom||e.target.closest('[data-resume]')){
+ const large=dialog.querySelector('.large')
+ large.replaceChildren()
+ dialog.querySelector('.resume').hidden=!!zoom
+ if(zoom)large.append(zoom.querySelector('img').cloneNode())
+ dialog.showModal()
+ }
+ if(e.target.closest('[data-close]'))dialog.close()
+ if(e.target.closest('[data-print]'))window.print()
+ })
+}
 let z=10
 const windows=all('.window')
 function show(id){

@@ -296,7 +296,8 @@ function suggest(s) {
   return v.charAt(0).toUpperCase() + v.slice(1) + (/[.!?]$/.test(v) ? "" : ".");
 }
 const portfolioModels = [
-  2, 11, 14, 24, 5, 15, 7, 20, 16, 18, 7, 10, 24, 46, 4, 14,
+  2, 11, 14, 24, 5, 15, 7, 20, 16, 18, 7, 10, 24, 46, 4, 14, 7, 4, 1, 11, 14,
+  24, 8, 46, 2, 12,
 ];
 function printable() {
   const chosen = models[portfolioModels[theme]];
@@ -679,6 +680,7 @@ function render() {
               '" ' +
               (i === theme ? "selected" : "") +
               ">" +
+              (i >= 16 ? "Lote 1 · " + (i - 15) + " · " : "") +
               name +
               "</option>",
           )

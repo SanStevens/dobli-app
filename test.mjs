@@ -110,7 +110,7 @@ try {
       if (m.id % 10 === 0) console.log("Modelo " + m.id);
     }
     console.log("Páginas A4 validadas: " + pages);
-    for (let n = 0; n < 16; n++) {
+    for (let n = 0; n < 26; n++) {
       const html = site({ ...data, bio: "<script>alert(1)</script>" }, n);
       if (html.includes("<script>") || !html.includes(data.name))
         throw Error("Site " + n);
@@ -143,7 +143,7 @@ try {
     fs.writeFileSync("build/model-" + i + ".pdf", Buffer.from(src, "base64"));
   for (const w of [320, 390, 1280]) {
     await page.setViewportSize({ width: w, height: 800 });
-    for (let n = 0; n < 16; n++) {
+    for (let n = 0; n < 26; n++) {
       const html = await page.evaluate(
         (n) => window.dobli.site(window.sample, n),
         n,
@@ -159,7 +159,7 @@ try {
       await t.close();
     }
   }
-  console.log("48 combinações de tela e site validadas.");
+  console.log("78 combinações de tela e site validadas.");
 } finally {
   await browser.close();
   execFileSync(process.execPath, ["build.mjs"]);
