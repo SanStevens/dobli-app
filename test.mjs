@@ -73,11 +73,21 @@ try {
         for (let i = 1; i <= doc.numPages; i++) {
           const page = await doc.getPage(i),
             items = (await page.getTextContent()).items;
+          const boxes = [];
           for (const v of items) {
             if (!v.str.trim()) continue;
             const [x, y] = v.transform.slice(4);
             if (x < 0 || y < 14 || y + v.height > 843 || x + v.width > 596)
               throw Error(m.name + " fora da página: " + v.str);
+            if (
+              boxes.some(
+                (b) =>
+                  Math.min(b.right, x + v.width) - Math.max(b.x, x) > 1 &&
+                  Math.min(b.top, y + v.height) - Math.max(b.y, y) > 1,
+              )
+            )
+              throw Error(m.name + " sobreposição: " + v.str);
+            boxes.push({ x, y, right: x + v.width, top: y + v.height });
             text += v.str;
           }
           pages++;
@@ -85,6 +95,11 @@ try {
         if (d === long && !text.includes("TERMINOU"))
           throw Error("Texto perdido " + m.name);
         if (d === data) {
+          window.samples ??= [];
+          let bin = "";
+          for (let start = 0; start < bytes.length; start += 8192)
+            bin += String.fromCharCode(...bytes.subarray(start, start + 8192));
+          window.samples.push(btoa(bin));
           if (doc.numPages > 1) throw Error("Página inesperada " + m.name);
           const c = await raster(doc, 1, 0.48);
           window.thumbnails ??= [];
@@ -124,6 +139,8 @@ try {
       "build/cv" + String(i).padStart(2, "0") + ".jpg",
       Buffer.from(src.split(",")[1], "base64"),
     );
+  for (const [i, src] of (await page.evaluate(() => window.samples)).entries())
+    fs.writeFileSync("build/model-" + i + ".pdf", Buffer.from(src, "base64"));
   for (const w of [320, 390, 1280]) {
     await page.setViewportSize({ width: w, height: 800 });
     for (let n = 0; n < 10; n++) {

@@ -252,6 +252,15 @@ function suggest(s) {
       simple[2]
         .trim()
         .replace(/^atendia clientes?/i, "Atendimento ao cliente")
+        .replace(
+          / e ajudava na escolha de produtos/i,
+          " e auxílio na escolha de produtos",
+        )
+        .replace(/ e mexia (no|com o) caixa/i, " e operação de caixa")
+        .replace(
+          / e arrumava (as )?prateleiras/i,
+          " e organização de prateleiras",
+        )
         .replace(/^mexia no caixa/i, "Operação de caixa")
         .replace(/^arrumava prateleiras/i, "Organização de prateleiras")
         .replace(/[.]?$/, ".")

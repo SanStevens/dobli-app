@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { registerRootComponent } from "expo";
-import { Alert, Linking, StatusBar, Platform, BackHandler } from "react-native";
+import { Alert, Linking, StatusBar, BackHandler } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import * as FS from "expo-file-system/legacy";
