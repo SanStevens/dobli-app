@@ -13,6 +13,8 @@ import bold from "../assets/inter700.ttf";
 import lora from "../assets/lora400.ttf";
 import serifBold from "../assets/lora700.ttf";
 export const colors = {
+  green: "0B7A4E",
+  ink: "12211B",
   berry: "982653",
   navy: "203955",
   plum: "604680",
@@ -28,9 +30,7 @@ export const colors = {
 };
 const color = (hex) =>
   rgb(...hex.match(/../g).map((v) => parseInt(v, 16) / 255));
-const white = color("ffffff"),
-  paper = color("eff3f4"),
-  ink = color("1e2936");
+const white = color("ffffff");
 const W = 595.28,
   H = 841.89;
 export async function generate(d, m, portfolio = false) {
@@ -42,6 +42,13 @@ export async function generate(d, m, portfolio = false) {
       pdf.embedFont(x, { subset: true }),
     ),
   );
+  const motif = m.detail,
+    coral = color("ff6b4a"),
+    mint = color("e3f5ec"),
+    green = color("0fa36b");
+  const paper =
+    motif === "warm" ? color("fff8ec") : motif ? mint : color("eff3f4");
+  const ink = color(motif ? "12211b" : "1e2936");
   const accent = color(colors[m.color]),
     side = (Math.abs(m.side) * W) / 100,
     left = m.side > 0;
@@ -84,6 +91,61 @@ export async function generate(d, m, portfolio = false) {
         rect(p, 0, 0, W, m.head === "frame" ? 18 : 6, accent);
         rect(p, 0, H - 10, W, 10, accent);
       }
+      const edge = left ? side : W - side;
+      if (motif === "inset")
+        p.drawRectangle({
+          x: side + 10,
+          y: 14,
+          width: W - side - 24,
+          height: H - 28,
+          borderWidth: 1,
+          borderColor: green,
+        });
+      if (motif === "spine") rect(p, edge - 2, 0, 4, H, green);
+      if (motif === "steps")
+        for (let j = 0; j < 3; j++)
+          rect(
+            p,
+            0,
+            H - 12 - j * 6,
+            side * (1 - j / 4),
+            4,
+            j === 1 ? coral : mint,
+          );
+      if (motif === "curve") {
+        p.drawEllipse({
+          x: side / 2,
+          y: H * 0.56,
+          xScale: side * 0.56,
+          yScale: 130,
+          color: white,
+        });
+        rect(p, 0, 0, 7, H, green);
+      }
+      if (motif === "silver") rect(p, 13, 0, 3, H, color("a8b3ae"));
+      if (motif === "foot" || motif === "corner")
+        p.drawSvgPath("M0 0 L-90 0 L0 -24 Z", {
+          x: W,
+          y: 0,
+          color: motif === "foot" ? ink : green,
+        });
+      if (motif === "facets" || motif === "marker") {
+        p.drawSvgPath("M0 0 L110 0 L0 28 Z", { x: 0, y: H, color: coral });
+        rect(p, 0, 0, 8, H, green);
+      }
+      if (motif === "bands") {
+        rect(p, 0, 0, W, 12, green);
+        rect(p, left ? side : 0, 12, mainW + 54, 5, coral);
+      }
+      if (motif === "cap" || motif === "plate")
+        rect(p, 0, 0, W, motif === "cap" ? 14 : 23, accent);
+      if (motif === "compass") {
+        rect(p, W / 2 - 56, 18, 112, 1, ink);
+        dot(p, W / 2, 18, 4, ink);
+      }
+      if (motif === "compact") rect(p, 32, H - 27, W - 64, 1, ink);
+      if (motif === "warm") rect(p, 0, 0, 18, H, color("ffe9e2"));
+      if (motif === "splitline") rect(p, 0, 0, W * 0.38, 9, coral);
       if (i) rect(p, mainX, 23, mainW, 1, accent);
     }
     return pages[i];
@@ -179,6 +241,7 @@ export async function generate(d, m, portfolio = false) {
       const p = room(height + 49);
       y += side ? 10 : 4;
       const tint = fg === white ? white : accent;
+      if (motif === "coral") rect(p, x - 4, y, 4, height, coral);
       if (box)
         rect(
           p,
@@ -235,6 +298,23 @@ export async function generate(d, m, portfolio = false) {
               );
           }
           y += 12;
+        } else if (
+          motif &&
+          style === "time" &&
+          label === "Experiência" &&
+          entry.trim()
+        ) {
+          const pp = room(22);
+          dot(pp, x + 5, y + 6, 3, green);
+          const oy = y,
+            oi = i;
+          x += 16;
+          w -= 16;
+          text(entry);
+          x -= 16;
+          w += 16;
+          if (oi === i)
+            rect(pp, x + 4.6, oy + 10, 0.8, Math.max(1, y - oy - 8), green);
         } else text(entry);
         y += 3;
       }
@@ -270,7 +350,7 @@ export async function generate(d, m, portfolio = false) {
   let hx = full ? 30 : mainX,
     hw = full ? W - 60 : mainW,
     hy = 34;
-  const right = ["end", "row", "corner"].includes(m.head);
+  const right = ["end", "row", "corner"].includes(m.head) || motif === "right";
   let px = inSide
     ? sideX + (side - 36 - sz) / 2
     : center
@@ -314,8 +394,29 @@ export async function generate(d, m, portfolio = false) {
       borderColor: accent,
       color: white,
     });
+  if (motif === "ribbon") {
+    rect(p, hx - 6, hy - 9, hw + 12, hh - hy, mint);
+    rect(p, hx - 6, hh - 9, hw + 12, 3, coral);
+  }
+  if (motif === "underline" || motif === "ledge" || motif === "splitline")
+    rect(p, mainX, hh - 5, mainW, 2, accent);
+  if (motif === "right") rect(p, 0, hh - 6, W, 6, coral);
+  if (motif === "round") rect(p, mainX, hh - 8, mainW, 4, green);
   if (sz) {
     let py = 31;
+    if (m.photo === "circle" && motif) {
+      const cx = px + sz / 2,
+        cy = py + sz / 2;
+      dot(
+        p,
+        cx,
+        cy,
+        sz / 2 + 5,
+        motif === "round" || motif === "right" ? coral : green,
+      );
+      dot(p, cx, cy, sz / 2 + 3, white);
+    } else if (motif === "rings" || motif === "plate")
+      rect(p, px - 4, py - 4, sz + 8, sz + 8, coral);
     if (portrait) {
       let im = await pdf.embedJpg(d.photo),
         r = Math.max(sz / im.width, sz / im.height);
@@ -402,10 +503,12 @@ export async function generate(d, m, portfolio = false) {
   if (portfolio || m.category === "Portfólio Visual") {
     const width = grid ? (mainW - 46) / 4 : (mainW - 12) / 2;
     for (let j = 0; j < (d.gallery || []).length; j += 2) {
-      let pp = main.room(148);
+      const space = H - 35 - main.y;
+      const imageHeight = space >= 80 ? Math.min(132, space - 10) : 132;
+      let pp = main.room(imageHeight + 10);
       for (let n = 0; n < 2 && d.gallery[j + n]; n++) {
         const img = await pdf.embedJpg(d.gallery[j + n]),
-          r = Math.min(width / img.width, 132 / img.height);
+          r = Math.min(width / img.width, imageHeight / img.height);
         pp.drawImage(img, {
           x: mainX + n * (width + 12),
           y: H - main.y - img.height * r,
@@ -413,7 +516,7 @@ export async function generate(d, m, portfolio = false) {
           height: img.height * r,
         });
       }
-      main.y += 148;
+      main.y += imageHeight + 10;
     }
   }
   return pdf.save();

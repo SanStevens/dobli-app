@@ -109,6 +109,7 @@ let d = { gallery: [] },
   model = 0,
   theme = 0,
   filter = "",
+  subfilter = "",
   fileBytes,
   link = "",
   deleteToken = "",
@@ -151,13 +152,42 @@ const category = () =>
     Outro: "Elegante",
   })[d.area] || "Profissional";
 const categories = [...new Set(models.map((m) => m.category))];
+function score(m) {
+  const preferred =
+    d.role === "Auxiliar administrativo" && d.area === "Serviços"
+      ? "Simples e Seguro"
+      : category();
+  return (
+    Number(m.category === preferred) * 100 +
+    Number(Boolean(m.detail)) * 10 +
+    Number(Boolean(d.photo) && m.photo === "circle") * 2 +
+    Number(!d.photo && m.photo === "none")
+  );
+}
+function available() {
+  return models.filter((m) => !filter || m.category === filter);
+}
 const ordered = () =>
-  [...models]
-    .sort(
-      (a, b) =>
-        Number(b.category === category()) - Number(a.category === category()),
-    )
-    .filter((m) => !filter || m.category === filter);
+  available()
+    .filter((m) => !subfilter || m.subcategory === subfilter)
+    .sort((a, b) => score(b) - score(a));
+function options(values, selected, all) {
+  return (
+    '<option value="">' +
+    all +
+    "</option>" +
+    values
+      .map(
+        (v) =>
+          "<option " +
+          (v === selected ? "selected" : "") +
+          ">" +
+          esc(v) +
+          "</option>",
+      )
+      .join("")
+  );
+}
 const field = (k, t, h = "", multi = false) =>
   "<label>" +
   t +
@@ -660,22 +690,24 @@ function render() {
       top(3) +
       title("Escolhe o visual") +
       "<p>Toca num modelo e vê como fica com seus dados, na hora.</p>";
-    if (!portfolio)
+    if (!portfolio) {
+      const styles = [...new Set(available().map((x) => x.subcategory))].sort(
+        (a, b) => a.localeCompare(b, "pt-BR"),
+      );
       s +=
-        '<select id="filter" aria-label="Categoria"><option value="">Todas · ' +
-        category() +
-        " primeiro</option>" +
-        categories
-          .map(
-            (c) =>
-              "<option " +
-              (filter === c ? "selected" : "") +
-              ">" +
-              c +
-              "</option>",
-          )
-          .join("") +
-        "</select>";
+        '<div class="cv-filters"><label>Categoria<select id="filter">' +
+        options(categories, filter, "Todas") +
+        '</select></label><label>Estilo<select id="subfilter">' +
+        options(styles, subfilter, "Todos") +
+        "</select></label></div>";
+      s +=
+        '<div class="cv-meta"><span>' +
+        list.length +
+        (list.length === 1 ? " modelo" : " modelos") +
+        "</span><span>" +
+        esc(subfilter || m.category) +
+        "</span></div>";
+    }
     if (portfolio)
       s +=
         '<select id="chooseSite" aria-label="Escolher modelo de site">' +
@@ -697,7 +729,22 @@ function render() {
         "</div>";
     s +=
       '<div class="row"><b>' +
-      (portfolio ? themes[theme] : m.name) +
+      (portfolio
+        ? themes[theme]
+        : '<select id="cvName" aria-label="Escolher currículo">' +
+          list
+            .map(
+              (o) =>
+                '<option value="' +
+                o.id +
+                '" ' +
+                (o.id === model ? "selected" : "") +
+                ">" +
+                esc(o.name) +
+                "</option>",
+            )
+            .join("") +
+          "</select>") +
       "</b>" +
       btn("zoom", "Ampliar") +
       '</div><div id="preview">Preparando a prévia…</div><div class="rail">' +
@@ -1018,8 +1065,12 @@ root.oninput = (e) => {
 };
 root.onchange = (e) => {
   if (e.target.id === "chooseSite") return act("theme:" + e.target.value);
-  if (e.target.id === "filter") {
-    filter = e.target.value;
+  if (e.target.id === "cvName") return act("model:" + e.target.value);
+  if (["filter", "subfilter"].includes(e.target.id)) {
+    if (e.target.id === "filter") {
+      filter = e.target.value;
+      subfilter = "";
+    } else subfilter = e.target.value;
     model = ordered()[0].id;
     render();
   }
@@ -1164,6 +1215,7 @@ async function act(action) {
     )
       return notice("Confira os endereços dos sites.");
     filter = "";
+    subfilter = "";
     model = ordered()[0].id;
     theme =
       {

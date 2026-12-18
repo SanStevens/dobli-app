@@ -952,3 +952,58 @@ header button,
     transform: rotate(-2deg);
   }
 }
+.cv-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cv-filters label {
+  min-width: 0;
+  font-size: 14px;
+}
+.models .cv-filters select,
+.models #cvName {
+  margin-top: 4px;
+  min-height: 56px;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+.models .row:has(#cvName) b {
+  flex: 1;
+  min-width: 0;
+}
+.models #cvName {
+  font: 800 18px Jakarta;
+  margin: 0;
+  color: #0b7a4e;
+  background: #e3f5ec;
+  border-color: transparent;
+}
+.cv-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #5a6b62;
+}
+.models:not(.p) .sticky {
+  position: static;
+}
+.models:not(.p) #preview {
+  height: clamp(240px, calc(100dvh - 510px), 520px);
+  grid-auto-rows: max-content;
+}
+.models:not(.p) #preview canvas {
+  max-height: clamp(240px, calc(100dvh - 510px), 520px);
+}
+.models:not(.p) .rail {
+  min-height: 116px;
+}
+.cv-meta span:first-child {
+  white-space: nowrap;
+}
+.cv-meta span:last-child {
+  margin-left: 12px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}

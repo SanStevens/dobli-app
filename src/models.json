@@ -9,7 +9,8 @@
     "style": "line",
     "photo": "circle",
     "color": "berry",
-    "size": 10
+    "size": 10,
+    "subcategory": "Criativo/Designer"
   },
   {
     "id": 1,
@@ -21,7 +22,8 @@
     "style": "rule",
     "photo": "square",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "subcategory": "Profissional Clássico"
   },
   {
     "id": 2,
@@ -33,7 +35,8 @@
     "style": "line",
     "photo": "square",
     "color": "plum",
-    "size": 10
+    "size": 10,
+    "subcategory": "Duas Colunas com Barra Lateral"
   },
   {
     "id": 3,
@@ -45,7 +48,8 @@
     "style": "dot",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "subcategory": "Executivo/Corporativo"
   },
   {
     "id": 4,
@@ -57,7 +61,8 @@
     "style": "bar",
     "photo": "circle",
     "color": "mint",
-    "size": 10
+    "size": 10,
+    "subcategory": "Duas Colunas Coloridas"
   },
   {
     "id": 5,
@@ -69,7 +74,8 @@
     "style": "dots",
     "photo": "circle",
     "color": "sea",
-    "size": 10
+    "size": 10,
+    "subcategory": "Infográfico/Barras de Habilidade"
   },
   {
     "id": 6,
@@ -81,7 +87,8 @@
     "style": "time",
     "photo": "square",
     "color": "berry",
-    "size": 10
+    "size": 10,
+    "subcategory": "Duas Colunas Coloridas"
   },
   {
     "id": 7,
@@ -93,7 +100,8 @@
     "style": "time",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "subcategory": "Moderno Limpo"
   },
   {
     "id": 8,
@@ -105,7 +113,8 @@
     "style": "label",
     "photo": "square",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "subcategory": "Minimalista"
   },
   {
     "id": 9,
@@ -117,7 +126,8 @@
     "style": "bar",
     "photo": "square",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "subcategory": "Simples Direto"
   },
   {
     "id": 10,
@@ -129,7 +139,8 @@
     "style": "tag",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "subcategory": "Criativo/Designer"
   },
   {
     "id": 11,
@@ -141,7 +152,8 @@
     "style": "label",
     "photo": "square",
     "color": "ocean",
-    "size": 11
+    "size": 11,
+    "subcategory": "Preto e Branco Minimalista"
   },
   {
     "id": 12,
@@ -153,7 +165,8 @@
     "style": "label",
     "photo": "initials",
     "color": "sea",
-    "size": 10
+    "size": 10,
+    "subcategory": "Criativo/Designer"
   },
   {
     "id": 13,
@@ -165,7 +178,8 @@
     "style": "rule",
     "photo": "initials",
     "color": "wine",
-    "size": 10
+    "size": 10,
+    "subcategory": "Duas Colunas Coloridas"
   },
   {
     "id": 14,
@@ -177,7 +191,8 @@
     "style": "rule",
     "photo": "none",
     "color": "sand",
-    "size": 11
+    "size": 11,
+    "subcategory": "Minimalista"
   },
   {
     "id": 15,
@@ -189,7 +204,8 @@
     "style": "rule",
     "photo": "initials",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "subcategory": "Executivo/Corporativo"
   },
   {
     "id": 16,
@@ -201,7 +217,8 @@
     "style": "time",
     "photo": "initials",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "subcategory": "Duas Colunas Preto e Branco"
   },
   {
     "id": 17,
@@ -213,7 +230,8 @@
     "style": "bar",
     "photo": "none",
     "color": "peach",
-    "size": 10
+    "size": 10,
+    "subcategory": "Simples Direto"
   },
   {
     "id": 18,
@@ -225,7 +243,8 @@
     "style": "rule",
     "photo": "initials",
     "color": "mint",
-    "size": 10
+    "size": 10,
+    "subcategory": "Minimalista"
   },
   {
     "id": 19,
@@ -237,7 +256,8 @@
     "style": "rule",
     "photo": "initials",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "subcategory": "Duas Colunas com Barra Lateral"
   },
   {
     "id": 20,
@@ -249,7 +269,8 @@
     "style": "time",
     "photo": "initials",
     "color": "wine",
-    "size": 10
+    "size": 10,
+    "subcategory": "Minimalista"
   },
   {
     "id": 21,
@@ -261,7 +282,8 @@
     "style": "dots",
     "photo": "none",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "subcategory": "Profissional Clássico"
   },
   {
     "id": 22,
@@ -273,7 +295,8 @@
     "style": "stripe",
     "photo": "none",
     "color": "slate",
-    "size": 11
+    "size": 11,
+    "subcategory": "Minimalista"
   },
   {
     "id": 23,
@@ -285,127 +308,158 @@
     "style": "line",
     "photo": "initials",
     "color": "forest",
-    "size": 10
+    "size": 10,
+    "subcategory": "Duas Colunas com Barra Lateral"
   },
   {
     "id": 24,
     "name": "Diagonal",
-    "category": "Portfólio Visual",
+    "category": "Profissional",
     "page": 31,
     "side": 38,
     "head": "angle",
     "style": "dot",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 1,
+    "subcategory": "Duas Colunas com Barra Lateral",
+    "magnificPage": 4
   },
   {
     "id": 25,
     "name": "Pilar",
-    "category": "Portfólio Visual",
+    "category": "Profissional",
     "page": 31,
     "side": 40,
     "head": "solid",
     "style": "dot",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 2,
+    "subcategory": "Duas Colunas com Barra Lateral",
+    "magnificPage": 4
   },
   {
     "id": 26,
     "name": "Clara",
-    "category": "Profissional",
+    "category": "Moderno e Limpo",
     "page": 31,
     "side": 33,
     "head": "row",
     "style": "line",
     "photo": "square",
     "color": "clay",
-    "size": 10
+    "size": 10,
+    "origin": 3,
+    "subcategory": "Minimalista",
+    "magnificPage": 5
   },
   {
     "id": 27,
     "name": "Maré",
-    "category": "Portfólio Visual",
+    "category": "Moderno e Limpo",
     "page": 31,
     "side": 39,
     "head": "pale",
     "style": "dot",
     "photo": "circle",
     "color": "sea",
-    "size": 10
+    "size": 10,
+    "origin": 4,
+    "subcategory": "Infográfico/Barras de Habilidade",
+    "magnificPage": 5
   },
   {
     "id": 28,
     "name": "Prisma",
-    "category": "Moderno e Limpo",
+    "category": "Simples e Seguro",
     "page": 32,
     "side": 36,
     "head": "split",
     "style": "bar",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 5,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 6
   },
   {
     "id": 29,
     "name": "Grafite",
-    "category": "Simples e Seguro",
+    "category": "Profissional",
     "page": 32,
     "side": 34,
     "head": "solid",
     "style": "rule",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 6,
+    "subcategory": "Duas Colunas Preto e Branco",
+    "magnificPage": 6
   },
   {
     "id": 30,
     "name": "Brasão",
-    "category": "Moderno e Limpo",
+    "category": "Criativo",
     "page": 32,
     "side": 36,
     "head": "solid",
     "style": "rule",
     "photo": "initials",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "origin": 7,
+    "subcategory": "Duas Colunas Coloridas",
+    "magnificPage": 7
   },
   {
     "id": 31,
     "name": "Orquídea",
-    "category": "Portfólio Visual",
+    "category": "Moderno e Limpo",
     "page": 32,
     "side": 34,
     "head": "rail",
     "style": "tag",
     "photo": "circle",
     "color": "plum",
-    "size": 10
+    "size": 10,
+    "origin": 8,
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 7
   },
   {
     "id": 32,
     "name": "Eixo",
-    "category": "Portfólio Visual",
+    "category": "Profissional",
     "page": 33,
     "side": -37,
     "head": "corner",
     "style": "dot",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 9,
+    "subcategory": "Duas Colunas com Barra Lateral",
+    "magnificPage": 8
   },
   {
     "id": 33,
     "name": "Nuvem",
-    "category": "Portfólio Visual",
+    "category": "Moderno e Limpo",
     "page": 33,
     "side": 0,
     "head": "row",
     "style": "grid",
     "photo": "none",
     "color": "ocean",
-    "size": 10
+    "size": 10,
+    "origin": 10,
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 8
   },
   {
     "id": 34,
@@ -413,23 +467,30 @@
     "category": "Elegante",
     "page": 33,
     "side": 30,
-    "head": "solid",
+    "head": "pale",
     "style": "rule",
     "photo": "none",
-    "color": "navy",
-    "size": 10
+    "color": "ink",
+    "size": 10,
+    "origin": 11,
+    "subcategory": "Elegante Clássico",
+    "magnificPage": 9,
+    "detail": "spine"
   },
   {
     "id": 35,
     "name": "Mosaico",
-    "category": "Portfólio Visual",
+    "category": "Simples e Seguro",
     "page": 33,
     "side": 32,
     "head": "row",
     "style": "grid",
     "photo": "circle",
     "color": "clay",
-    "size": 10
+    "size": 10,
+    "origin": 12,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 9
   },
   {
     "id": 36,
@@ -441,43 +502,55 @@
     "style": "time",
     "photo": "circle",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "origin": 13,
+    "subcategory": "Foto em Destaque",
+    "magnificPage": 10
   },
   {
     "id": 37,
     "name": "Papel",
-    "category": "Moderno e Limpo",
+    "category": "Simples e Seguro",
     "page": 34,
     "side": 0,
     "head": "center",
     "style": "label",
     "photo": "none",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 14,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 10
   },
   {
     "id": 38,
     "name": "Sereno",
-    "category": "Profissional",
+    "category": "Simples e Seguro",
     "page": 34,
     "side": 0,
     "head": "center",
     "style": "time",
     "photo": "none",
     "color": "sand",
-    "size": 11
+    "size": 11,
+    "origin": 15,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 11
   },
   {
     "id": 39,
     "name": "Dobra",
-    "category": "Simples e Seguro",
+    "category": "Moderno e Limpo",
     "page": 34,
     "side": 35,
     "head": "angle",
     "style": "dot",
     "photo": "circle",
     "color": "ocean",
-    "size": 10
+    "size": 10,
+    "origin": 16,
+    "subcategory": "Minimalista",
+    "magnificPage": 11
   },
   {
     "id": 40,
@@ -489,31 +562,40 @@
     "style": "rule",
     "photo": "square",
     "color": "forest",
-    "size": 10
+    "size": 10,
+    "origin": 17,
+    "subcategory": "Duas Colunas Preto e Branco",
+    "magnificPage": 12
   },
   {
     "id": 41,
     "name": "Índice",
-    "category": "Portfólio Visual",
+    "category": "Moderno e Limpo",
     "page": 35,
     "side": 32,
     "head": "row",
     "style": "bar",
     "photo": "circle",
     "color": "wine",
-    "size": 10
+    "size": 10,
+    "origin": 18,
+    "subcategory": "Infográfico/Barras de Habilidade",
+    "magnificPage": 12
   },
   {
     "id": 42,
     "name": "Oficina",
-    "category": "Simples e Seguro",
+    "category": "Moderno e Limpo",
     "page": 35,
     "side": -31,
     "head": "banner",
     "style": "tag",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 19,
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 13
   },
   {
     "id": 43,
@@ -525,7 +607,10 @@
     "style": "rule",
     "photo": "square",
     "color": "forest",
-    "size": 10
+    "size": 10,
+    "origin": 20,
+    "subcategory": "Duas Colunas Preto e Branco",
+    "magnificPage": 13
   },
   {
     "id": 44,
@@ -534,58 +619,74 @@
     "page": 36,
     "side": 36,
     "head": "solid",
-    "style": "line",
+    "style": "dots",
     "photo": "circle",
-    "color": "navy",
-    "size": 11
+    "color": "green",
+    "size": 10,
+    "origin": 21,
+    "subcategory": "Elegante Clássico",
+    "magnificPage": 14,
+    "detail": "rim"
   },
   {
     "id": 45,
     "name": "Coluna",
-    "category": "Portfólio Visual",
+    "category": "Criativo",
     "page": 36,
     "side": 44,
     "head": "solid",
     "style": "dot",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 22,
+    "subcategory": "Duas Colunas Coloridas",
+    "magnificPage": 14
   },
   {
     "id": 46,
     "name": "Circuito",
-    "category": "Portfólio Visual",
+    "category": "Criativo",
     "page": 36,
     "side": 0,
     "head": "banner",
     "style": "grid",
     "photo": "square",
     "color": "ocean",
-    "size": 10
+    "size": 10,
+    "origin": 23,
+    "subcategory": "Duas Colunas Coloridas",
+    "magnificPage": 15
   },
   {
     "id": 47,
     "name": "Contraste",
-    "category": "Portfólio Visual",
+    "category": "Simples e Seguro",
     "page": 36,
     "side": 40,
     "head": "split",
     "style": "dot",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 24,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 15
   },
   {
     "id": 48,
     "name": "Cápsula",
-    "category": "Portfólio Visual",
+    "category": "Moderno e Limpo",
     "page": 37,
     "side": 0,
     "head": "banner",
     "style": "grid",
     "photo": "circle",
     "color": "sea",
-    "size": 10
+    "size": 10,
+    "origin": 25,
+    "subcategory": "Infográfico/Barras de Habilidade",
+    "magnificPage": 16
   },
   {
     "id": 49,
@@ -597,31 +698,40 @@
     "style": "rule",
     "photo": "square",
     "color": "sea",
-    "size": 10
+    "size": 10,
+    "origin": 26,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 16
   },
   {
     "id": 50,
     "name": "Convite",
-    "category": "Profissional",
+    "category": "Simples e Seguro",
     "page": 37,
     "side": 34,
     "head": "solid",
     "style": "line",
     "photo": "circle",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "origin": 27,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 17
   },
   {
     "id": 51,
     "name": "Arquivo",
-    "category": "Portfólio Visual",
+    "category": "Simples e Seguro",
     "page": 37,
     "side": 34,
     "head": "frame",
     "style": "rule",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 28,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 17
   },
   {
     "id": 52,
@@ -633,43 +743,55 @@
     "style": "dots",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 29,
+    "subcategory": "Criativo/Designer",
+    "magnificPage": 18
   },
   {
     "id": 53,
     "name": "Painel",
-    "category": "Moderno e Limpo",
+    "category": "Simples e Seguro",
     "page": 38,
     "side": 33,
     "head": "pale",
     "style": "line",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 30,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 18
   },
   {
     "id": 54,
     "name": "Estúdio",
-    "category": "Moderno e Limpo",
+    "category": "Simples e Seguro",
     "page": 38,
     "side": 37,
     "head": "pale",
     "style": "rule",
     "photo": "square",
     "color": "peach",
-    "size": 10
+    "size": 10,
+    "origin": 31,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 19
   },
   {
     "id": 55,
     "name": "Ficha",
-    "category": "Portfólio Visual",
+    "category": "Moderno e Limpo",
     "page": 38,
     "side": 33,
     "head": "split",
     "style": "rule",
     "photo": "circle",
     "color": "ocean",
-    "size": 10
+    "size": 10,
+    "origin": 32,
+    "subcategory": "Infográfico/Barras de Habilidade",
+    "magnificPage": 19
   },
   {
     "id": 56,
@@ -681,31 +803,40 @@
     "style": "time",
     "photo": "circle",
     "color": "slate",
-    "size": 11
+    "size": 11,
+    "origin": 33,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 20
   },
   {
     "id": 57,
     "name": "Bosque",
-    "category": "Profissional",
+    "category": "Moderno e Limpo",
     "page": 39,
     "side": 32,
     "head": "rail",
     "style": "rule",
     "photo": "circle",
     "color": "forest",
-    "size": 10
+    "size": 10,
+    "origin": 34,
+    "subcategory": "Minimalista",
+    "magnificPage": 20
   },
   {
     "id": 58,
     "name": "Rota",
-    "category": "Elegante",
+    "category": "Profissional",
     "page": 39,
     "side": 34,
     "head": "solid",
     "style": "time",
     "photo": "circle",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "origin": 35,
+    "subcategory": "Executivo/Corporativo",
+    "magnificPage": 21
   },
   {
     "id": 59,
@@ -717,139 +848,175 @@
     "style": "bar",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 36,
+    "subcategory": "Duas Colunas Preto e Branco",
+    "magnificPage": 21
   },
   {
     "id": 60,
     "name": "Traço",
-    "category": "Portfólio Visual",
+    "category": "Simples e Seguro",
     "page": 40,
     "side": 0,
     "head": "end",
     "style": "grid",
     "photo": "square",
     "color": "ocean",
-    "size": 10
+    "size": 10,
+    "origin": 37,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 22
   },
   {
     "id": 61,
     "name": "Perfil",
-    "category": "Profissional",
+    "category": "Criativo",
     "page": 40,
     "side": 36,
     "head": "solid",
     "style": "line",
     "photo": "circle",
     "color": "navy",
-    "size": 10
+    "size": 10,
+    "origin": 38,
+    "subcategory": "Duas Colunas Coloridas",
+    "magnificPage": 22
   },
   {
     "id": 62,
     "name": "Linha",
-    "category": "Moderno e Limpo",
+    "category": "Simples e Seguro",
     "page": 40,
     "side": 0,
     "head": "row",
     "style": "time",
     "photo": "circle",
     "color": "sand",
-    "size": 11
+    "size": 11,
+    "origin": 39,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 23
   },
   {
     "id": 63,
     "name": "Aurora",
-    "category": "Profissional",
+    "category": "Moderno e Limpo",
     "page": 40,
     "side": -30,
     "head": "frame",
     "style": "rule",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 40,
+    "subcategory": "Minimalista",
+    "magnificPage": 23
   },
   {
     "id": 64,
     "name": "Base",
-    "category": "Profissional",
+    "category": "Simples e Seguro",
     "page": 41,
     "side": 32,
     "head": "row",
     "style": "line",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 41,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 24
   },
   {
     "id": 65,
     "name": "Torre",
-    "category": "Simples e Seguro",
+    "category": "Profissional",
     "page": 41,
     "side": 32,
     "head": "solid",
     "style": "rule",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 42,
+    "subcategory": "Duas Colunas com Barra Lateral",
+    "magnificPage": 24
   },
   {
     "id": 66,
     "name": "Constelação",
-    "category": "Portfólio Visual",
+    "category": "Moderno e Limpo",
     "page": 41,
     "side": 0,
     "head": "end",
     "style": "grid",
     "photo": "circle",
     "color": "plum",
-    "size": 10
+    "size": 10,
+    "origin": 43,
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 25
   },
   {
     "id": 67,
     "name": "Obsidiana",
-    "category": "Simples e Seguro",
+    "category": "Profissional",
     "page": 41,
     "side": 34,
     "head": "solid",
     "style": "rule",
     "photo": "none",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 44,
+    "subcategory": "Duas Colunas Preto e Branco",
+    "magnificPage": 25
   },
   {
     "id": 68,
     "name": "Duo",
-    "category": "Portfólio Visual",
+    "category": "Profissional",
     "page": 42,
     "side": 46,
     "head": "split",
     "style": "bar",
     "photo": "circle",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 45,
+    "subcategory": "Duas Colunas com Barra Lateral",
+    "magnificPage": 26
   },
   {
     "id": 69,
     "name": "Esquina",
-    "category": "Profissional",
+    "category": "Portfólio Visual",
     "page": 42,
     "side": 36,
     "head": "angle",
     "style": "dot",
     "photo": "circle",
     "color": "clay",
-    "size": 10
+    "size": 10,
+    "origin": 46,
+    "subcategory": "Foto em Destaque",
+    "magnificPage": 26
   },
   {
     "id": 70,
     "name": "Agenda",
-    "category": "Portfólio Visual",
+    "category": "Moderno e Limpo",
     "page": 42,
     "side": 0,
     "head": "row",
     "style": "grid",
     "photo": "circle",
     "color": "sand",
-    "size": 10
+    "size": 10,
+    "origin": 47,
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 27
   },
   {
     "id": 71,
@@ -861,31 +1028,40 @@
     "style": "rule",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 48,
+    "subcategory": "Criativo/Designer",
+    "magnificPage": 27
   },
   {
     "id": 72,
     "name": "Assinatura",
-    "category": "Elegante",
+    "category": "Simples e Seguro",
     "page": 43,
     "side": -34,
     "head": "row",
     "style": "rule",
     "photo": "none",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 49,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 28
   },
   {
     "id": 73,
     "name": "Inventário",
-    "category": "Portfólio Visual",
+    "category": "Simples e Seguro",
     "page": 43,
     "side": 0,
     "head": "row",
     "style": "stripe",
     "photo": "square",
     "color": "slate",
-    "size": 10
+    "size": 10,
+    "origin": 50,
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 28
   },
   {
     "id": 74,
@@ -897,6 +1073,567 @@
     "style": "label",
     "photo": "square",
     "color": "ocean",
-    "size": 11
+    "size": 11,
+    "subcategory": "Simples Direto"
+  },
+  {
+    "id": 75,
+    "page": 45,
+    "origin": 58,
+    "category": "Profissional",
+    "subcategory": "Profissional Clássico",
+    "magnificPage": 32,
+    "name": "Norte",
+    "side": 0,
+    "head": "center",
+    "style": "rule",
+    "photo": "none",
+    "color": "ink",
+    "detail": "compass",
+    "size": 10
+  },
+  {
+    "id": 76,
+    "page": 48,
+    "origin": 72,
+    "category": "Profissional",
+    "subcategory": "Profissional Clássico",
+    "magnificPage": 39,
+    "name": "Alameda",
+    "side": 0,
+    "head": "plain",
+    "style": "line",
+    "photo": "circle",
+    "color": "green",
+    "detail": "rim",
+    "size": 10
+  },
+  {
+    "id": 77,
+    "page": 49,
+    "origin": 75,
+    "category": "Profissional",
+    "subcategory": "Executivo/Corporativo",
+    "magnificPage": 41,
+    "name": "Cadência",
+    "side": 34,
+    "head": "solid",
+    "style": "time",
+    "photo": "initials",
+    "color": "green",
+    "detail": "spine",
+    "size": 10
+  },
+  {
+    "id": 78,
+    "page": 52,
+    "origin": 85,
+    "category": "Profissional",
+    "subcategory": "Duas Colunas Preto e Branco",
+    "magnificPage": 46,
+    "name": "Contraponto",
+    "side": -33,
+    "head": "solid",
+    "style": "time",
+    "photo": "circle",
+    "color": "ink",
+    "detail": "silver",
+    "size": 10
+  },
+  {
+    "id": 79,
+    "page": 56,
+    "origin": 101,
+    "category": "Profissional",
+    "subcategory": "Duas Colunas com Barra Lateral",
+    "magnificPage": 54,
+    "name": "Escala",
+    "side": 30,
+    "head": "solid",
+    "style": "dot",
+    "photo": "square",
+    "color": "ink",
+    "detail": "steps",
+    "size": 10
+  },
+  {
+    "id": 80,
+    "page": 57,
+    "origin": 108,
+    "category": "Profissional",
+    "subcategory": "Duas Colunas com Barra Lateral",
+    "magnificPage": 57,
+    "name": "Pátio",
+    "side": 35,
+    "head": "solid",
+    "style": "rule",
+    "photo": "circle",
+    "color": "green",
+    "detail": "inset",
+    "size": 10
+  },
+  {
+    "id": 81,
+    "page": 58,
+    "origin": 110,
+    "category": "Profissional",
+    "subcategory": "Duas Colunas Coloridas",
+    "magnificPage": 58,
+    "name": "Mirante",
+    "side": -32,
+    "head": "split",
+    "style": "bar",
+    "photo": "square",
+    "color": "green",
+    "detail": "bands",
+    "size": 10
+  },
+  {
+    "id": 82,
+    "page": 61,
+    "origin": 123,
+    "category": "Profissional",
+    "subcategory": "Profissional Clássico",
+    "magnificPage": 65,
+    "name": "Síntese",
+    "side": 0,
+    "head": "plain",
+    "style": "grid",
+    "photo": "square",
+    "color": "ink",
+    "detail": "ledge",
+    "size": 10
+  },
+  {
+    "id": 83,
+    "page": 66,
+    "origin": 144,
+    "category": "Profissional",
+    "subcategory": "Executivo/Corporativo",
+    "magnificPage": 75,
+    "name": "Direção",
+    "side": 31,
+    "head": "solid",
+    "style": "rule",
+    "photo": "initials",
+    "color": "green",
+    "detail": "ribbon",
+    "size": 10
+  },
+  {
+    "id": 84,
+    "page": 44,
+    "origin": 54,
+    "category": "Moderno e Limpo",
+    "subcategory": "Minimalista",
+    "magnificPage": 30,
+    "name": "Brisa",
+    "side": 0,
+    "head": "plain",
+    "style": "rule",
+    "photo": "circle",
+    "color": "green",
+    "detail": "corner",
+    "size": 10
+  },
+  {
+    "id": 85,
+    "page": 44,
+    "origin": 55,
+    "category": "Moderno e Limpo",
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 31,
+    "name": "Frescor",
+    "side": 0,
+    "head": "end",
+    "style": "stripe",
+    "photo": "square",
+    "color": "green",
+    "detail": "cap",
+    "size": 10
+  },
+  {
+    "id": 86,
+    "page": 52,
+    "origin": 87,
+    "category": "Moderno e Limpo",
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 47,
+    "name": "Precisão",
+    "side": 0,
+    "head": "end",
+    "style": "grid",
+    "photo": "square",
+    "color": "ink",
+    "detail": "underline",
+    "size": 10
+  },
+  {
+    "id": 87,
+    "page": 56,
+    "origin": 102,
+    "category": "Moderno e Limpo",
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 54,
+    "name": "Cúpula",
+    "side": 0,
+    "head": "banner",
+    "style": "rule",
+    "photo": "square",
+    "color": "ink",
+    "detail": "right",
+    "size": 10
+  },
+  {
+    "id": 88,
+    "page": 59,
+    "origin": 113,
+    "category": "Moderno e Limpo",
+    "subcategory": "Infográfico/Barras de Habilidade",
+    "magnificPage": 60,
+    "name": "Matriz",
+    "side": 0,
+    "head": "plain",
+    "style": "dots",
+    "photo": "square",
+    "color": "green",
+    "detail": "splitline",
+    "size": 10
+  },
+  {
+    "id": 89,
+    "page": 60,
+    "origin": 120,
+    "category": "Moderno e Limpo",
+    "subcategory": "Infográfico/Barras de Habilidade",
+    "magnificPage": 63,
+    "name": "Ritmo",
+    "side": 0,
+    "head": "row",
+    "style": "bar",
+    "photo": "circle",
+    "color": "ink",
+    "detail": "coral",
+    "size": 10
+  },
+  {
+    "id": 90,
+    "page": 62,
+    "origin": 126,
+    "category": "Moderno e Limpo",
+    "subcategory": "Infográfico/Barras de Habilidade",
+    "magnificPage": 66,
+    "name": "Sinal",
+    "side": 0,
+    "head": "plain",
+    "style": "dot",
+    "photo": "square",
+    "color": "green",
+    "detail": "marker",
+    "size": 10
+  },
+  {
+    "id": 91,
+    "page": 63,
+    "origin": 129,
+    "category": "Moderno e Limpo",
+    "subcategory": "Moderno Limpo",
+    "magnificPage": 68,
+    "name": "Arco",
+    "side": 0,
+    "head": "end",
+    "style": "time",
+    "photo": "circle",
+    "color": "green",
+    "detail": "round",
+    "size": 10
+  },
+  {
+    "id": 92,
+    "page": 68,
+    "origin": 149,
+    "category": "Moderno e Limpo",
+    "subcategory": "Infográfico/Barras de Habilidade",
+    "magnificPage": 78,
+    "name": "Método",
+    "side": 0,
+    "head": "row",
+    "style": "grid",
+    "photo": "square",
+    "color": "green",
+    "detail": "cap",
+    "size": 10
+  },
+  {
+    "id": 93,
+    "page": 46,
+    "origin": 61,
+    "category": "Criativo",
+    "subcategory": "Duas Colunas Coloridas",
+    "magnificPage": 34,
+    "name": "Órbita",
+    "side": 32,
+    "head": "solid",
+    "style": "dots",
+    "photo": "circle",
+    "color": "green",
+    "detail": "rings",
+    "size": 10
+  },
+  {
+    "id": 94,
+    "page": 47,
+    "origin": 68,
+    "category": "Criativo",
+    "subcategory": "Duas Colunas Coloridas",
+    "magnificPage": 37,
+    "name": "Contraluz",
+    "side": -35,
+    "head": "solid",
+    "style": "bar",
+    "photo": "square",
+    "color": "green",
+    "detail": "bands",
+    "size": 10
+  },
+  {
+    "id": 95,
+    "page": 51,
+    "origin": 82,
+    "category": "Criativo",
+    "subcategory": "Criativo/Designer",
+    "magnificPage": 44,
+    "name": "Trama",
+    "side": 0,
+    "head": "plain",
+    "style": "time",
+    "photo": "circle",
+    "color": "ink",
+    "detail": "warm",
+    "size": 10
+  },
+  {
+    "id": 96,
+    "page": 57,
+    "origin": 106,
+    "category": "Criativo",
+    "subcategory": "Criativo/Designer",
+    "magnificPage": 56,
+    "name": "Faceta",
+    "side": 0,
+    "head": "plain",
+    "style": "dots",
+    "photo": "circle",
+    "color": "green",
+    "detail": "facets",
+    "size": 10
+  },
+  {
+    "id": 97,
+    "page": 65,
+    "origin": 138,
+    "category": "Criativo",
+    "subcategory": "Criativo/Designer",
+    "magnificPage": 72,
+    "name": "Portal",
+    "side": 34,
+    "head": "pale",
+    "style": "time",
+    "photo": "initials",
+    "color": "green",
+    "detail": "ribbon",
+    "size": 10
+  },
+  {
+    "id": 98,
+    "page": 65,
+    "origin": 140,
+    "category": "Criativo",
+    "subcategory": "Criativo/Designer",
+    "magnificPage": 73,
+    "name": "Curva",
+    "side": 35,
+    "head": "pale",
+    "style": "time",
+    "photo": "initials",
+    "color": "green",
+    "detail": "curve",
+    "size": 10
+  },
+  {
+    "id": 99,
+    "page": 43,
+    "origin": 51,
+    "category": "Portfólio Visual",
+    "subcategory": "Foto em Destaque",
+    "magnificPage": 29,
+    "name": "Fachada",
+    "side": 0,
+    "head": "plain",
+    "style": "stripe",
+    "photo": "square",
+    "color": "ink",
+    "detail": "plate",
+    "size": 10
+  },
+  {
+    "id": 100,
+    "page": 43,
+    "origin": 52,
+    "category": "Portfólio Visual",
+    "subcategory": "Foto em Destaque",
+    "magnificPage": 29,
+    "name": "Estampa",
+    "side": 35,
+    "head": "solid",
+    "style": "line",
+    "photo": "square",
+    "color": "green",
+    "detail": "rings",
+    "size": 10
+  },
+  {
+    "id": 101,
+    "page": 52,
+    "origin": 88,
+    "category": "Portfólio Visual",
+    "subcategory": "Foto em Destaque",
+    "magnificPage": 47,
+    "name": "Palco",
+    "side": 32,
+    "head": "banner",
+    "style": "dot",
+    "photo": "circle",
+    "color": "green",
+    "detail": "right",
+    "size": 10
+  },
+  {
+    "id": 102,
+    "page": 53,
+    "origin": 91,
+    "category": "Portfólio Visual",
+    "subcategory": "Foto em Destaque",
+    "magnificPage": 49,
+    "name": "Lente",
+    "side": 0,
+    "head": "end",
+    "style": "bar",
+    "photo": "square",
+    "color": "green",
+    "detail": "marker",
+    "size": 10
+  },
+  {
+    "id": 103,
+    "page": 62,
+    "origin": 127,
+    "category": "Portfólio Visual",
+    "subcategory": "Foto em Destaque",
+    "magnificPage": 67,
+    "name": "Cena",
+    "side": -34,
+    "head": "pale",
+    "style": "tag",
+    "photo": "circle",
+    "color": "green",
+    "detail": "ribbon",
+    "size": 10
+  },
+  {
+    "id": 104,
+    "page": 66,
+    "origin": 141,
+    "category": "Portfólio Visual",
+    "subcategory": "Foto em Destaque",
+    "magnificPage": 74,
+    "name": "Ensaio",
+    "side": 0,
+    "head": "end",
+    "style": "stripe",
+    "photo": "square",
+    "color": "ink",
+    "detail": "facets",
+    "size": 10
+  },
+  {
+    "id": 105,
+    "page": 44,
+    "origin": 56,
+    "category": "Simples e Seguro",
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 31,
+    "name": "Centro",
+    "side": 0,
+    "head": "center",
+    "style": "grid",
+    "photo": "circle",
+    "color": "ink",
+    "detail": "rim",
+    "size": 10
+  },
+  {
+    "id": 106,
+    "page": 46,
+    "origin": 63,
+    "category": "Simples e Seguro",
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 35,
+    "name": "Texto",
+    "side": 0,
+    "head": "banner",
+    "style": "line",
+    "photo": "none",
+    "color": "ink",
+    "detail": "compact",
+    "size": 10
+  },
+  {
+    "id": 107,
+    "page": 53,
+    "origin": 92,
+    "category": "Simples e Seguro",
+    "subcategory": "Simples Direto",
+    "magnificPage": 49,
+    "name": "Respiro",
+    "side": 0,
+    "head": "end",
+    "style": "rule",
+    "photo": "circle",
+    "color": "ink",
+    "detail": "foot",
+    "size": 10
+  },
+  {
+    "id": 108,
+    "page": 56,
+    "origin": 103,
+    "category": "Simples e Seguro",
+    "subcategory": "Simples Direto",
+    "magnificPage": 55,
+    "name": "Clareza",
+    "side": 0,
+    "head": "plain",
+    "style": "label",
+    "photo": "circle",
+    "color": "ink",
+    "detail": "silver",
+    "size": 10
+  },
+  {
+    "id": 109,
+    "page": 63,
+    "origin": 130,
+    "category": "Simples e Seguro",
+    "subcategory": "Preto e Branco Minimalista",
+    "magnificPage": 68,
+    "name": "Direto",
+    "side": 0,
+    "head": "plain",
+    "style": "rule",
+    "photo": "none",
+    "color": "ink",
+    "detail": "compact",
+    "size": 10
   }
 ]

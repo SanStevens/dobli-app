@@ -32,7 +32,7 @@ O projeto usa Expo SDK 54, React Native e uma WebView com o editor incluído no 
 
 - PDF com texto, TXT e imagem do currículo. O Tesseract lê imagens e páginas sem texto em português no aparelho. O reconhecimento pode errar nomes e datas. Confira os campos antes de exportar. O limite de importação é de 16 MB e 20 páginas.
 - Uma foto de perfil e até 12 imagens de trabalho, inclusive páginas de PDF. A leitura do LinkedIn usa um PDF fornecido pela pessoa. O link informado aparece no documento.
-- 74 adaptações do caderno de referências, mais Começo para primeiro emprego. A tabela em [src/models.json](src/models.json) registra página, categoria, posição da coluna, cabeçalho, estilo, cor e foto. Em cada grupo de quatro, a ordem é da esquerda para a direita, de cima para baixo. Começo é adicional e compartilha a base de Essencial.
+- 110 currículos com prévia em A4. Filtre por categoria e estilo ou escolha pelo nome. A [seleção de 35 novidades e duas revisões](docs/curriculos.md) detalha as adaptações. Começo continua disponível para primeiro emprego. A configuração de cada modelo está em [src/models.json](src/models.json).
 - Um único gerador em [src/pdf.js](src/pdf.js) mede linhas, pagina colunas e incorpora fontes. A prévia usa PDF.js. A arquitetura é parametrizada e alguns modelos compartilham estruturas. As proporções são aproximações das imagens de referência. Falta validar a fidelidade individual e imprimir em aparelhos reais.
 - Dezesseis temas em [src/site.js](src/site.js). O HTML é independente e os dados são escapados. O PDF de portfólio usa uma composição própria, sem animações. O compartilhamento no celular passa pelo menu do sistema.
 - A pasta [docs](docs) reúne capturas do editor em uma janela de 390 × 844 pixels. O nome e os trabalhos são fictícios.
@@ -82,7 +82,7 @@ O mascote foi fornecido para o projeto Dobli. As licenças das fontes estão em 
 
 Em **Gerar meu Portfólio**, preencha os dados e abra **Ver modelos**. O seletor mostra os 26 visuais pelo nome. A troca preserva as miniaturas e a posição de leitura. A prévia do site permite testar o menu. O PDF é uma versão estática em A4, sem os controles do site.
 
-Veja a [comparação individual](docs/lote-1.md) antes de aprovar o lote. Percurso e Órbita são interpretações parciais por falta de capturas do conteúdo carregado. As referências originais permanecem fora do repositório. Nenhum outro lote foi iniciado.
+Veja a [comparação individual](docs/portfolios.md) dos portfólios. Percurso e Órbita são interpretações parciais por falta de capturas do conteúdo carregado. As referências originais permanecem fora do repositório.
 
 Para repetir a verificação, execute `node test-lote.mjs` após instalar o Chromium conforme a seção de validação. O teste gera exemplos fictícios em `build/lote` e verifica larguras, âncoras, menu móvel, janela de imagem e abertura de currículo. O movimento é reduzido durante as capturas para permitir a comparação dos estados finais.
 

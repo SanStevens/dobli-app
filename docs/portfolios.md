@@ -1,4 +1,4 @@
-# Lote 1 · Revisão visual
+# Portfólios · Revisão visual
 
 ## Percurso · Lakshan Rukantha
 
