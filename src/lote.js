@@ -133,13 +133,19 @@ export function portfolio(i, d, esc, links, fonts, script) {
     "</div>";
   const mark = '<b class="mark">' + initials + "</b>";
   const sky = '<div class="sky">' + fold + "</div>";
+  const avatar = d.photo ? face : "";
   const layouts = [
     hero("<div>" + role + name + bio + resume + "</div>" + photo) +
       skillSection +
       work +
       experience +
       contact,
-    hero(lead + sky) + intro + skillSection + experience + work + contact,
+    hero(lead.replace("<div>", "<div>" + avatar) + sky) +
+      intro +
+      skillSection +
+      experience +
+      work +
+      contact,
     hero(
       "<div>" +
         role +
@@ -148,6 +154,7 @@ export function portfolio(i, d, esc, links, fonts, script) {
         action +
         resume +
         "</div><aside>" +
+        avatar +
         mark +
         "<h3>" +
         full +
@@ -164,7 +171,13 @@ export function portfolio(i, d, esc, links, fonts, script) {
       experience +
       contact,
     hero(
-      "<div>" + name + role + bio + "</div>" + anchor("sobre", "↓", "down"),
+      "<div>" +
+        avatar +
+        name +
+        role +
+        bio +
+        "</div>" +
+        anchor("sobre", "↓", "down"),
     ) +
       intro +
       skillSection +
@@ -192,7 +205,7 @@ export function portfolio(i, d, esc, links, fonts, script) {
       '<div class="signature">' +
       full +
       "</div>",
-    hero(lead) +
+    hero(lead.replace("<div>", "<div>" + avatar)) +
       strip +
       work +
       '<div class="pair">' +
@@ -211,7 +224,7 @@ export function portfolio(i, d, esc, links, fonts, script) {
       experience +
       contact +
       work,
-    hero("<div>" + role + name + bio + "</div>") +
+    hero("<div>" + avatar + role + name + bio + "</div>") +
       (work ? anchor("projetos", "Explorar experimentos ↘︎", "band") : "") +
       experience +
       work +

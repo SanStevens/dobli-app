@@ -85,3 +85,11 @@ Em **Gerar meu Portfólio**, preencha os dados e abra **Ver modelos**. O seletor
 Veja a [comparação individual](docs/lote-1.md) antes de aprovar o lote. Percurso e Órbita são interpretações parciais por falta de capturas do conteúdo carregado. As referências originais permanecem fora do repositório. Nenhum outro lote foi iniciado.
 
 Para repetir a verificação, execute `node test-lote.mjs` após instalar o Chromium conforme a seção de validação. O teste gera exemplos fictícios em `build/lote` e verifica larguras, âncoras, menu móvel, janela de imagem e abertura de currículo. O movimento é reduzido durante as capturas para permitir a comparação dos estados finais.
+
+## Interações dos portfólios
+
+![Galeria de demonstração do Dobli](docs/galeria.jpg)
+
+Os 26 modelos de site permitem ampliar o retrato e abrir uma galeria sobre o portfólio. Toque nas setas, deslize horizontalmente ou use as teclas de direção. Para voltar ao conteúdo, use Fechar ou Esc. As transições respeitam a preferência de movimento reduzido. O PDF permanece estático.
+
+Execute `node test-motion.mjs` para verificar os 26 modelos com dados fictícios, retratos, projetos, teclado e movimento reduzido em Chromium. As larguras verificadas são 320, 390, 768 e 1440 pixels. O arquivo de exemplos gerado em build/showroom.json é local.

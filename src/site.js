@@ -78,7 +78,13 @@ export function site(d, id) {
     (d.gallery || [])
       .map(
         (src, i) =>
-          '<img alt="Trabalho ' + (i + 1) + '" src="' + esc(src) + '">',
+          '<img data-label="' +
+          esc((d.projects || "").split("\n").filter(Boolean)[i]) +
+          '" alt="Trabalho ' +
+          (i + 1) +
+          '" src="' +
+          esc(src) +
+          '">',
       )
       .join("") +
     "</div>";
@@ -247,12 +253,14 @@ export function site(d, id) {
     "body{color:#12211b;background:#fff8ec;font-family:Inter,system-ui,sans-serif}h1,h2,strong{font-family:Plus Jakarta Sans,system-ui,sans-serif;color:#12211b}a,span,h2{color:#0b7a4e}a{min-height:56px}nav a{padding:14px 18px}span{background:#e3f5ec}a{border-color:#0b7a4e}header a,nav a{background:#0b7a4e;color:white}body strong{color:#0b7a4e}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important;transform:none!important}}" +
     "@media(prefers-reduced-motion:no-preference){section,header{animation:rise .5s ease-out}a{transition:transform .2s}a:hover{transform:translateY(-3px)}@keyframes rise{from{opacity:0;transform:translateY(12px)}}}@media print{*{animation:none!important}}" +
     motion +
-    "</style><main>" +
+    '</style><body class="design-' +
+    id +
+    '"><main>' +
     layouts[id] +
     "</main>" +
-    ([5, 11].includes(id)
-      ? '<script type="text/javascript">' + behavior + "</script>"
-      : "") +
-    "</html>"
+    '<script type="text/javascript">' +
+    behavior +
+    "</script>" +
+    "</body></html>"
   );
 }

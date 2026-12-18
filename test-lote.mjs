@@ -94,6 +94,8 @@ try {
     await shot("work");
     await p.locator(".zoom").first().click();
     await p.locator("dialog img").waitFor();
+    await p.keyboard.press("ArrowRight");
+    assert.equal(await p.locator(".viewer output").innerText(), "2 / 4");
     await p.keyboard.press("Escape");
     if (i === 0) {
       await p.locator("[data-resume]").first().click();
