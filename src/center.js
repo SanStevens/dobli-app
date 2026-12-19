@@ -1,0 +1,715 @@
+import * as lib from "./library";
+import { createStore } from "zustand/vanilla";
+import {
+  UserRound,
+  FileText,
+  FolderOpen,
+  LockKeyhole,
+  Settings,
+  Heart,
+  BookOpen,
+  ImagePlus,
+  Cloud,
+  Store,
+  Trash2,
+  Download,
+  Check,
+  PenLine,
+} from "lucide";
+import { esc } from "./site";
+import { jpeg, read } from "./read";
+import { ask } from "./feedback";
+import { catalog } from "./catalog";
+
+const fields = {
+  name: "Nome",
+  role: "Profissão",
+  area: "Área",
+  email: "E-mail",
+  contact: "Telefone",
+  city: "Cidade",
+  bio: "Resumo",
+  experience: "Experiências",
+  education: "Formação",
+  courses: "Cursos",
+  certificates: "Certificados",
+  skills: "Habilidades",
+  languages: "Idiomas",
+  projects: "Projetos",
+  linkedin: "LinkedIn",
+  networks: "Outras redes",
+};
+const sections = [
+  ["Apresentação", "name", "role", "area", "bio"],
+  ["Contato e redes", "email", "contact", "city", "linkedin", "networks"],
+  ["Experiência e projetos", "experience", "projects"],
+  ["Formação e certificados", "education", "courses", "certificates"],
+  ["Habilidades e idiomas", "skills", "languages"],
+];
+const fmt = (n) =>
+  n < 1048576
+    ? Math.ceil(n / 1024) + " KB"
+    : (n / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) +
+      " MB";
+const normal = () => ({ draft: null, changes: null, filter: "favorites" });
+const ui = createStore(normal);
+export const resetCenter = () => ui.setState(normal());
+export const pages = [
+  "hub",
+  "personal",
+  "origins",
+  "vault",
+  "privacy",
+  "storage",
+  "updates",
+  "book",
+  "collection",
+  "documents",
+  "pickfile",
+  "picktext",
+];
+const asData = (file) =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+export async function archiveFile(file, certificate = false) {
+  const generation = lib.generation();
+  if (
+    !file.size ||
+    file.size > 16 * 1024 * 1024 ||
+    !/[.](pdf|txt|jpe?g|png)$/i.test(file.name)
+  )
+    throw Error("file");
+  const data = await asData(file);
+  if (generation !== lib.generation()) return false;
+  return lib.keep(
+    {
+      id: lib.uid(),
+      kind: "file",
+      name: file.name,
+      certificate,
+      size: file.size,
+      hasImages: true,
+    },
+    { data },
+  );
+}
+async function original(id) {
+  const x = lib.find(id);
+  const { data } = await lib.pictures(id);
+  const ext = x.name.split(".").pop().toLowerCase();
+  const bytes = Uint8Array.from(atob(data.slice(data.indexOf(",") + 1)), (v) =>
+    v.charCodeAt(0),
+  );
+  const type = {
+    pdf: "application/pdf",
+    txt: "text/plain",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+  }[ext];
+  return new File([bytes], x.name, { type });
+}
+function subset(data) {
+  const values = { gallery: [...(data.gallery || [])] };
+  for (const k of [...Object.keys(fields), "photo"])
+    if (data[k]) values[k] = data[k];
+  return values;
+}
+export function center({
+  btn,
+  opt,
+  svg,
+  title,
+  go,
+  render,
+  account,
+  notice,
+  docName,
+}) {
+  const { profile, files, texts, quiet, favorites, recent } = lib.state();
+  const { draft, changes, filter } = ui.getState();
+  const button = (a, t, icon, cls = "") =>
+    btn(a, (icon ? svg(icon) : "") + t, cls);
+  const item = (a, i, t, h) => opt(a, i, t, h);
+  const who = account ? esc(account) : "Modo visitante";
+
+  function view(page) {
+    const usage = ["privacy", "storage"].includes(page) ? lib.usage() : null;
+    if (page === "hub")
+      return (
+        '<section class="identity"><i>' +
+        svg(UserRound) +
+        "</i><div><h1>" +
+        esc(profile?.fields.name || "Meu Dobli") +
+        "</h1><small>" +
+        who +
+        "</small></div></section>" +
+        item(
+          "personal",
+          UserRound,
+          "Meu Perfil Dobli",
+          profile
+            ? "Editar informações e fotos"
+            : "Preencher uma vez e usar quando quiser",
+        ) +
+        item(
+          "documents",
+          FolderOpen,
+          "Meus documentos",
+          lib.all().length + " neste aparelho",
+        ) +
+        item(
+          "collection",
+          Heart,
+          "Favoritos e recentes",
+          "Rever os modelos que escolhi",
+        ) +
+        item(
+          "vault",
+          FileText,
+          "Arquivos e certificados",
+          files.length === 1
+            ? "1 arquivo guardado"
+            : files.length + " arquivos guardados",
+        ) +
+        item(
+          "book",
+          BookOpen,
+          "Textos aprovados",
+          texts.length === 1
+            ? "1 texto para reutilizar"
+            : texts.length + " textos para reutilizar",
+        ) +
+        item(
+          "cloud",
+          Cloud,
+          account ? "Minha conta e cópias" : "Entrar ou criar conta",
+          "Cópias privadas na nuvem",
+        ) +
+        item(
+          "privacy",
+          Settings,
+          "Privacidade e preferências",
+          "Armazenamento, movimento e exclusão",
+        )
+      );
+    if (page === "documents")
+      return (
+        title("Meus documentos") +
+        ["Currículos", "Portfólios"]
+          .map((t, i) =>
+            item(
+              "listKind:" + i,
+              i ? Store : FileText,
+              t,
+              lib.sorted(!!i).length + " neste aparelho",
+            ),
+          )
+          .join("")
+      );
+    if (page === "personal")
+      return (
+        title("Meu Perfil Dobli") +
+        "<p>O perfil fica neste aparelho. Você escolhe quando usá-lo.</p>" +
+        (lib.all().length
+          ? button("origins", "Preencher com um documento", FolderOpen)
+          : "") +
+        '<div class="portrait">' +
+        (draft.photo
+          ? '<img alt="Foto de perfil" src="' + draft.photo + '">'
+          : "") +
+        button(
+          "profilePhoto",
+          draft.photo ? "Trocar foto" : "Adicionar foto",
+          ImagePlus,
+        ) +
+        (draft.photo ? button("dropPhoto", "Remover foto") : "") +
+        "</div>" +
+        sections
+          .map(
+            ([label, ...keys], i) =>
+              '<details class="fold" ' +
+              (!i ? "open" : "") +
+              "><summary>" +
+              label +
+              "</summary>" +
+              keys
+                .map(
+                  (k) =>
+                    "<label>" +
+                    fields[k] +
+                    ([
+                      "bio",
+                      "experience",
+                      "projects",
+                      "education",
+                      "courses",
+                      "certificates",
+                      "skills",
+                      "networks",
+                    ].includes(k)
+                      ? '<textarea rows="3" data-person="' +
+                        k +
+                        '">' +
+                        esc(draft[k]) +
+                        "</textarea>"
+                      : '<input data-person="' +
+                        k +
+                        '" value="' +
+                        esc(draft[k]) +
+                        '">') +
+                    "</label>",
+                )
+                .join("") +
+              "</details>",
+          )
+          .join("") +
+        '<section class="draft"><h2>Fotos de trabalhos</h2><div class="photos">' +
+        draft.gallery
+          .map((src, i) =>
+            button(
+              "dropWork:" + i,
+              '<img src="' +
+                src +
+                '" alt="Remover trabalho ' +
+                (i + 1) +
+                '">' +
+                svg(Trash2),
+            ),
+          )
+          .join("") +
+        "</div>" +
+        button("profileWork", "Adicionar fotos", ImagePlus) +
+        "</section>" +
+        button("saveProfile", "Salvar meu perfil", Check, "primary") +
+        (profile ? button("deleteLocal:profile", "Excluir perfil", Trash2) : "")
+      );
+    if (page === "origins")
+      return (
+        title("Escolha um documento") +
+        lib
+          .all()
+          .map((x) =>
+            item(
+              "fromDoc:" + x.id,
+              FileText,
+              esc(docName(x)),
+              x.portfolio ? "Portfólio" : "Currículo",
+            ),
+          )
+          .join("")
+      );
+    if (page === "updates")
+      return (
+        title("Atualizar documentos?") +
+        "<p>Confira as alterações. Escolha onde aplicar. Sites publicados e cópias na nuvem não mudam.</p>" +
+        Object.entries(changes)
+          .map(
+            ([k, { next, old }]) =>
+              '<section class="draft"><b>' +
+              fields[k] +
+              "</b><small>Antes · " +
+              esc(old) +
+              "</small><p>Agora · " +
+              esc(next || "Remover") +
+              "</p></section>",
+          )
+          .join("") +
+        matches()
+          .map(
+            (x) =>
+              '<label class="part"><input type="checkbox" value="' +
+              x.id +
+              '"><span>' +
+              esc(docName(x)) +
+              "<small>" +
+              matching(x)
+                .map((k) => fields[k])
+                .join(", ") +
+              "</small></span></label>",
+          )
+          .join("") +
+        button("allMatches", "Selecionar todos") +
+        button("applyUpdates", "Atualizar selecionados", Check, "primary") +
+        button("skipUpdates", "Manter como estão")
+      );
+    if (page === "vault" || page === "pickfile")
+      return (
+        title(
+          page === "vault" ? "Arquivos e certificados" : "Ler arquivo guardado",
+        ) +
+        "<p>Originais privados neste aparelho. PDF, TXT, JPG ou PNG de até 16 MB.</p>" +
+        (page === "vault"
+          ? button("archiveDoc", "Guardar documento", FolderOpen, "primary") +
+            button("archiveCert", "Guardar certificado", FileText)
+          : "") +
+        (files.length
+          ? files
+              .map(
+                (x) =>
+                  '<section class="draft"><small>' +
+                  (x.certificate ? "Certificado" : "Documento") +
+                  " · " +
+                  fmt(x.size) +
+                  "</small><b>" +
+                  esc(x.name) +
+                  "</b>" +
+                  (page === "vault"
+                    ? button("getFile:" + x.id, "Salvar uma cópia", Download) +
+                      button("deleteLocal:" + x.id, "Excluir", Trash2)
+                    : button("readSaved:" + x.id, "Ler e revisar", FileText)) +
+                  "</section>",
+              )
+              .join("")
+          : "<p>Nenhum arquivo guardado ainda.</p>")
+      );
+    if (page === "book" || page === "picktext")
+      return (
+        title("Textos aprovados") +
+        (texts.length
+          ? texts
+              .map(
+                (x) =>
+                  '<section class="draft"><p>' +
+                  esc(x.text) +
+                  "</p>" +
+                  (page === "book"
+                    ? button("deleteLocal:" + x.id, "Excluir", Trash2)
+                    : button("useText:" + x.id, "Revisar e usar", PenLine)) +
+                  "</section>",
+              )
+              .join("")
+          : "<p>Ao aceitar uma sugestão, marque a opção de guardar o texto para usar em outros documentos.</p>")
+      );
+    if (page === "privacy")
+      return (
+        title("Privacidade e preferências") +
+        "<p>" +
+        who +
+        "</p>" +
+        '<section class="draft"><h2>Dados locais</h2><p>O visitante usa um espaço compartilhado por quem abre o aplicativo neste aparelho. Dados antigos ficam nesse espaço. Ao sair de uma conta, os documentos dela deixam de aparecer.</p><p>Fotos e arquivos só entram na nuvem quando você confirma uma cópia do documento. Os originais ficam aqui.</p></section>' +
+        item(
+          "storage",
+          FolderOpen,
+          "Gerenciar armazenamento",
+          fmt(usage.total) + " estimados",
+        ) +
+        button(
+          "quiet",
+          quiet ? "Usar movimento do sistema" : "Reduzir movimento",
+          Settings,
+        ) +
+        button("clearRecent", "Limpar modelos recentes", Trash2)
+      );
+    if (page === "storage")
+      return (
+        title("Armazenamento") +
+        "<p>" +
+        who +
+        '</p><section class="draft"><small>Espaço local estimado</small><h2>' +
+        fmt(usage.total) +
+        "</h2>" +
+        [
+          ["Documentos", usage.docs],
+          ["Originais", usage.files],
+          ["Perfil e textos", usage.profile],
+        ]
+          .map(
+            ([t, n]) =>
+              '<div class="row"><span>' +
+              t +
+              "</span><b>" +
+              fmt(n) +
+              "</b></div>",
+          )
+          .join("") +
+        "<small>A estimativa pode excluir imagens de versões anteriores e dados técnicos do banco.</small></section>" +
+        button("vault", "Gerenciar arquivos", FolderOpen) +
+        button("documents", "Gerenciar documentos", FileText) +
+        button("wipe", "Apagar dados deste espaço", Trash2)
+      );
+    if (page === "collection") {
+      const keys = filter === "favorites" ? favorites : recent;
+      return (
+        title("Meus modelos") +
+        '<div class="row buttons">' +
+        button(
+          "collectionTab:favorites",
+          "Favoritos",
+          Heart,
+          filter === "favorites" ? "chosen" : "",
+        ) +
+        button(
+          "collectionTab:recent",
+          "Recentes",
+          null,
+          filter === "recent" ? "chosen" : "",
+        ) +
+        "</div>" +
+        (keys.length
+          ? keys
+              .map((key) => catalog.find((x) => x.key === key))
+              .filter(Boolean)
+              .map((x) =>
+                item(
+                  "startDesign:" + x.key,
+                  x.portfolio ? Store : FileText,
+                  esc(x.name),
+                  (x.portfolio ? "Portfólio" : "Currículo") +
+                    " · Criar com este modelo",
+                ),
+              )
+              .join("")
+          : "<p>Escolha um modelo no editor ou toque no coração para encontrá-lo aqui.</p>")
+      );
+    }
+  }
+  function matching(x) {
+    return Object.keys(changes || {}).filter(
+      (k) => x.fields[k] === changes[k].old,
+    );
+  }
+  function matches() {
+    return lib.all().filter((x) => matching(x).length);
+  }
+  async function run(a, v, ctx) {
+    const token = lib.generation();
+    if (a === "personal" || a === "fromDoc") {
+      const id = a === "personal" ? "profile" : v;
+      if (
+        a === "fromDoc" &&
+        !(await ask(
+          "Preencher o perfil?",
+          "<p>O documento vai substituir os campos e fotos da edição. Confira antes de salvar.</p>",
+          "Preencher para revisar",
+        ))
+      )
+        return;
+      const x = lib.find(id),
+        media = x ? await lib.pictures(id) : {};
+      ui.setState({ draft: subset({ ...x?.fields, ...media }) });
+      return a === "personal" ? go("personal") : ctx.back();
+    }
+    if (a === "saveProfile") {
+      if ((draft.name?.length || 0) > 160 || (draft.role?.length || 0) > 160)
+        return notice("Use até 160 caracteres no nome e na profissão.");
+      if (!draft.name?.trim())
+        return notice("Preencha seu nome em Apresentação.");
+      if (
+        !(await ask(
+          "Salvar neste aparelho?",
+          "<p>Guardar as informações e fotos deste perfil em " +
+            who +
+            "? Você decide quando usar em um documento.</p>",
+          "Confirmar e salvar",
+        ))
+      )
+        return;
+      const { gallery, photo, ...data } = draft;
+      const changes = {};
+      for (const k of Object.keys(fields))
+        if (profile?.fields[k] && profile.fields[k] !== data[k])
+          changes[k] = { old: profile.fields[k], next: data[k] || "" };
+      if (
+        !(await lib.keep(
+          {
+            id: "profile",
+            kind: "profile",
+            fields: data,
+            hasImages: !!(photo || gallery.length),
+          },
+          { gallery, photo },
+        ))
+      )
+        return notice("Não foi possível salvar o perfil.");
+      ui.setState({ changes, draft: null });
+      const affected = lib
+        .all()
+        .some((x) =>
+          Object.keys(changes).some((k) => x.fields[k] === changes[k].old),
+        );
+      notice("Perfil salvo neste aparelho.");
+      return ctx.replace(affected ? "updates" : "hub");
+    }
+    if (a === "allMatches") {
+      document
+        .querySelectorAll(".part input")
+        .forEach((c) => (c.checked = true));
+      return;
+    }
+    if (a === "skipUpdates") return ctx.replace("hub");
+    if (a === "applyUpdates") {
+      const ids = Array.from(
+        document.querySelectorAll(".part input:checked"),
+        (x) => x.value,
+      );
+      if (!ids.length)
+        return notice("Escolha os documentos que deseja atualizar.");
+      if (
+        !(await ask(
+          "Atualizar " + ids.length + " documento(s)?",
+          "<p>Apenas os campos iguais aos valores anteriores serão alterados.</p>",
+          "Aplicar alterações",
+        ))
+      )
+        return;
+      let count = 0;
+      for (const x of matches().filter((x) => ids.includes(x.id))) {
+        const updated = { ...x.fields };
+        for (const key of matching(x)) updated[key] = changes[key].next;
+        const {
+          fields,
+          raw,
+          proposal,
+          model,
+          theme,
+          chosen,
+          pinned,
+          updated: time,
+          step,
+          hidden,
+        } = x;
+        if (
+          await lib.keep({
+            ...x,
+            fields: updated,
+            versions: [
+              {
+                fields,
+                raw,
+                proposal,
+                model,
+                theme,
+                chosen,
+                pinned,
+                updated: time,
+                step,
+                hidden,
+              },
+              ...(x.versions || []),
+            ].slice(0, 3),
+          })
+        )
+          count++;
+      }
+      notice(count + " de " + ids.length + " documentos atualizados.");
+      return ctx.replace("hub");
+    }
+    if (
+      a === "profilePhoto" ||
+      a === "profileWork" ||
+      a === "archiveDoc" ||
+      a === "archiveCert"
+    ) {
+      const image = a.startsWith("profile");
+      if (
+        !(await ask(
+          image ? "Escolher imagens?" : "Guardar o original?",
+          image
+            ? "<p>Confira a seleção antes de salvar o perfil. Até 12 fotos de trabalhos.</p>"
+            : "<p>O arquivo será guardado neste aparelho. Use apenas arquivos que você tem permissão para armazenar.</p>",
+          "Autorizar e escolher",
+        ))
+      )
+        return;
+      const picker = document.createElement("input");
+      picker.type = "file";
+      picker.accept = image ? "image/*" : ".pdf,.png,.jpg,.jpeg,.txt";
+      picker.multiple = a === "profileWork";
+      picker.onchange = async () => {
+        try {
+          if (
+            !ctx.active() ||
+            token !== lib.generation() ||
+            !picker.files.length
+          )
+            return;
+          if (image) {
+            if (a === "profilePhoto")
+              draft.photo = await jpeg(picker.files[0], true);
+            else
+              for (const file of picker.files) {
+                if (draft.gallery.length >= 12) break;
+                draft.gallery.push(await jpeg(file));
+              }
+          } else if (!(await archiveFile(picker.files[0], a === "archiveCert")))
+            throw Error();
+          if (ctx.active()) render();
+        } catch {
+          notice("Confira o tipo e o tamanho do arquivo.");
+        }
+      };
+      picker.click();
+      return;
+    }
+    if (a === "dropPhoto" || a === "dropWork") {
+      if (await ask("Retirar da edição?", "", "Retirar")) {
+        if (a === "dropPhoto") delete draft.photo;
+        else draft.gallery.splice(+v, 1);
+        render();
+      }
+      return;
+    }
+    if (a === "deleteLocal") {
+      if (
+        (await ask(
+          "Excluir deste aparelho?",
+          "<p>Os documentos que já usam estes dados serão mantidos.</p>",
+          "Excluir",
+        )) &&
+        (await lib.forget(v))
+      )
+        return v === "profile" ? ctx.replace("hub") : render();
+      return;
+    }
+    if (a === "readSaved") {
+      if (
+        !(await ask(
+          "Ler este arquivo?",
+          "<p>O texto será incluído no rascunho para revisão.</p>",
+          "Ler no aparelho",
+        ))
+      )
+        return;
+      const text = await read(await original(v), () => {});
+      if (ctx.active()) ctx.importText(text);
+      return;
+    }
+    if (a === "getFile") return ctx.download(await original(v));
+    if (a === "quiet") {
+      await lib.preference({ quiet: !quiet });
+      return render();
+    }
+    if (a === "clearRecent") {
+      await lib.preference({ recent: [] });
+      return notice("Lista de recentes limpa.");
+    }
+    if (a === "wipe") {
+      if (
+        !(await ask(
+          "Apagar dados locais?",
+          "<p>Isso exclui documentos, arquivos, perfil, textos e preferências de " +
+            who +
+            " neste aparelho. Não há como desfazer. Cópias na nuvem e outros espaços ficam intactos.</p>",
+          "Apagar dados deste espaço",
+        ))
+      )
+        return;
+      await lib.clear();
+      return ctx.clean();
+    }
+    if (a === "collectionTab") {
+      ui.setState({ filter: v });
+      return render();
+    }
+    if (pages.includes(a)) return go(a);
+  }
+  return { view, run };
+}
+export function editPerson(k, value) {
+  if (ui.getState().draft) ui.getState().draft[k] = value;
+}

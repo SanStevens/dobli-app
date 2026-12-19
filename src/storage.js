@@ -1,7 +1,10 @@
 // Both adapters commit the document and its changed pictures atomically.
-function browserStorage() {
+function browserStorage(scope) {
   const db = new Promise((resolve, reject) => {
-    const req = indexedDB.open("dobli-editor", 1);
+    const req = indexedDB.open(
+      scope ? "dobli-editor-" + scope : "dobli-editor",
+      1,
+    );
     req.onupgradeneeded = () => {
       for (const k of ["docs", "media"]) req.result.createObjectStore(k);
     };
@@ -20,6 +23,11 @@ function browserStorage() {
       let result;
       tx.oncomplete = () => resolve(result);
       tx.onabort = () => reject(Error("save"));
+      if (op === "clear") {
+        docs.clear();
+        media.clear();
+        return;
+      }
       const req = op === "list" ? docs.getAll() : docs.get(id);
       req.onsuccess = () => {
         if (op === "list") {
@@ -47,8 +55,8 @@ function browserStorage() {
     });
   };
 }
-function nativeStorage() {
-  let seq = 0;
+let seq = 0;
+function nativeStorage(scope) {
   const pending = new Map();
   window.dobliReply = (id, error, value) => {
     pending.get(id)?.(error, value);
@@ -66,12 +74,14 @@ function nativeStorage() {
         error ? reject(Error(error)) : resolve(value);
       });
       window.ReactNativeWebView.postMessage(
-        JSON.stringify({ action: "storage", id, data }),
+        JSON.stringify({ action: "storage", id, data: { ...data, scope } }),
       );
     });
 }
-export function storage() {
-  const run = window.ReactNativeWebView ? nativeStorage() : browserStorage();
+export function storage(scope = "") {
+  const run = window.ReactNativeWebView
+    ? nativeStorage(scope)
+    : browserStorage(scope);
   let tail = Promise.resolve();
   return (task) => {
     const job = tail.then(() => run(task));

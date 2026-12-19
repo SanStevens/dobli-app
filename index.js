@@ -71,6 +71,31 @@ function App() {
         }
         return;
       }
+      if (action === "original") {
+        const types = {
+          pdf: "application/pdf",
+          txt: "text/plain",
+          png: "image/png",
+          jpg: "image/jpeg",
+          jpeg: "image/jpeg",
+        };
+        if (!Object.hasOwn(types, data.extension)) return;
+        const file =
+          FS.cacheDirectory +
+          "Dobli-original-" +
+          Date.now() +
+          "." +
+          data.extension;
+        try {
+          await FS.writeAsStringAsync(file, data.content, {
+            encoding: FS.EncodingType.Base64,
+          });
+          await Sharing.shareAsync(file, { mimeType: types[data.extension] });
+        } finally {
+          await FS.deleteAsync(file, { idempotent: true });
+        }
+        return;
+      }
       if (action === "exit") return BackHandler.exitApp();
       if (action === "copy") return await Clipboard.setStringAsync(data);
       if (action === "link" && /^https:\/\/wa.me\//.test(data))

@@ -1,3 +1,4 @@
+import { packedCatalog } from "./catalog-build.mjs";
 import { build } from "esbuild";
 import fs from "node:fs";
 let out = await build({
@@ -14,6 +15,7 @@ let out = await build({
     ".css": "text",
   },
   define: {
+    CATALOG_DATA: JSON.stringify(packedCatalog()),
     TEST_MODE: JSON.stringify(process.env.TEST_MODE === "1"),
     OCR_WORKER: JSON.stringify(
       fs.readFileSync(

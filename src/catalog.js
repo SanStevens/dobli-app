@@ -1,30 +1,185 @@
-import models from "./models.json";
-import { themes } from "./site";
-// IDs are permanent. Append a new theme rather than reusing an old slot.
-const prints = [
-  2, 11, 14, 24, 5, 15, 7, 20, 16, 18, 7, 10, 24, 46, 4, 14, 7, 4, 1, 11, 14,
-  24, 8, 46, 2, 12,
-];
-export const catalog = [
-  ...models.map((m) => ({
-    key: "cv-" + m.id,
-    id: m.id,
-    version: 1,
-    portfolio: false,
-    name: m.name,
-    print: m,
-  })),
-  ...themes.map((name, id) => ({
-    key: "site-" + id,
+import { site, esc } from "./site";
+const { entries, sites } = CATALOG_DATA;
+const registry = new Map(),
+  latest = new Map();
+const keyFor = (portfolio, id) => (portfolio ? "site-" : "cv-") + id;
+function add(meta, portfolio, load) {
+  const { id, version, name, category } = meta,
+    key = keyFor(portfolio, id);
+  const tag = key + "@" + version;
+  if (registry.has(tag) || !Number.isInteger(version) || !name || !category)
+    throw Error("Edição inválida " + tag);
+  const item = {
+    key,
     id,
-    version: 1,
-    portfolio: true,
     name,
-    print: models[prints[id]],
-  })),
-];
-const index = new Map(catalog.map((x) => [x.key, x]));
-if (index.size !== catalog.length || catalog.some((x) => !x.print))
-  throw Error("Confira o catálogo");
-export const design = (portfolio, id) =>
-  index.get((portfolio ? "site-" : "cv-") + id);
+    category,
+    portfolio,
+    version,
+    engine: 1,
+    subcategory: meta.subcategory || category,
+    typography: meta.typography || (category === "Elegante" ? "Lora" : "Inter"),
+    motion: meta.motion || "paper",
+    layout: meta.layout ?? id,
+    compatibility: portfolio ? ["mobile", "desktop", "pdf"] : ["mobile", "pdf"],
+  };
+  let print;
+  Object.defineProperty(item, "print", {
+    enumerable: true,
+    get: () => (print ??= load()),
+  });
+  registry.set(tag, item);
+  if ((latest.get(key)?.version || 0) < version) latest.set(key, item);
+}
+for (const meta of entries) add(meta, false, () => JSON.parse(meta.raw));
+for (const site of sites) {
+  const print = registry.get("cv-" + site.printId + "@" + site.printVersion);
+  if (
+    !print ||
+    !Number.isInteger(site.layout) ||
+    site.layout < 0 ||
+    site.layout >= 26
+  )
+    throw Error("Layout de impressão inválido");
+  add(site, true, () => print.print);
+}
+export const catalog = [...latest.values()];
+export const design = (portfolio, id, version) => {
+  const key = keyFor(portfolio, id);
+  return version ? registry.get(key + "@" + version) : latest.get(key);
+};
+const ordered = (kind) =>
+  catalog
+    .filter((x) => x.portfolio === kind)
+    .sort((a, b) => a.id - b.id)
+    .map((x, i) => {
+      if (i !== x.id) throw Error("Não remova IDs do catálogo");
+      return x;
+    });
+export const themes = ordered(true).map((x) => x.name);
+const byPrint = new Map(entries.map((x) => [x.id + "@" + x.version, x]));
+export const cards = ordered(false).map((x) => {
+  const { raw, ...summary } = byPrint.get(x.id + "@" + x.version);
+  return summary;
+});
+export const models = new Proxy(cards, {
+  get(target, k) {
+    if (typeof k === "string" && /^\d+$/.test(k))
+      return design(false, +k)?.print;
+    return Reflect.get(target, k);
+  },
+});
+export function website(data, style) {
+  if ((style.engine || 1) !== 1) throw Error("Versão indisponível");
+  let html = site(data, style.layout ?? style.id);
+  if (style.motion === "none") html = still(html);
+  return html;
+}
+export function still(html) {
+  return html
+    .replace(
+      "</style>",
+      "*{animation:none!important;transition:none!important;scroll-behavior:auto!important}</style>",
+    )
+    .replace(
+      "const reduce=matchMedia('(prefers-reduced-motion: reduce)')",
+      "const reduce={matches:true}",
+    );
+}
+export function searchDesigns(
+  kind,
+  { text = "", group = "", category = "", photo = "" },
+  state,
+) {
+  const normalize = (v) =>
+    v
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  const wanted = normalize(text.trim());
+  const keys =
+    group === "recent"
+      ? state.recent
+      : group === "favorites"
+        ? state.favorites
+        : null;
+  const matches = catalog.filter(
+    (x) =>
+      x.portfolio === kind &&
+      (!keys || keys.includes(x.key)) &&
+      (!category || x.category === category) &&
+      (!photo || cards[x.id]?.photo === photo) &&
+      normalize([x.name, x.category, x.subcategory].join(" ")).includes(wanted),
+  );
+  return keys
+    ? matches.sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key))
+    : matches;
+}
+export function browse(kind, state, select) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "review finder";
+  const options = (items) =>
+    items.map((x) => "<option>" + esc(x) + "</option>").join("");
+  dialog.innerHTML =
+    '<h2>Encontrar modelo</h2><input type="search" aria-label="Buscar modelo" placeholder="Nome, categoria ou estilo"><select aria-label="Minha seleção"><option value="">Todos os modelos</option><option value="favorites">Favoritos</option><option value="recent">Recentes</option></select><select aria-label="Categoria"><option value="">Todas as categorias</option>' +
+    options([
+      ...new Set(
+        catalog.filter((x) => x.portfolio === kind).map((x) => x.category),
+      ),
+    ]) +
+    "</select>" +
+    (kind
+      ? ""
+      : '<select aria-label="Foto"><option value="">Todas as fotos</option><option value="none">Sem foto</option><option value="circle">Foto redonda</option><option value="square">Foto quadrada</option><option value="initials">Iniciais</option></select>') +
+    '<small role="status"></small><section></section><button>Fechar</button>';
+  const [q, g, c, p] = dialog.querySelectorAll("input,select");
+  const list = dialog.querySelector("section");
+  let results, limit;
+  function draw() {
+    list.innerHTML =
+      results
+        .slice(0, limit)
+        .map(
+          (x) =>
+            '<button data-model="' +
+            x.id +
+            '">' +
+            esc(x.name) +
+            "<small>" +
+            esc(x.subcategory) +
+            "</small></button>",
+        )
+        .join("") +
+      (results.length > limit ? "<button data-more>Mostrar mais</button>" : "");
+  }
+  function filter() {
+    results = searchDesigns(
+      kind,
+      { text: q.value, group: g.value, category: c.value, photo: p?.value },
+      state,
+    );
+    dialog.querySelector("[role=status]").textContent = results.length
+      ? "Opções encontradas · " + results.length
+      : "Nenhum resultado. Experimente outro filtro.";
+    limit = 24;
+    draw();
+    list.scrollTop = 0;
+  }
+  dialog.oninput = filter;
+  list.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-more")) {
+      limit += 24;
+      draw();
+      return;
+    }
+    dialog.close();
+    select(Number(b.dataset.model));
+  };
+  dialog.lastChild.onclick = () => dialog.close();
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  filter();
+  dialog.showModal();
+}

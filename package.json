@@ -9,7 +9,8 @@
     "start": "node build.mjs && expo start",
     "android": "node build.mjs && expo start --android",
     "test:local": "node build.mjs && node test-sqlite.mjs && node test-restart.mjs && node test-local.mjs",
-    "test:auth": "node build.mjs && node test-auth.mjs"
+    "test:auth": "node build.mjs && node test-auth.mjs",
+    "test:workspace": "node build.mjs && node test-catalog.mjs && node test-sqlite.mjs && node test-server.mjs && node test-restart.mjs && node test-local.mjs && node test-auth.mjs && node test-workspace.mjs"
   },
   "repository": {
     "type": "git",

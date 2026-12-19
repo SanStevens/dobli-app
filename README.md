@@ -11,6 +11,12 @@
 
 ## Rascunhos e perfil
 
+O ícone de pessoa na tela inicial abre **Meu Perfil Dobli**. Salve as informações uma vez e escolha quais usar em cada documento. Os espaços de visitante e de cada conta têm bibliotecas separadas. Os rascunhos antigos permanecem no visitante.
+
+Consulte os [12 itens implementados e o roteiro de validação](docs/Dobli-Estrutura.md). Com Node 24 e `CHROMIUM` configurado, execute `npm run test:workspace`. A variável opcional `DOBLI_PREVIOUS` aponta para o HTML da versão anterior e ativa a verificação de atualização.
+
+<img src="docs/perfil.png" width="240" alt="Perfil, documentos, arquivos e preferências">
+
 Confira a [configuração de autenticação](docs/Dobli-Contas.md) antes de liberar login social e recuperação por código.
 
 <img src="docs/cadastro.png" width="240" alt="Cadastro no Dobli">
@@ -40,7 +46,7 @@ O projeto usa Expo SDK 54, React Native e uma WebView com o editor incluído no 
 2. Escreva “Loja Horizonte, atendia clientes e mexia no caixa”. Edite ou aceite a sugestão. O tratamento de texto usa regras locais em português.
 3. Preencha o nome e escolha uma profissão. Informe apenas as seções que pretende exibir. Para mostrar níveis, use uma linha como “Excel: 4/5”.
 4. Revise as redes. Experimente os modelos, amplie a folha e salve o PDF.
-5. Na tela inicial, escolha **Gerar meu Portfólio** e toque em **Usar meu perfil** para selecionar os dados. Adicione seus projetos e alterne entre a prévia do site e a versão para impressão.
+5. Na tela inicial, escolha **Gerar meu Portfólio** e toque em **Escolher informações** ou **Usar outro documento** para selecionar os dados. Adicione seus projetos e alterne entre a prévia do site e a versão para impressão.
 
 ## O que está implementado
 

@@ -188,39 +188,62 @@ export function site(d, id) {
     )
     .join("");
   const layouts = [
-    box(identity + nav, "header") + work + rest + contact,
-    name + box(role + photo, "header") + about + work + skills + exp + contact,
-    box(role + name, "header") +
+    () => box(identity + nav, "header") + work + rest + contact,
+    () =>
+      name +
+      box(role + photo, "header") +
+      about +
+      work +
+      skills +
+      exp +
+      contact,
+    () =>
+      box(role + name, "header") +
       box(photo + about, "article") +
       work +
       skills +
       exp +
       contact,
-    gallery + box(identity, "header") + projects + rest + contact,
-    box(identity + contact, "header") + work + rest,
-    desktop,
-    box(identity + '<a href="#trabalhos">Ver trabalhos ↓</a>' + nav, "header") +
+    () => gallery + box(identity, "header") + projects + rest + contact,
+    () => box(identity + contact, "header") + work + rest,
+    () => desktop,
+    () =>
+      box(
+        identity + '<a href="#trabalhos">Ver trabalhos ↓</a>' + nav,
+        "header",
+      ) +
       box(rest + '<div id="trabalhos">' + work + "</div>" + contact, "article"),
-    box(photo + name + nav, "header") +
+    () =>
+      box(photo + name + nav, "header") +
       box(role + about + work + skills + exp + contact, "article"),
-    box(name + role + about + projects + exp + skills + contact, "article") +
+    () =>
+      box(name + role + about + projects + exp + skills + contact, "article") +
       box(photo + gallery, "aside"),
-    box(identity + nav + '<a href="#mais">Ver mais ↓</a>', "header") +
+    () =>
+      box(identity + nav + '<a href="#mais">Ver mais ↓</a>', "header") +
       '<article id="mais">' +
       work +
       rest +
       contact +
       "</article>",
-    box(identity, "header") + about + cases + gallery + skills + exp + contact,
-    panelTabs,
-    box(photo + box(name + role, "div"), "header") +
+    () =>
+      box(identity, "header") +
+      about +
+      cases +
+      gallery +
+      skills +
+      exp +
+      contact,
+    () => panelTabs,
+    () =>
+      box(photo + box(name + role, "div"), "header") +
       gallery +
       projects +
       rest +
       contact,
-    box(identity, "header") + rest + work + contact,
-    box(identity, "header") + gallery + projects + rest + contact,
-    box(identity + nav, "header") + about + work + skills + exp + contact,
+    () => box(identity, "header") + rest + work + contact,
+    () => box(identity, "header") + gallery + projects + rest + contact,
+    () => box(identity + nav, "header") + about + work + skills + exp + contact,
   ];
   const theme = [
     "header{text-align:center;background:#ffe9e2;border-radius:30px;padding:40px 12px}h1{font-family:Georgia}a{background:#0b7a4e;color:white;border-radius:50px}",
@@ -256,7 +279,7 @@ export function site(d, id) {
     '</style><body class="design-' +
     id +
     '"><main>' +
-    layouts[id] +
+    layouts[id]() +
     "</main>" +
     '<script type="text/javascript">' +
     behavior +

@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 const profile = mkdtempSync(join(tmpdir(), "dobli-"));
 const url = pathToFileURL(process.argv[2] || "build/index.html").href;
-async function use(run) {
+async function use(run, address = url) {
   const browser = await chromium.launchPersistentContext(profile, {
     executablePath: process.env.CHROMIUM,
     args: ["--no-sandbox"],
@@ -16,7 +16,7 @@ async function use(run) {
   try {
     const p = await browser.newPage();
     p.setDefaultTimeout(8000);
-    await p.goto(url);
+    await p.goto(address);
     await run(p);
   } finally {
     await browser.close();
@@ -29,13 +29,18 @@ const saved = (p) =>
       "Salvo neste aparelho",
   );
 try {
-  await use(async (p) => {
-    await p.click("[data-action=home]");
-    await p.click("[data-action=cv]");
-    await p.click("[data-action=write]");
-    await p.locator("#raw").pressSequentially("Atendimento e vendas");
-    await saved(p);
-  });
+  await use(
+    async (p) => {
+      await p.click("[data-action=home]");
+      await p.click("[data-action=cv]");
+      await p.click("[data-action=write]");
+      await p.locator("#raw").pressSequentially("Atendimento e vendas");
+      await saved(p);
+    },
+    process.env.DOBLI_PREVIOUS
+      ? pathToFileURL(process.env.DOBLI_PREVIOUS).href
+      : url,
+  );
   await use(async (p) => {
     await p.click("[data-action=cv]");
     await p.click('[data-action^="open:"]');

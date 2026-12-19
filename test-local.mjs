@@ -165,6 +165,7 @@ try {
   await p.fill("#mail", "teste@example.com");
   await p.fill("#pass", "teste-ficticio");
   await hit("auth:login");
+  await approve();
   await p.waitForSelector("[data-action=logout]");
   await hit("back");
   await hit("backup:");

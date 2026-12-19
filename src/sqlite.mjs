@@ -1,15 +1,31 @@
 export function sqliteAdapter(openDatabaseAsync) {
-  let ready;
-  async function init() {
-    const db = await openDatabaseAsync("dobli.db");
+  const connections = new Map();
+  async function init(scope) {
+    const db = await openDatabaseAsync(
+      scope ? "dobli-" + scope + ".db" : "dobli.db",
+    );
     await db.execAsync(`PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY, version INTEGER NOT NULL, record TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS media(id TEXT, part INTEGER, value TEXT, PRIMARY KEY(id,part));
  PRAGMA user_version=1;`);
     return db;
   }
-  return async function localRequest({ op, id, expected, record, images }) {
-    const db = await (ready ??= init());
+  return async function localRequest({
+    scope = "",
+    op,
+    id,
+    expected,
+    record,
+    images,
+  }) {
+    if (scope && !/^[a-zA-Z0-9_-]{1,80}$/.test(scope)) throw Error("scope");
+    if (!connections.has(scope)) connections.set(scope, init(scope));
+    const db = await connections.get(scope);
+    if (op === "clear")
+      return db.withExclusiveTransactionAsync(async (tx) => {
+        await tx.runAsync("DELETE FROM media");
+        await tx.runAsync("DELETE FROM docs");
+      });
     if (op === "list")
       return (await db.getAllAsync("SELECT record FROM docs")).map((row) =>
         JSON.parse(row.record),

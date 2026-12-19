@@ -272,7 +272,7 @@ export async function handle(action, render, complete, ask) {
     user = result;
     page = "login";
     address = "";
-    await complete(result.email);
+    await complete(result.email, result.id);
   } catch (e) {
     if (!anchor.isConnected) return;
     if (e.code === "email_not_confirmed" || e.message === "unconfirmed")

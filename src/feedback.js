@@ -15,6 +15,10 @@ export function ask(title, body, label) {
       const data = Object.fromEntries(
         [...dialog.querySelectorAll("textarea")].map((t) => [t.name, t.value]),
       );
+      for (const field of dialog.querySelectorAll(
+        "input[type=checkbox]:checked",
+      ))
+        data[field.name] = true;
       dialog.remove();
       resolve(dialog.returnValue === "approve" ? data : null);
     };
@@ -22,7 +26,9 @@ export function ask(title, body, label) {
     dialog.showModal();
   });
 }
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () =>
+  document.documentElement.classList.contains("quiet") ||
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function celebrate(icon, flight = false) {
   const el = document.createElement("div");
   el.className = "celebrate" + (flight ? " fly" : "");
