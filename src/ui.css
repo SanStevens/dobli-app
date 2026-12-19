@@ -1334,3 +1334,186 @@ header .progress[data-saved]::after {
     padding-inline: 20px;
   }
 }
+
+/* Only the opt-ins introduced with Meu Perfil Dobli. */
+label.part.paperCheck {
+  --paper-ink: #087450;
+  --paper-edge: #568673;
+  --paper-line: #d2e5db;
+  --paper-light: #effaf4;
+  --paper-fold: #a0d9bb;
+  --paper-accent: #0fa36b;
+  --paper-pop: cubic-bezier(0.2, 1.7, 0.4, 1);
+  position: relative;
+  min-width: 0;
+  padding: 16px 20px;
+  gap: 18px;
+  min-height: 96px;
+  background: white;
+  box-shadow:
+    inset 0 0 0 1.5px var(--paper-line),
+    0 5px 14px #12211b07;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 180ms,
+    box-shadow 180ms,
+    transform 240ms var(--paper-pop);
+}
+.p label.part.paperCheck,
+label.part.paperCheck.paperCoral {
+  --paper-ink: #b23d23;
+  --paper-edge: #ac614f;
+  --paper-line: #f2d8cf;
+  --paper-light: #fff0eb;
+  --paper-fold: #ffb69f;
+  --paper-accent: #ff6b4a;
+}
+.review label.part.paperCheck {
+  padding: 12px 16px;
+  gap: 14px;
+  min-height: 56px;
+}
+.paperCheck .paperLabel {
+  min-width: 0;
+  font:
+    800 16px/1.35 Jakarta,
+    sans-serif;
+  letter-spacing: -0.25px;
+}
+.paperCheck .paperLabel small {
+  letter-spacing: normal;
+  margin-top: 3px;
+}
+label.part.paperCheck > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.paperMark {
+  display: grid;
+  position: relative;
+  flex: none;
+  transition: transform 300ms var(--paper-pop);
+}
+.paperMark::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--paper-accent);
+  border-radius: 11px;
+  opacity: 0;
+  transform: scale(0.85);
+}
+.paperBody {
+  fill: white;
+  stroke: var(--paper-edge);
+  transition:
+    fill 150ms,
+    stroke 150ms;
+}
+.paperFold {
+  fill: var(--paper-fold);
+  transform-origin: 29px 3px;
+  transition:
+    transform 260ms var(--paper-pop),
+    fill 160ms;
+}
+.paperTick {
+  stroke: white;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 115ms ease-in;
+}
+@media (hover: hover) and (pointer: fine) {
+  label.part.paperCheck:hover {
+    box-shadow:
+      inset 0 0 0 1.5px var(--paper-edge),
+      0 6px 18px #12211b0d;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .paperCheck:hover .paperMark {
+    transform: translateY(-1px) rotate(-4deg);
+  }
+}
+label.part.paperCheck:has(> input:checked) {
+  background: var(--paper-light);
+  box-shadow:
+    inset 0 0 0 1.5px var(--paper-accent),
+    0 4px 14px #12211b08;
+}
+.paperCheck > input:checked + .paperMark {
+  transform: scale(1.08);
+}
+.paperCheck > input:checked + .paperMark::after {
+  transform: scale(1.56);
+  transition:
+    transform 400ms ease-out,
+    opacity 370ms ease-out;
+}
+.paperCheck > input:checked + .paperMark .paperBody {
+  fill: var(--paper-ink);
+  stroke: var(--paper-ink);
+}
+.paperCheck > input:checked + .paperMark .paperFold {
+  transform: scale(0.78);
+  fill: var(--paper-fold);
+}
+.paperCheck > input:checked + .paperMark .paperTick {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 190ms 40ms cubic-bezier(0.22, 0.7, 0.25, 1);
+}
+.paperCheck > input:focus-visible + .paperMark {
+  outline: 3px solid var(--paper-ink);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) label.part.paperCheck:active {
+    transform: scale(0.985);
+  }
+  html:not(.quiet) .paperCheck:active > input + .paperMark {
+    transform: scale(0.87) rotate(-7deg);
+    transition-duration: 80ms;
+  }
+  html:not(.quiet) .paperCheck:active > input + .paperMark::after {
+    transform: scale(0.9);
+    opacity: 0.32;
+    transition: none;
+  }
+}
+@media (max-width: 350px) {
+  label.part.paperCheck {
+    padding-inline: 14px;
+    gap: 12px;
+  }
+  .paperCheck .paperLabel {
+    font-size: 15px;
+  }
+}
+@media (forced-colors: active) {
+  label.part.paperCheck {
+    outline: 1px solid CanvasText;
+  }
+  .paperCheck .paperBody {
+    stroke: CanvasText;
+    fill: Canvas;
+  }
+  .paperCheck > input:checked + .paperMark .paperBody {
+    stroke: Highlight;
+    fill: Highlight;
+  }
+  .paperCheck .paperMark .paperTick {
+    stroke: HighlightText;
+  }
+}

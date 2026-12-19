@@ -1,3 +1,4 @@
+import { paperCheck } from "./paper-check";
 import { createEditor, editorSteps } from "./editor";
 import { center, pages, resetCenter, editPerson, archiveFile } from "./center";
 import { extract, suggest, review } from "./text.mjs";
@@ -1007,8 +1008,11 @@ function syncHeart() {
   if (editor.previousDesign)
     compare.textContent = "Comparar com " + editor.previousDesign.name;
 }
-const rememberText =
-  '<label class="part"><input type="checkbox" id="rememberText"><span>Guardar o texto escolhido na minha biblioteca</span></label>';
+const rememberText = paperCheck({
+  id: "rememberText",
+  title: "Guardar o texto escolhido",
+  detail: "na minha biblioteca",
+});
 function render() {
   document.documentElement.classList.toggle("quiet", lib.state().quiet);
   miniatureObserver?.disconnect();
@@ -1189,7 +1193,11 @@ function render() {
     s +=
       title("Vamos atualizar seu currículo?") +
       speech("Leio o arquivo aqui no aparelho. Depois, você confere o texto.") +
-      '<label class="part"><input id="keepOriginal" type="checkbox"><span>Guardar também o original na biblioteca deste aparelho</span></label>' +
+      paperCheck({
+        id: "keepOriginal",
+        title: "Guardar também o original",
+        detail: "na biblioteca deste aparelho",
+      }) +
       opt(
         "read",
         FileText,
@@ -1804,7 +1812,12 @@ async function act(action) {
     if (profile) {
       const choice = await ask(
         "Criar com " + style.name + "?",
-        '<label class="part"><input type="checkbox" name="reuse"> Usar as informações e fotos do meu Perfil Dobli</label><p>Deixe desmarcado para começar do zero.</p>',
+        paperCheck({
+          name: "reuse",
+          title: "Usar as informações e fotos",
+          detail: "do meu Perfil Dobli",
+          coral: style.portfolio,
+        }) + "<p>Deixe desmarcado para começar do zero.</p>",
         "Criar documento",
       );
       if (!choice || rev !== revision) return;
@@ -2036,15 +2049,13 @@ async function act(action) {
       "O que pode aparecer?",
       "<p>Nome e profissão identificam o portfólio. Marque os demais dados para o site e o PDF.</p>" +
         keys
-          .map(
-            (k) =>
-              '<label class="part"><input type="checkbox" name="' +
-              k +
-              '" ' +
-              (editor.hidden.includes(k) ? "" : "checked") +
-              ">" +
-              visibleKeys[k] +
-              "</label>",
+          .map((k) =>
+            paperCheck({
+              name: k,
+              title: visibleKeys[k],
+              checked: !editor.hidden.includes(k),
+              coral: true,
+            }),
           )
           .join(""),
       "Aplicar à prévia",

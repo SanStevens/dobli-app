@@ -1,3 +1,4 @@
+import { paperCheck } from "./paper-check";
 import * as lib from "./library";
 import { createStore } from "zustand/vanilla";
 import {
@@ -320,17 +321,15 @@ export function center({
           )
           .join("") +
         matches()
-          .map(
-            (x) =>
-              '<label class="part"><input type="checkbox" value="' +
-              x.id +
-              '"><span>' +
-              esc(docName(x)) +
-              "<small>" +
-              matching(x)
+          .map((x) =>
+            paperCheck({
+              value: x.id,
+              title: docName(x),
+              detail: matching(x)
                 .map((k) => fields[k])
-                .join(", ") +
-              "</small></span></label>",
+                .join(", "),
+              coral: x.portfolio,
+            }),
           )
           .join("") +
         button("allMatches", "Selecionar todos") +
