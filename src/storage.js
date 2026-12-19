@@ -1,3 +1,4 @@
+import { protect } from "./vault";
 // Both adapters commit the document and its changed pictures atomically.
 function browserStorage(scope) {
   const db = new Promise((resolve, reject) => {
@@ -79,9 +80,10 @@ function nativeStorage(scope) {
     });
 }
 export function storage(scope = "") {
-  const run = window.ReactNativeWebView
-    ? nativeStorage(scope)
-    : browserStorage(scope);
+  const run = protect(
+    window.ReactNativeWebView ? nativeStorage(scope) : browserStorage(scope),
+    scope,
+  );
   let tail = Promise.resolve();
   return (task) => {
     const job = tail.then(() => run(task));

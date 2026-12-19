@@ -1517,3 +1517,235 @@ label.part.paperCheck:has(> input:checked) {
     stroke: HighlightText;
   }
 }
+
+.travel button,
+.modelOptions button {
+  padding-inline: 9px;
+  gap: 6px;
+  font-size: 14px;
+  min-width: 0;
+}
+.travel button:disabled {
+  opacity: 0.48;
+}
+.modelOptions button:first-child {
+  background: var(--t);
+}
+.studio[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 0;
+  max-width: 520px;
+  width: min(100%, 520px);
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+}
+.studio > * {
+  margin: 0;
+  flex: none;
+}
+.studio header button {
+  width: 56px;
+}
+.studioPane {
+  background: var(--cream);
+  position: sticky;
+  top: -16px;
+  z-index: 2;
+  padding: 6px 0;
+}
+.studio .stage {
+  height: clamp(125px, 30dvh, 300px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #eee9de;
+  overflow: auto;
+}
+.studio .stage.web {
+  overflow: hidden;
+  background: white;
+}
+.studio .stage canvas {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  margin: auto;
+  box-shadow: 0 4px 18px #12211b14;
+  animation: none;
+}
+.studio .stage iframe {
+  border: 0;
+  max-width: none;
+  display: block;
+}
+.studio [role="status"] {
+  font-size: 13px;
+  text-align: center;
+  padding: 2px 0;
+}
+.studio fieldset,
+.studio details {
+  border: none;
+  border-radius: 24px;
+  padding: 12px;
+  background: white;
+  min-width: 0;
+}
+.studio fieldset {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.studio legend,
+.studio summary {
+  font: 800 15px Jakarta;
+}
+.studio fieldset label {
+  position: relative;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  flex: 1;
+}
+.studio fieldset input {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.studio fieldset span {
+  width: 32px;
+  height: 32px;
+  background: var(--tone);
+  color: white;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+.studio fieldset label:first-of-type span {
+  background: var(--cream);
+  color: var(--ink);
+}
+.studio fieldset label:not(:first-of-type) input:not(:checked) + span svg {
+  display: none;
+}
+.studio fieldset :checked + span,
+.studio fieldset :focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  transform: scale(1.04);
+}
+.studio .pairControls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.studio select {
+  padding-inline: 9px;
+  font-size: 14px;
+}
+.studio summary {
+  padding: 8px 4px;
+  cursor: pointer;
+}
+.sequence > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  cursor: grab;
+  font-size: 14px;
+}
+.sequence button {
+  width: 48px;
+  padding: 0;
+}
+.sequence b {
+  flex: 1;
+}
+.studio footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: var(--cream);
+  padding: 10px 0 max(16px, env(safe-area-inset-bottom));
+}
+@media (max-width: 358px) {
+  .modelOptions button svg,
+  .travel button svg {
+    width: 17px;
+  }
+  .modelOptions button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .studio .pairControls {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-height: 600px) {
+  .studioPane {
+    position: static;
+  }
+}
+.studio .crop {
+  width: 125px;
+  height: 125px;
+  display: block;
+  margin: 10px auto;
+  border-radius: 24px;
+}
+.studio input[type="range"] {
+  padding: 0;
+  accent-color: var(--a);
+  display: block;
+}
+.studio .magnify {
+  position: absolute;
+  right: 10px;
+  bottom: 39px;
+  width: 56px;
+  border-radius: 50%;
+  padding: 0;
+  box-shadow: 0 2px 12px #12211b14;
+}
+.studio .magnify[hidden] {
+  display: none;
+}
+.studio .stage.expanded canvas {
+  width: 100%;
+  height: auto;
+}
+.studioPane {
+  isolation: isolate;
+}
+.sequence .grip {
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  color: var(--muted);
+  cursor: grab;
+}
+.sequence .lifting {
+  opacity: 0.55;
+}
+.sequence .targetRow {
+  background: var(--t);
+  border-radius: 12px;
+}
+@media (max-height: 600px) {
+  .studioPane {
+    position: relative;
+    top: 0;
+  }
+}

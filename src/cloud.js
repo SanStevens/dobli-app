@@ -1,3 +1,4 @@
+import { savedSession, rememberSession } from "./vault";
 import { createClient } from "@supabase/supabase-js";
 import { external } from "./oauth";
 let client;
@@ -8,7 +9,7 @@ function db() {
     auth: {
       persistSession: false,
       flowType: "pkce",
-      autoRefreshToken: false,
+      autoRefreshToken: true,
       detectSessionInUrl: false,
     },
   }));
@@ -60,8 +61,10 @@ export async function social(provider, user) {
   return confirmed(await external(db().auth, provider, user));
 }
 export async function logout() {
+  await persist(false);
   const previous = client;
   client = null;
+  await previous?.auth.stopAutoRefresh();
   await previous?.auth.signOut({ scope: "local" });
 }
 async function result(query) {
@@ -82,3 +85,64 @@ export const erase = (id) =>
   result(table().delete().eq("id", id).select("id").single());
 export const download = async (id) =>
   (await result(table().select("payload").eq("id", id).single())).payload;
+
+let enrollment = null,
+  writes = Promise.resolve();
+function saveToken(token) {
+  const save = writes.then(() => rememberSession(token));
+  writes = save.catch(() => {});
+  return save;
+}
+export const remembering = () => !!enrollment;
+export async function persist(enabled) {
+  enrollment?.unsubscribe();
+  enrollment = null;
+  if (!enabled) return saveToken(null);
+  const auth = db().auth;
+  const { session } = await result(auth.getSession());
+  if (!session?.refresh_token) throw Error("session");
+  confirmed(session.user);
+  await saveToken(session.refresh_token);
+  const subscription = auth.onAuthStateChange((event, session) => {
+    if (enrollment !== subscription) return;
+    if (event === "TOKEN_REFRESHED" || event === "SIGNED_IN")
+      saveToken(session.refresh_token).catch(() => {});
+    if (event === "SIGNED_OUT") saveToken(null).catch(() => {});
+  }).data.subscription;
+  enrollment = subscription;
+}
+export async function resume() {
+  const token = await savedSession();
+  if (!token) return;
+  if (!navigator.onLine) throw Error("offline");
+  const previous = db();
+  let timer;
+  try {
+    const session = await Promise.race([
+      result(previous.auth.refreshSession({ refresh_token: token })),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error("offline")), 6500);
+      }),
+    ]);
+    const user = confirmed(session.user);
+    await persist(true);
+    return user;
+  } catch (err) {
+    if (err.status === 400 || err.status === 401) await saveToken(null);
+    previous.auth.stopAutoRefresh();
+    client = null;
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+export async function removeAccount() {
+  const { data, error } = await db().functions.invoke("delete-account", {
+    body: { confirm: "EXCLUIR" },
+  });
+  if (error) {
+    const info = await error.context?.json?.().catch(() => null);
+    throw Error(info?.code || "unavailable");
+  }
+  if (data?.code !== "removed") throw Error("unavailable");
+}

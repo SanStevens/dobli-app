@@ -9,6 +9,14 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Editor e proteção dos dados
+
+Veja o [guia do editor](docs/Dobli-Editor.md) antes de atualizar um aparelho com rascunhos. A nova versão usa criptografia local. Versões antigas do app não leem os registros após a migração.
+
+<img src="docs/personalizar.png" width="240" alt="Janela de personalização do currículo com prévia A4">
+
+Na tela de modelos, experimente **Personalizar**, **Sugestões** e **Conferir o PDF**. Com Node 24 e CHROMIUM configurado, use `npm run test:editor` para validar o editor, a importação interrompida e o ciclo da conta com dados fictícios. Para testar os modelos personalizados, execute `DOBLI_CUSTOM=1 node test.mjs` em um shell compatível.
+
 ## Rascunhos e perfil
 
 O ícone de pessoa na tela inicial abre **Meu Perfil Dobli**. Salve as informações uma vez e escolha quais usar em cada documento. Os espaços de visitante e de cada conta têm bibliotecas separadas. Os rascunhos antigos permanecem no visitante.
@@ -27,7 +35,7 @@ Veja o [roadmap com critérios de aceite](docs/Dobli-Roadmap.md).
 
 O estado dos documentos usa Zustand. O adaptador do navegador usa IndexedDB e o aplicativo Expo usa SQLite. As mídias ficam separadas do texto. O editor indica quando a transação termina e detecta versões conflitantes.
 
-Para repetir os testes de persistência, configure CHROMIUM e execute `npm run test:local` com Node 24. O teste de interface intercepta as chamadas de autenticação e backup. O teste de SQLite executa o SQL em memória com o driver do Node. A migração das cópias está em [supabase/migrations](supabase/migrations). O cliente contém apenas a chave publicável e não persiste a senha ou a sessão.
+Para repetir os testes de persistência, configure CHROMIUM e execute `npm run test:local` com Node 24. O teste de interface intercepta as chamadas de autenticação e backup. O teste de SQLite executa o SQL em memória com o driver do Node. A migração das cópias está em [supabase/migrations](supabase/migrations). O cliente contém apenas a chave publicável. A sessão persistente é opcional e o app não salva a senha.
 
 ## Testar
 
@@ -53,7 +61,7 @@ O projeto usa Expo SDK 54, React Native e uma WebView com o editor incluído no 
 - PDF com texto, TXT e imagem do currículo. O Tesseract lê imagens e páginas sem texto em português no aparelho. O reconhecimento pode errar nomes e datas. Confira os campos antes de exportar. O limite de importação é de 16 MB e 20 páginas.
 - Uma foto de perfil e até 12 imagens de trabalho, inclusive páginas de PDF. A leitura do LinkedIn usa um PDF fornecido pela pessoa. O link informado aparece no documento.
 - 110 currículos com prévia em A4. Filtre por categoria e estilo ou escolha pelo nome. A [seleção de 35 novidades e duas revisões](docs/curriculos.md) detalha as adaptações. Começo continua disponível para primeiro emprego. A configuração de cada modelo está em [src/models.json](src/models.json).
-- Um único gerador em [src/pdf.js](src/pdf.js) mede linhas, pagina colunas e incorpora fontes. A prévia usa PDF.js. A arquitetura é parametrizada e alguns modelos compartilham estruturas. As proporções são aproximações das imagens de referência. Falta validar a fidelidade individual e imprimir em aparelhos reais.
+- O [gerador original](src/pdf.js) continua preservado. O [gerador de personalização](src/pdf-custom.js) aplica os ajustes aprovados. A prévia usa PDF.js. A arquitetura é parametrizada e alguns modelos compartilham estruturas. As proporções são aproximações das imagens de referência. Falta validar a fidelidade individual e imprimir em aparelhos reais.
 - 26 temas em [src/site.js](src/site.js). O HTML é independente e os dados são escapados. O PDF de portfólio usa uma composição própria, sem animações. O compartilhamento no celular passa pelo menu do sistema.
 - A pasta [docs](docs) reúne capturas do editor em uma janela de 390 × 844 pixels. O nome e os trabalhos são fictícios.
 

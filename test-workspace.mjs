@@ -160,6 +160,7 @@ try {
   await hit("visibility");
   await p.uncheck("dialog [name=email]");
   await yes();
+  await p.waitForSelector("dialog", { state: "detached" });
   await p.waitForSelector("#preview iframe");
   assert(
     !(await p.getAttribute("#preview iframe", "srcdoc")).includes(

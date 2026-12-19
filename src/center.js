@@ -572,26 +572,45 @@ export function center({
           step,
           hidden,
         } = x;
+        const media = await lib.bundle(x.id);
+        const mediaId = lib.uid();
+        const archives = {
+          ...media.archives,
+          [mediaId]: { photo: media.photo, gallery: media.gallery },
+        };
+        for (const key of Object.keys(archives))
+          if (
+            key !== mediaId &&
+            !x.versions?.slice(0, 2).some((t) => t.mediaId === key)
+          )
+            delete archives[key];
         if (
-          await lib.keep({
-            ...x,
-            fields: updated,
-            versions: [
-              {
-                fields,
-                raw,
-                proposal,
-                model,
-                theme,
-                chosen,
-                pinned,
-                updated: time,
-                step,
-                hidden,
-              },
-              ...(x.versions || []),
-            ].slice(0, 3),
-          })
+          await lib.keep(
+            {
+              ...x,
+              fields: updated,
+              versions: [
+                {
+                  fields,
+                  raw,
+                  proposal,
+                  model,
+                  theme,
+                  chosen,
+                  pinned,
+                  updated: time,
+                  mediaId,
+                  custom: x.custom,
+                  imported: x.imported,
+                  picked: x.picked,
+                  step,
+                  hidden,
+                },
+                ...(x.versions || []),
+              ].slice(0, 3),
+            },
+            { ...media, archives },
+          )
         )
           count++;
       }
@@ -711,4 +730,7 @@ export function center({
 }
 export function editPerson(k, value) {
   if (ui.getState().draft) ui.getState().draft[k] = value;
+}
+export function reviewProfile(data) {
+  ui.setState({ draft: subset(data) });
 }

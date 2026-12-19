@@ -1,3 +1,4 @@
+import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { openDatabaseAsync } from "expo-sqlite";
 import { sqliteAdapter } from "./src/sqlite.mjs";
@@ -10,6 +11,7 @@ import * as FS from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import * as Clipboard from "expo-clipboard";
 import html from "./bundle";
+let secureQueue = Promise.resolve();
 const localRequest = sqliteAdapter(openDatabaseAsync);
 function App() {
   const ref = useRef(null);
@@ -51,6 +53,47 @@ function App() {
             "window.dobliOAuth?.(" + JSON.stringify(code) + ");true;",
           );
         }
+        return;
+      }
+      if (action === "secure") {
+        const { key, op, value } = data;
+        const reply = (v, bad = false) =>
+          ref.current?.injectJavaScript(
+            "window.dobliSecureReply?.(" +
+              Number(id) +
+              "," +
+              JSON.stringify(v) +
+              "," +
+              bad +
+              ");true;",
+          );
+        secureQueue = secureQueue
+          .then(async () => {
+            if (
+              !/^dobli[.](?:session|v1[.](?:login|space[.][A-Za-z0-9_-]{0,80}))$/.test(
+                key,
+              )
+            )
+              throw Error();
+            const existing = await SecureStore.getItemAsync(key);
+            if (op === "read" || (op === "ensure" && existing))
+              return reply(existing);
+            if (key === "dobli.session" && op === "remove") {
+              await SecureStore.deleteItemAsync(key);
+              return reply(null);
+            }
+            if (
+              typeof value !== "string" ||
+              value.length > 2048 ||
+              (op !== "ensure" && !(op === "set" && key === "dobli.session"))
+            )
+              throw Error();
+            await SecureStore.setItemAsync(key, value, {
+              keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+            });
+            reply(value);
+          })
+          .catch(() => reply(null, true));
         return;
       }
       if (action === "storage") {
@@ -102,14 +145,18 @@ function App() {
         return await Linking.openURL(data);
       if (!["pdf", "html"].includes(action)) return;
       const path = FS.cacheDirectory + "Dobli." + action;
-      await FS.writeAsStringAsync(path, data, {
-        encoding:
-          action === "pdf" ? FS.EncodingType.Base64 : FS.EncodingType.UTF8,
-      });
-      await Sharing.shareAsync(path, {
-        mimeType: action === "pdf" ? "application/pdf" : "text/html",
-        dialogTitle: "Salvar ou enviar",
-      });
+      try {
+        await FS.writeAsStringAsync(path, data, {
+          encoding:
+            action === "pdf" ? FS.EncodingType.Base64 : FS.EncodingType.UTF8,
+        });
+        await Sharing.shareAsync(path, {
+          mimeType: action === "pdf" ? "application/pdf" : "text/html",
+          dialogTitle: "Salvar ou enviar",
+        });
+      } finally {
+        await FS.deleteAsync(path, { idempotent: true });
+      }
     } catch {
       Alert.alert("Não foi possível compartilhar", "Tente novamente.");
     }

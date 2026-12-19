@@ -10,7 +10,8 @@
     "android": "node build.mjs && expo start --android",
     "test:local": "node build.mjs && node test-sqlite.mjs && node test-restart.mjs && node test-local.mjs",
     "test:auth": "node build.mjs && node test-auth.mjs",
-    "test:workspace": "node build.mjs && node test-catalog.mjs && node test-sqlite.mjs && node test-server.mjs && node test-restart.mjs && node test-local.mjs && node test-auth.mjs && node test-workspace.mjs"
+    "test:workspace": "node build.mjs && node test-catalog.mjs && node test-sqlite.mjs && node test-server.mjs && node test-restart.mjs && node test-local.mjs && node test-auth.mjs && node test-workspace.mjs",
+    "test:editor": "node build.mjs && node test-studio.mjs && node test-account-life.mjs"
   },
   "repository": {
     "type": "git",
@@ -37,6 +38,7 @@
     "expo-asset": "^12.0.14",
     "expo-clipboard": "^8.0.8",
     "expo-file-system": "^19.0.24",
+    "expo-secure-store": "~15.0.8",
     "expo-sharing": "^14.0.8",
     "expo-sqlite": "~16.0.10",
     "expo-web-browser": "~15.0.11",

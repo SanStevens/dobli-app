@@ -39,9 +39,16 @@ https://bqyfkginaeyrnwtrlbwu.supabase.co/auth/v1/callback
 
 - A validação de formato não comprova que a caixa existe. O serviço confirma a posse do e-mail. Uma política restritiva também exige confirmação no banco para ler, inserir ou excluir cópias.
 - O medidor de senhas usa dicionários locais e padrões previsíveis. A regra do app exige pelo menos 15 caracteres e aceita até 72 bytes. O login continua aceitando senhas antigas. A avaliação local não consulta listas de credenciais vazadas.
-- A sessão fica em memória. O aplicativo não grava senhas, códigos ou tokens nos documentos. A recuperação encerra sessões pelo Supabase após a troca de senha.
+- A sessão fica em memória por padrão. A opção de permanecer conectado grava o token de renovação protegido no aparelho. O aplicativo não grava senhas, códigos ou tokens nos documentos. A recuperação encerra sessões pelo Supabase após a troca de senha.
 - Execute `npm run test:auth` e `npm run test:local` com CHROMIUM configurado. Os testes de conta interceptam a rede. Para homologação, valide entrega, código vencido, entrada com os dois provedores, cancelamento, associação somente à conta correta e isolamento entre contas em aparelhos reais.
 
 ## Referências
 
 [Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [LinkedIn](https://supabase.com/docs/guides/auth/social-sign-in/auth-linkedin) · [Vinculação](https://supabase.com/docs/guides/auth/auth-identity-linking) · [E-mails](https://supabase.com/docs/guides/auth/auth-email-templates) · [Senhas](https://supabase.com/docs/guides/auth/password-security)
+
+
+## Exclusão de conta
+
+A função `delete-account` está em `supabase/functions/delete-account`. Ela verifica o usuário e a autenticação recente e não aceita um identificador de terceiro como alvo. A relação de propriedade em `dobli_backups` usa exclusão em cascata. O aplicativo pede confirmação explícita e limpa o espaço local após receber a resposta de sucesso. A chave administrativa fica apenas no servidor.
+
+Teste o fluxo com `node test-account-life.mjs` após a compilação. O teste usa serviços simulados. A homologação com uma conta real descartável exige autorização específica.

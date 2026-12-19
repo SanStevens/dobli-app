@@ -1,6 +1,6 @@
 # Dobli · Roadmap de desenvolvimento
 
-**18 de dezembro de 2026**
+**19 de dezembro de 2026**
 Objetivo da versão atual — continuar um currículo ou portfólio no mesmo aparelho sem depender de conexão ou cadastro.
 
 Veja a [entrega dos 12 itens internos](Dobli-Estrutura.md) para conferir o perfil, os espaços locais, as versões de modelos e o roteiro de testes.
@@ -15,7 +15,7 @@ Veja a [entrega dos 12 itens internos](Dobli-Estrutura.md) para conferir o perfi
 | 04 · Perfil e documentos | Perfil independente, arquivos, certificados, textos aprovados e atualização seletiva de documentos | Nenhum campo é transferido até a pessoa escolher e confirmar. O original permanece separado. |
 | 05 · Modelos | 110 currículos e 26 portfólios com favoritos, recentes, filtros, comparação e preservação da primeira edição | A comparação mostra dois sites ou a primeira folha de cada PDF. A configuração de impressão fica no rascunho. |
 
-O histórico local guarda até três estados anteriores de texto e modelo ao voltar a editar um documento reaberto. A restauração cria outro rascunho e usa as imagens atuais. Para preservar uma versão completa com as fotos de hoje, duplique antes de editar.
+O [guia do editor](Dobli-Editor.md) cobre os itens 13 a 16 e 18 a 25. O histórico local preserva até três estados anteriores com fotos ao reabrir e editar um documento. Versões anteriores à atualização usam as fotos atuais. A sincronização do item 17 segue pendente.
 
 ## Próximas entregas em ordem de prioridade
 
@@ -26,7 +26,7 @@ O histórico local guarda até três estados anteriores de texto e modelo ao vol
 | 08 · Sites públicos | HTML, PDF, QR de endereço existente e servidor de teste disponíveis. Definir domínio e hospedagem. | Testar prévia, aprovação, publicação, remoção e expiração em ambiente separado. |
 | 09 · Catálogo contínuo | Comparar cada nova referência e registrar o que foi adaptado. Preservar os identificadores existentes. | Manter versões anteriores do renderizador quando houver mudanças incompatíveis. Validar textos extensos e impressão em A4. |
 | 10 · Qualidade e privacidade | Testes automatizados locais. Validar em Android e iPhone físicos. Configurar Sentry sem texto dos documentos, imagens ou credenciais. | Verificar falta de espaço, interrupções durante importação, leitores de tela e redução de movimento. Medir tempo para abrir, editar e trocar de modelo. |
-| 11 · Lojas | Preparar versões assinadas, política de privacidade, exclusão de conta e distribuição de teste. | Aprovar instalação limpa, atualização com documentos existentes e recuperação após reinstalação com cópia. |
+| 11 · Lojas | Preparar versões assinadas, política de privacidade, validação da exclusão de conta e distribuição de teste. | Aprovar instalação limpa, atualização com documentos existentes e recuperação após reinstalação com cópia. |
 
 ## Como testar hoje
 

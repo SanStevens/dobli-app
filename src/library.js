@@ -142,9 +142,13 @@ export async function forget(id) {
   return true;
 }
 export async function pictures(id) {
+  const { archives, ...images } = await bundle(id);
+  return images;
+}
+export async function bundle(id) {
   const token = epoch,
-    { version: expected, hasImages } = find(id);
-  if (!hasImages) return { gallery: [] };
+    { version: expected, hasImages, versions } = find(id);
+  if (!hasImages && !versions?.some((x) => x.mediaId)) return { gallery: [] };
   await tail;
   if (token !== epoch) throw Error("scope");
   const loaded = await run({ op: "load", id, expected });

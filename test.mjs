@@ -22,8 +22,9 @@ try {
   await page.click("[data-action=home]");
   await page.waitForTimeout(400);
   await page.screenshot({ path: "build/home.png" });
-  await page.evaluate(async () => {
-    const { generate, models, openPDF, raster, site, read } = window.dobli;
+  await page.evaluate(async (custom) => {
+    const { generate, printBytes, models, openPDF, raster, site, read } =
+      window.dobli;
     const img = document.createElement("canvas");
     img.width = 380;
     img.height = 380;
@@ -67,7 +68,14 @@ try {
     let pages = 0;
     for (let m of models) {
       for (const d of [data, long]) {
-        let bytes = await generate(d, m);
+        let bytes = custom
+          ? await printBytes(d, m, false, {
+              color: "ocean",
+              density: "compact",
+              font: m.id % 2 ? "lora" : "inter",
+              order: ["education", "experience", "bio", "projects"],
+            })
+          : await generate(d, m);
         let doc = await openPDF(bytes.slice()),
           text = "";
         for (let i = 1; i <= doc.numPages; i++) {
@@ -131,7 +139,7 @@ try {
     );
     console.log("OCR: " + result);
     if (!result.includes("Souza")) throw Error("Falha de OCR");
-  });
+  }, process.env.DOBLI_CUSTOM === "1");
   for (const [i, src] of (
     await page.evaluate(() => window.thumbnails)
   ).entries())

@@ -1,6 +1,16 @@
+import { studio } from "./studio";
+import { cleanFormat, printBytes, formattedSite, inspectPDF } from "./format";
+import { SlidersHorizontal, Sparkles, FileCheck2 } from "lucide";
 import { paperCheck } from "./paper-check";
 import { createEditor, editorSteps } from "./editor";
-import { center, pages, resetCenter, editPerson, archiveFile } from "./center";
+import {
+  center,
+  pages,
+  resetCenter,
+  editPerson,
+  archiveFile,
+  reviewProfile,
+} from "./center";
 import { extract, suggest, review } from "./text.mjs";
 import * as identity from "./account";
 import { finishPopup } from "./oauth";
@@ -16,7 +26,7 @@ import {
   website,
   still,
 } from "./catalog";
-import { Cloud, Heart, FolderOpen } from "lucide";
+import { Undo2, Redo2, Cloud, Heart, FolderOpen } from "lucide";
 import { ask, celebrate } from "./feedback";
 import sheet from "../assets/mascote.png";
 import jakarta from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2";
@@ -45,7 +55,7 @@ import {
   QrCode,
 } from "lucide";
 import { generate, colors } from "./pdf";
-import { openPDF, raster, read, jpeg } from "./read";
+import { openPDF, raster, read, jpeg, compress } from "./read";
 import { site, esc, url } from "./site";
 
 import QR from "qrcode";
@@ -116,7 +126,15 @@ let revision = 0,
   cache = new Map(),
   thumbQueue = Promise.resolve(),
   timer;
-const { editor, selected, checkpoint, activate, visibleData } = createEditor(
+const {
+  editor,
+  selected,
+  checkpoint,
+  activate,
+  visibleData,
+  travel,
+  canTravel,
+} = createEditor(
   () => ordered(),
   () => cache.clear(),
 );
@@ -362,6 +380,16 @@ async function changeSpace(owner, email) {
     activate();
     editor.portfolio = false;
     await lib.init(owner);
+    if (lib.state().status === "error") {
+      await cloud.logout().catch(() => {});
+      identity.reset();
+      account = "";
+      await lib.init("");
+      pendingTransfer = null;
+      notice(
+        "Não foi possível abrir este espaço. Confira o armazenamento antes de tentar de novo.",
+      );
+    }
     editor.history = ["home", "hub"];
     editor.step = "cloud";
     if (email && pendingTransfer) {
@@ -433,9 +461,10 @@ function previewPage(html) {
   return lib.state().quiet ? still(html) : html;
 }
 function currentSite() {
-  return website(
+  return formattedSite(
     visibleData(),
     editor.pinned?.key === selected().key ? editor.pinned : selected(),
+    editor.custom,
   );
 }
 function around(items, active) {
@@ -536,7 +565,7 @@ function desk() {
     const x = lib.find(archiveId);
     return (
       title("Versões anteriores") +
-      "<p>Até três versões do texto e do modelo antes de editar de novo. A restauração usa as fotos atuais e cria outro documento.</p>" +
+      "<p>Restaure uma das três últimas versões em outro documento. Versões antigas sem fotos guardadas usam as imagens atuais.</p>" +
       x.versions
         .map((entry, i) =>
           opt(
@@ -546,7 +575,8 @@ function desk() {
             esc(
               (entry.fields.name || entry.raw || "Rascunho").slice(0, 50) +
                 " · " +
-                entry.pinned.name,
+                entry.pinned.name +
+                (entry.mediaId ? " · Fotos da época" : " · Fotos atuais"),
             ),
           ),
         )
@@ -634,6 +664,15 @@ function desk() {
       esc(account) +
       "</p>" +
       identity.links() +
+      btn(
+        "rememberLogin",
+        cloud.remembering()
+          ? "Pedir login ao reabrir"
+          : "Manter minha conta conectada",
+      ) +
+      (lib.state().profile
+        ? btn("profileBackup", svg(Cloud) + "Fazer cópia do meu perfil")
+        : "") +
       btn("refresh", "Atualizar lista") +
       (remoteError
         ? "<p>Não consegui buscar suas cópias. Confira a conexão.</p>"
@@ -656,7 +695,8 @@ function desk() {
               )
               .join("")
           : "<p>Você ainda não tem cópias. Abra um documento e toque em Fazer cópia.</p>") +
-      btn("logout", "Sair da conta")
+      btn("logout", "Sair da conta") +
+      btn("removeAccount", "Excluir minha conta")
     );
   }
 }
@@ -677,7 +717,7 @@ function restore(payload) {
     payload.schema !== 1 ||
     !Array.isArray(images?.gallery) ||
     images.gallery.length > 12 ||
-    typeof payload.portfolio !== "boolean"
+    (payload.kind !== "profile" && typeof payload.portfolio !== "boolean")
   )
     throw Error("schema");
   for (const img of [images.photo, ...images.gallery])
@@ -693,6 +733,11 @@ function restore(payload) {
     .flatMap((g) => g[1])
     .concat(["place", "duration"]))
     if (typeof fields[key] === "string") clean[key] = fields[key];
+  if (payload.kind === "profile") {
+    reviewProfile({ ...clean, photo: images.photo, gallery: images.gallery });
+    go("personal");
+    return notice("Confira os dados. O perfil atual só muda ao confirmar.");
+  }
   editor.portfolio = payload.portfolio;
   const latest = catalog.find(
     (x) => x.key === payload.key && x.portfolio === editor.portfolio,
@@ -704,6 +749,7 @@ function restore(payload) {
   activate(
     {
       fields: clean,
+      custom: cleanFormat(payload.custom),
       pinned: style,
       raw,
       chosen: !!style,
@@ -732,7 +778,9 @@ async function manage(a, v) {
     if (a === "version") {
       const record = lib.find(archiveId),
         entry = record.versions[+v];
-      const media = await lib.pictures(archiveId);
+      const bundle = await lib.bundle(archiveId);
+      const media = entry.mediaId ? bundle.archives?.[entry.mediaId] : bundle;
+      if (!media) throw Error("media");
       if (rev !== revision) return;
       activate(
         {
@@ -761,7 +809,7 @@ async function manage(a, v) {
     }
     if (a === "source" || a === "open" || a === "clone") {
       const record = lib.find(v),
-        media = await lib.pictures(v);
+        media = await (a === "open" ? lib.bundle(v) : lib.pictures(v));
       if (revision !== rev) return;
       if (a === "source") {
         source = { record, data: { ...record.fields, ...media } };
@@ -848,6 +896,95 @@ async function manage(a, v) {
       if (revision === rev) go("cloud");
       return;
     }
+    if (a === "rememberLogin") {
+      const enable = !cloud.remembering();
+      if (
+        enable &&
+        !(await ask(
+          "Manter a conta conectada?",
+          "<p>Quem usar este aparelho poderá abrir seus dados. Use só em um aparelho pessoal. Ao reabrir, precisamos de internet para confirmar o acesso. Sair da conta cancela esta opção.</p>",
+          "Manter conectada",
+        ))
+      )
+        return;
+      await cloud.persist(enable);
+      return render();
+    }
+    if (a === "removeAccount") {
+      if (
+        !(await ask(
+          "Excluir sua conta?",
+          "<p>" +
+            esc(account) +
+            "</p><p>Você perderá a conta, todas as cópias na nuvem e os dados desta conta neste aparelho. Outros aparelhos, downloads e sites independentes precisam ser limpos separadamente.</p><p>Entre novamente se o último login foi há mais de 5 minutos.</p>",
+          "Continuar",
+        ))
+      )
+        return;
+      const response = await ask(
+        "Confirmar exclusão",
+        '<label>Digite EXCLUIR para confirmar. Esta ação é definitiva.<textarea name="confirm" rows="1" autocomplete="off"></textarea></label>',
+        "Excluir definitivamente",
+      );
+      if (!response) return;
+      if (response.confirm.trim() !== "EXCLUIR")
+        return notice("A conta foi mantida.");
+      try {
+        await cloud.removeAccount();
+      } catch (e) {
+        return notice(
+          e.message === "recent_login"
+            ? "Saia e entre de novo para confirmar sua identidade."
+            : "Exclusão não confirmada pelo servidor. Verifique sua conta.",
+        );
+      }
+      let cleared = true;
+      try {
+        await lib.clear();
+      } catch {
+        cleared = false;
+      }
+      identity.reset();
+      await cloud.logout().catch(() => {});
+      await changeSpace("", "");
+      return notice(
+        cleared
+          ? "Conta excluída."
+          : "Conta excluída. Não consegui limpar os dados deste aparelho.",
+      );
+    }
+    if (a === "profileBackup") {
+      const profile = lib.state().profile;
+      if (
+        !profile ||
+        !(await ask(
+          "Guardar meu perfil na nuvem?",
+          "<p>Enviar todos os campos do perfil de " +
+            esc(profile.fields.name) +
+            ", a foto e a galeria para " +
+            esc(account) +
+            "? Os documentos, originais e textos da biblioteca ficam no aparelho.</p>",
+          "Enviar cópia do perfil",
+        ))
+      )
+        return;
+      const payload = {
+        schema: 1,
+        kind: "profile",
+        fields: profile.fields,
+        images: await lib.pictures("profile"),
+      };
+      if (rev !== revision) return;
+      if (new Blob([JSON.stringify(payload)]).size > 8000000)
+        return notice("O perfil excede 8 MB. Reduza a galeria para continuar.");
+      await cloud.upload(
+        ("Perfil Dobli · " + profile.fields.name).slice(0, 160),
+        payload,
+      );
+      await refresh();
+      render();
+      return notice("Perfil salvo na nuvem.");
+    }
     if (a === "logout") {
       identity.reset();
       const logout = cloud.logout().catch(() => false);
@@ -872,6 +1009,7 @@ async function manage(a, v) {
       const payload = {
         schema: 1,
         fields: x.fields,
+        custom: x.custom,
         images: await lib.pictures(v),
         raw: x.raw,
         portfolio: x.portfolio,
@@ -939,11 +1077,12 @@ function miniatures(rail, rev) {
           frame.setAttribute("sandbox", "");
           frame.tabIndex = -1;
           frame.setAttribute("aria-hidden", "true");
-          const thumbnail = website(
+          const thumbnail = formattedSite(
             { ...visibleData(), gallery: visibleData().gallery.slice(0, 2) },
             editor.pinned?.key === "site-" + id
               ? editor.pinned
               : design(true, id),
+            editor.custom,
           );
           frame.srcdoc = thumbnail.replace(
             "</style>",
@@ -970,16 +1109,19 @@ function miniatures(rail, rev) {
             if (rev !== revision) return;
             if (!cache.has(id)) {
               let doc = await openPDF(
-                await generate(
+                await printBytes(
                   visibleData(),
                   editor.pinned?.key === "cv-" + id
                     ? editor.pinned.print
                     : models[id],
+                  false,
+                  editor.custom,
                 ),
               );
               try {
                 const c = await raster(doc, 1, 0.22);
-                cache.set(id, c.toDataURL("image/jpeg", 0.88));
+                if (rev === revision)
+                  cache.set(id, c.toDataURL("image/jpeg", 0.88));
               } finally {
                 await doc.destroy();
               }
@@ -1198,10 +1340,23 @@ function render() {
         title: "Guardar também o original",
         detail: "na biblioteca deste aparelho",
       }) +
+      (editor.importJob
+        ? '<section class="draft"><h2>Leitura interrompida</h2><p>' +
+          esc(editor.importJob.name) +
+          " · " +
+          editor.importJob.pages.length +
+          " de " +
+          editor.importJob.total +
+          " páginas lidas. Escolha o mesmo PDF para continuar.</p>" +
+          btn("discardJob", "Descartar leitura parcial") +
+          "</section>"
+        : "") +
       opt(
         "read",
         FileText,
-        "Escolher arquivo ou foto",
+        editor.importJob
+          ? "Retomar com o mesmo PDF"
+          : "Escolher arquivo ou foto",
         "PDF, TXT, JPG ou PNG, até 16 MB.",
       ) +
       (lib.state().files.length
@@ -1452,6 +1607,11 @@ function render() {
           )
       ).join("") +
       "</div>" +
+      '<div class="row buttons modelOptions">' +
+      btn("customize", svg(SlidersHorizontal) + "Personalizar") +
+      btn("recommend", svg(Sparkles) + "Sugestões") +
+      "</div>" +
+      btn("reviewPrint", svg(FileCheck2) + "Conferir o PDF") +
       btn("browse", "Buscar, filtrar e ver favoritos") +
       (editor.portfolio ? btn("visibility", "Escolher o que mostrar") : "") +
       btn("compare", "Comparar com o anterior") +
@@ -1520,6 +1680,12 @@ function render() {
   }
   if (editorSteps.includes(editor.step)) {
     checkpoint();
+    if (!["choose", "export", "publish"].includes(editor.step))
+      s +=
+        '<div class="row buttons travel">' +
+        btn("undo", svg(Undo2) + "Desfazer") +
+        btn("redo", svg(Redo2) + "Refazer") +
+        "</div>";
     if (editor.step === "details" || editor.step === "export")
       s += btn("copyProfile", "Revisar e salvar no meu perfil");
     if (editor.step !== "choose")
@@ -1534,6 +1700,7 @@ function render() {
   )
     s += '<small id="saveStatus" role="status"></small>';
   root.innerHTML = s;
+  updateTravel();
   localStatus();
   root.dataset.screen = editor.step;
   if (editor.step === "cloud") identity.bind();
@@ -1571,6 +1738,122 @@ function render() {
     );
   }
 }
+function makePrint() {
+  return printBytes(
+    visibleData(),
+    editor.portfolio ? printable() : printModel(),
+    editor.portfolio,
+    editor.custom,
+  );
+}
+async function checkPrint(exporting = false) {
+  const rev = revision;
+  const bytes = editor.fileBytes || (await makePrint());
+  if (rev !== revision) return false;
+  const doc = await openPDF(bytes.slice());
+  let result;
+  try {
+    result = await inspectPDF(doc);
+  } finally {
+    await doc.destroy();
+  }
+  if (rev !== revision) return false;
+  editor.fileBytes = bytes;
+  if (exporting && !result.warnings.length) return true;
+  const hints = exporting ? [] : review(visibleData());
+  const body =
+    "<p>" +
+    result.pages +
+    (result.pages === 1 ? " página A4" : " páginas A4") +
+    "</p>" +
+    (result.warnings.length
+      ? result.warnings.map((t) => "<p>" + esc(t) + "</p>").join("")
+      : "<p>Nenhuma sobreposição ou quebra de margem detectada no texto.</p>") +
+    hints.map((t) => "<p>" + esc(t) + "</p>").join("") +
+    "<small>Confira também as imagens e os dados na prévia.</small>";
+  return !!(await ask(
+    "Revisão do PDF",
+    body,
+    exporting ? "Continuar assim" : "Voltar à prévia",
+  ));
+}
+function recommend() {
+  const data = visibleData(),
+    large = (data.experience || "").length > 600;
+  const kind = editor.portfolio;
+  const target = kind
+    ? data.gallery?.length
+      ? "Galeria"
+      : data.area === "Tecnologia"
+        ? "Interativo"
+        : data.networks && !data.experience
+          ? "Social"
+          : "Profissional"
+    : category();
+  const choices = catalog
+    .filter((x) => x.portfolio === kind)
+    .map((x) => {
+      const reasons = [];
+      let rank = 0;
+      if (x.category === target) {
+        rank += 6;
+        reasons.push(
+          kind && target === "Galeria" ? "Destaca seus trabalhos" : target,
+        );
+      }
+      if (!kind) {
+        const m = cards[x.id];
+        if (large && !m.side) {
+          rank += 5;
+          reasons.push("Mais largura para experiências longas");
+        }
+        if (data.photo && ["square", "circle"].includes(m.photo)) {
+          rank += 4;
+          reasons.push("Inclui sua foto");
+        }
+        if (!data.photo && m.photo === "none") {
+          rank += 3;
+          reasons.push("Funciona sem foto");
+        }
+      }
+      if (lib.state().favorites.includes(x.key)) {
+        rank += 2;
+        reasons.push("Entre seus favoritos");
+      }
+      return { x, rank, reasons };
+    })
+    .sort((a, b) => b.rank - a.rank)
+    .filter((c) => c.x.key !== selected().key)
+    .slice(0, 3);
+  const dialog = document.createElement("dialog");
+  dialog.className = "review suggestions";
+  dialog.innerHTML =
+    "<h2>Modelos para você</h2><p>Toque para ver com seus dados.</p>" +
+    choices
+      .map(({ x, reasons }) =>
+        opt(
+          "try:" + x.id,
+          Sparkles,
+          esc(x.name),
+          esc(reasons.join(" · ") || x.category),
+        ),
+      )
+      .join("") +
+    "<button>Fechar</button>";
+  dialog.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    dialog.close();
+    const id = b.dataset.action?.split(":")[1];
+    if (id !== undefined) {
+      editor.filter = editor.subfilter = "";
+      act((kind ? "theme:" : "model:") + id);
+    }
+  };
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
 async function preview(rev) {
   const el = document.querySelector("#preview");
   try {
@@ -1583,11 +1866,7 @@ async function preview(rev) {
       return;
     }
     editor.fileBytes = null;
-    let bytes = await generate(
-      visibleData(),
-      editor.portfolio ? printable() : printModel(),
-      editor.portfolio,
-    );
+    let bytes = await makePrint();
     if (rev !== revision) return;
     editor.fileBytes = bytes;
     const doc = await openPDF(bytes.slice());
@@ -1607,7 +1886,9 @@ async function preview(rev) {
       "Não consegui gerar a prévia. Confira os dados ou tente outro modelo.";
   }
 }
+let reading = null;
 async function files(kind) {
+  const opened = revision;
   const picker = document.createElement("input");
   picker.type = "file";
   picker.multiple = kind === "gallery";
@@ -1618,27 +1899,51 @@ async function files(kind) {
         ? "application/pdf"
         : "image/*";
   picker.onchange = async () => {
+    if (opened !== revision) return;
     const pending = [];
     const rev = revision,
       progress = (t) => {
+        if (rev !== revision) return;
         let p = document.querySelector("#progress");
-        if (p) p.innerHTML = t ? art(4, 72) + esc(t) : "";
+        if (p)
+          p.innerHTML = t
+            ? art(4, 72) +
+              esc(t) +
+              (kind === "read" && reading?.pdf
+                ? btn("pauseRead", "Pausar após esta página")
+                : "")
+            : "";
       };
     try {
       const file = picker.files[0];
       if (!file) return;
       if (kind === "read") {
+        const pdf =
+          file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+        if (editor.importJob && !pdf)
+          return notice("Escolha o mesmo PDF ou descarte a leitura parcial.");
+        const job = (reading = { rev, pdf, paused: false });
+        const keep = root.querySelector("#keepOriginal");
+        const retain = !!keep?.checked;
+        if (keep) keep.disabled = true;
         progress("Lendo arquivo…");
-        const value = await read(file, progress);
+        const value = await read(file, progress, {
+          saved: editor.importJob,
+          stop: () => revision !== rev || job.paused,
+          page: async (state) => {
+            if (rev !== revision) return;
+            editor.importJob = state;
+            if (!(await checkpoint()))
+              throw Error("Não foi possível salvar o progresso.");
+          },
+        });
         if (revision !== rev) return;
         if (!value.trim())
           throw Error("Não encontrei texto. Tente outra foto.");
-        if (
-          root.querySelector("#keepOriginal")?.checked &&
-          !(await archiveFile(file))
-        )
+        if (retain && !(await archiveFile(file)))
           return notice("Não consegui guardar o arquivo.");
         if (revision !== rev) return;
+        editor.importJob = null;
         editor.imported = value;
       } else if (kind === "photo") {
         pending.push(await jpeg(file, true));
@@ -1665,7 +1970,7 @@ async function files(kind) {
                 1500 / (await doc.getPage(i)).getViewport({ scale: 1 }).height,
               ),
             );
-            pending.push(c.toDataURL("image/jpeg", 0.85));
+            pending.push(compress(c));
           }
         } finally {
           await doc.destroy();
@@ -1690,9 +1995,20 @@ async function files(kind) {
       }
       render();
     } catch (e) {
-      console.error(e);
+      if (rev !== revision) return;
       progress("");
-      notice("Não consegui ler. Tente outro arquivo ou escreva do seu jeito.");
+      if (editor.importJob) render();
+      notice(
+        reading?.paused
+          ? "Leitura pausada. Você pode retomar com o mesmo PDF."
+          : /^(Escolha|Use um arquivo|Não foi possível salvar)/.test(e.message)
+            ? e.message
+            : "Não consegui ler. Tente outro arquivo ou escreva do seu jeito.",
+      );
+    } finally {
+      if (reading?.rev === rev) reading = null;
+      if (rev === revision && root.querySelector("#keepOriginal"))
+        root.querySelector("#keepOriginal").disabled = false;
     }
   };
   picker.click();
@@ -1702,11 +2018,7 @@ async function save(type, sharing = false) {
   const content = isPdf
     ? editor.fileBytes
       ? editor.fileBytes
-      : await generate(
-          visibleData(),
-          editor.portfolio ? printable() : printModel(),
-          editor.portfolio,
-        )
+      : await makePrint()
     : currentSite();
   if (native) {
     let value = content;
@@ -1743,8 +2055,15 @@ root.oninput = (e) => {
     editor.data[e.target.dataset.field] = e.target.value;
     editor.fileBytes = null;
   }
-  checkpoint();
+  checkpoint(e.target.dataset.field || e.target.id);
+  updateTravel();
 };
+function updateTravel() {
+  for (const [i, key] of ["undo", "redo"].entries()) {
+    const el = root.querySelector('[data-action="' + key + '"]');
+    if (el) el.disabled = !canTravel()[i];
+  }
+}
 root.onchange = (e) => {
   if (e.target.id === "chooseSite") return act("theme:" + e.target.value);
   if (e.target.id === "cvName") return act("model:" + e.target.value);
@@ -1761,6 +2080,33 @@ root.onchange = (e) => {
 async function act(action) {
   const [a, v] = action.split(":");
   if (switching) return;
+  if (a === "pauseRead") {
+    if (reading) reading.paused = true;
+    return;
+  }
+  if (reading?.rev === revision && a !== "back")
+    return notice("Aguarde ou pause a leitura.");
+  if (a === "discardJob") {
+    if (
+      await ask(
+        "Descartar leitura parcial?",
+        "<p>O PDF original será mantido.</p>",
+        "Descartar leitura",
+      )
+    ) {
+      editor.importJob = null;
+      render();
+    }
+    return;
+  }
+  if (a === "undo" || a === "redo") {
+    const prior = editor.step,
+      y = scrollY;
+    travel(a === "undo");
+    render();
+    if (editor.step === prior) scrollTo(0, y);
+    return;
+  }
   if (a === "hub") {
     editor.portfolio = false;
     return go("hub");
@@ -1867,6 +2213,8 @@ async function act(action) {
       v,
       render,
       async (email, owner) => {
+        if (!account && !cloud.remembering())
+          await cloud.persist(false).catch(() => {});
         await changeSpace(owner, email);
         await refresh();
         if (editor.step === "cloud" && account === email) render();
@@ -1880,7 +2228,7 @@ async function act(action) {
     return;
   }
   if (
-    "version archive new library reuse source open clone applyParts rename forget cloud refresh backup erase recover logout favorite"
+    "rememberLogin profileBackup removeAccount version archive new library reuse source open clone applyParts rename forget cloud refresh backup erase recover logout favorite"
       .split(" ")
       .includes(a)
   )
@@ -2031,6 +2379,27 @@ async function act(action) {
       (editor.data.role || "").length > 160)
   )
     return notice("Informe o nome e use até 160 caracteres por campo.");
+  if (a === "customize") {
+    const rev = revision;
+    const f = await studio({
+      data: visibleData(),
+      model: editor.portfolio ? printable() : printModel(),
+      style: selected(),
+      portfolio: editor.portfolio,
+      pdf: editor.pdfView,
+      format: editor.custom,
+      quiet: lib.state().quiet,
+    });
+    if (!f || revision !== rev) return;
+    editor.custom = f.format;
+    if (f.photo) editor.data.photo = f.photo;
+    editor.fileBytes = null;
+    cache.clear();
+    render();
+    return;
+  }
+  if (a === "recommend") return recommend();
+  if (a === "reviewPrint") return checkPrint();
   if (a === "browse")
     return browse(editor.portfolio, lib.state(), (id) => {
       if (!editor.portfolio) editor.filter = editor.subfilter = "";
@@ -2125,6 +2494,7 @@ async function act(action) {
     editor.theme = target;
     lib.remember(selected().key);
     checkpoint();
+    updateTravel();
     syncHeart();
     editor.fileBytes = null;
     if (editor.pdfView) el.textContent = "Preparando a prévia…";
@@ -2173,15 +2543,18 @@ async function act(action) {
         const frame = document.createElement("iframe");
         frame.setAttribute("sandbox", "allow-scripts");
         frame.title = style.name;
-        frame.srcdoc = previewPage(website(visibleData(), style));
+        frame.srcdoc = previewPage(
+          formattedSite(visibleData(), style, editor.custom),
+        );
         pane.append(frame);
       } else {
-        const bytes = await generate(
+        const bytes = await printBytes(
           visibleData(),
           editor.portfolio && visibleData().photo
             ? { ...style.print, photo: "circle" }
             : style.print,
           editor.portfolio,
+          editor.custom,
         );
         const doc = await openPDF(bytes);
         try {
@@ -2227,6 +2600,7 @@ async function act(action) {
   )
     return notice("Aguarde a prévia do PDF.");
   if (a === "export") lib.remember(selected().key);
+  if (["pdf", "share"].includes(a) && !(await checkPrint(true))) return;
   if (["pdf", "html", "share"].includes(a))
     return save(a === "share" ? "pdf" : a, a === "share");
   if (a === "existing") {
@@ -2321,6 +2695,7 @@ root.onclick = (e) => {
 if (TEST_MODE)
   window.dobli = {
     generate,
+    printBytes,
     models,
     site,
     read,
@@ -2332,4 +2707,24 @@ if (TEST_MODE)
     render,
     act,
   };
-if (!finishPopup()) lib.init().then(render);
+async function boot() {
+  let problem = false;
+  const owner = await cloud.resume().catch(() => {
+    problem = true;
+  });
+  if (owner) {
+    identity.resumed(owner);
+    account = owner.email;
+  }
+  await lib.init(owner?.id || "");
+  if (lib.state().status === "error") {
+    root.innerHTML =
+      '<h1>Não consegui abrir os dados locais.</h1><p>Confira o armazenamento e tente de novo. Preserve os dados deste aplicativo.</p><button id="retryOpen">Tentar de novo</button>';
+    root.querySelector("button").onclick = () => location.reload();
+    return;
+  }
+  if (owner) editor.step = "home";
+  render();
+  if (problem) notice("Conta não retomada. Você está no modo visitante.");
+}
+if (!finishPopup()) boot();

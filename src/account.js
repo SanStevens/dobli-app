@@ -301,3 +301,6 @@ export async function handle(action, render, complete, ask) {
     if (primary) primary.disabled = false;
   }
 }
+export function resumed(value) {
+  user = value;
+}

@@ -33,8 +33,8 @@ A tela inicial mantém os dois cartões. Toque no ícone da pessoa, no canto sup
 ## Preservação e limites
 
 - Para usar o HTML, baixe o arquivo e abra em uma janela normal. A disponibilidade de dados de arquivos locais depende do navegador, perfil, endereço e aparelho. Guarde a versão anterior até confirmar que os rascunhos apareceram. Limpar o navegador ou desinstalar o aplicativo pode apagá-los.
-- O espaço de visitante é compartilhado por quem acessa a mesma instalação ou perfil de navegador. A separação entre contas é lógica. Esta entrega não acrescenta criptografia ao banco local. Ao sair da conta, os dados locais dela ficam guardados para o próximo acesso.
-- A exclusão local preserva outras contas, cópias remotas e publicações. O histórico guarda até três estados anteriores de texto e modelo e usa as fotos atuais. Duplique o documento para preservar as fotos antes de trocá-las.
+- O espaço de visitante é compartilhado por quem acessa a mesma instalação ou perfil de navegador. A separação entre contas é lógica. A versão seguinte acrescentou [proteção aos registros locais](Dobli-Editor.md). Ao sair da conta, os dados locais dela ficam guardados para o próximo acesso.
+- A exclusão local preserva outras contas, cópias remotas e publicações. O histórico desta versão inicial usa as fotos atuais. A partir de 19 de dezembro, as novas versões incluem fotos. Duplique o documento para preservar as fotos antes de trocá-las.
 - As configurações e os recursos visuais acompanham o aplicativo para uso offline. Cada nova edição exige uma compilação. A distribuição remota de modelos, a IA externa, a ativação dos provedores de login social e a hospedagem pública ficam para outras etapas.
 - A geração de pacotes Android e iOS foi conferida. O teste em aparelhos físicos e a validação com contas reais permanecem pendentes.
 

@@ -75,19 +75,73 @@ export function createEditor(ordered, clearCache) {
       }
     return data;
   }
-  function checkpoint() {
+  let archives = {},
+    initialImages,
+    undo = [],
+    redo = [],
+    last = null,
+    group = "",
+    at = 0;
+  const snapshot = () => ({
+    data: { ...editor.data, gallery: [...editor.data.gallery] },
+    raw: editor.raw,
+    proposal: editor.proposal,
+    imported: editor.imported,
+    picked: [...editor.picked],
+    model: editor.model,
+    theme: editor.theme,
+    chosen: editor.chosen,
+    filter: editor.filter,
+    subfilter: editor.subfilter,
+    custom: editor.custom,
+    hidden: editor.hidden,
+    pinned: editor.pinned,
+    step: editor.step,
+    history: [...editor.history],
+  });
+  function same(a, b) {
+    const { data: x, step: xs, history: xh, pinned: xp, ...u } = a;
+    const { data: y, step: ys, history: yh, pinned: yp, ...v } = b;
+    return (
+      JSON.stringify(u) === JSON.stringify(v) &&
+      Object.keys({ ...x, ...y }).every((k) =>
+        k === "gallery"
+          ? x.gallery.length === y.gallery.length &&
+            x.gallery.every((img, i) => img === y.gallery[i])
+          : x[k] === y[k],
+      )
+    );
+  }
+  function travel(back) {
+    const from = back ? undo : redo,
+      to = back ? redo : undo;
+    if (!from.length) return;
+    to.push(snapshot());
+    const previous = from.pop();
+    Object.assign(editor, previous, { fileBytes: null, previousDesign: null });
+    if (editor.step === "export" || editor.step === "publish")
+      editor.step = "models";
+    last = snapshot();
+    group = "";
+    clearCache();
+  }
+  const canTravel = () => [undo.length > 0, redo.length > 0];
+  function checkpoint(field = "") {
     if (!editorSteps.includes(editor.step)) return;
     const { gallery, photo, ...fields } = editor.data;
     if (
       !editor.current &&
       !editor.raw &&
       !editor.imported &&
+      !editor.importJob &&
       !editor.picked.length &&
       !photo &&
       !gallery.length &&
       !Object.values(fields).some(Boolean)
-    )
+    ) {
+      last = snapshot();
       return;
+    }
     editor.current ||= lib.uid();
     const list = [photo, ...gallery];
     const changed =
@@ -99,26 +153,53 @@ export function createEditor(ordered, clearCache) {
       if (editor.chosen && editor.pinned) editor.previousDesign = editor.pinned;
       editor.pinned = style;
     }
+    const next = snapshot();
+    if (last && !same(next, last)) {
+      if (!field || field !== group || Date.now() - at > 800)
+        undo = [...undo, last].slice(-30);
+      redo = [];
+      group = field;
+      at = Date.now();
+    }
+    last = next;
+    let archived = false;
     if (
       editor.beforeEdit &&
       (editor.raw !== editor.beforeEdit.raw ||
         editor.proposal !== editor.beforeEdit.proposal ||
-        style.key !== editor.beforeEdit.pinned.key ||
+        changed ||
+        style.key !== editor.beforeEdit.pinned?.key ||
+        editor.imported !== editor.beforeEdit.imported ||
+        JSON.stringify(editor.hidden) !==
+          JSON.stringify(editor.beforeEdit.hidden) ||
+        JSON.stringify(editor.custom) !==
+          JSON.stringify(editor.beforeEdit.custom) ||
         JSON.stringify(fields) !== JSON.stringify(editor.beforeEdit.fields))
     ) {
-      editor.versions = [editor.beforeEdit, ...editor.versions].slice(0, 3);
+      const mediaId = lib.uid();
+      editor.versions = [
+        { ...editor.beforeEdit, mediaId },
+        ...editor.versions,
+      ].slice(0, 3);
+      archives = { ...archives, [mediaId]: initialImages };
+      for (const key of Object.keys(archives))
+        if (!editor.versions.some((x) => x.mediaId === key))
+          delete archives[key];
+      archived = true;
       editor.beforeEdit = null;
     }
     const data = {
       id: editor.current,
       hidden: editor.hidden,
       versions: editor.versions,
+      custom: editor.custom,
       label: editor.label,
       portfolio: editor.portfolio,
       fields,
       raw: editor.raw,
       proposal: editor.proposal,
       imported: editor.imported,
+      importJob: editor.importJob,
       picked: [...editor.picked],
       step: editor.step,
       history: editor.history.filter((s) => editorSteps.includes(s)),
@@ -133,10 +214,19 @@ export function createEditor(ordered, clearCache) {
     };
     return lib.keep(
       data,
-      changed ? { photo, gallery: [...gallery] } : undefined,
+      changed || archived
+        ? { photo, gallery: [...gallery], archives }
+        : undefined,
     );
   }
   function activate(x = {}, media = { gallery: [] }) {
+    undo = [];
+    redo = [];
+    last = null;
+    group = "";
+    archives = media.archives || {};
+    initialImages = { photo: media.photo, gallery: [...media.gallery] };
+    editor.custom = x.custom || {};
     editor.current = x.id || "";
     editor.hidden = x.hidden || [];
     editor.previousDesign = null;
@@ -144,6 +234,9 @@ export function createEditor(ordered, clearCache) {
     editor.beforeEdit = x.id
       ? {
           fields: x.fields,
+          custom: editor.custom,
+          imported: x.imported || "",
+          picked: x.picked || [],
           raw: x.raw,
           proposal: x.proposal,
           model: x.model,
@@ -156,11 +249,16 @@ export function createEditor(ordered, clearCache) {
         }
       : null;
     editor.label = x.label || "";
-    editor.data = { ...x.fields, ...media };
+    editor.data = {
+      ...x.fields,
+      photo: media.photo,
+      gallery: [...media.gallery],
+    };
     editor.lastImages = [editor.data.photo, ...editor.data.gallery];
     editor.raw = x.raw || "";
     editor.proposal = x.proposal || "";
     editor.imported = x.imported || "";
+    editor.importJob = x.importJob || null;
     editor.picked = x.picked || [];
     editor.model = x.model ?? 0;
     editor.theme = x.theme ?? 0;
@@ -184,5 +282,13 @@ export function createEditor(ordered, clearCache) {
     editor.step = x.step || "choose";
   }
 
-  return { editor, selected, checkpoint, activate, visibleData };
+  return {
+    editor,
+    selected,
+    checkpoint,
+    activate,
+    visibleData,
+    travel,
+    canTravel,
+  };
 }
