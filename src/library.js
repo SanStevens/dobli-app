@@ -10,6 +10,11 @@ const empty = () => ({
   favorites: [],
   recent: [],
   quiet: false,
+  large: false,
+  contrast: false,
+  speak: false,
+  diagnostics: false,
+  sync: {},
   scope: "",
 });
 export const shelf = createStore(empty);
@@ -57,6 +62,11 @@ export async function init(scope = "") {
       favorites: prefs?.favorites || [],
       recent: prefs?.recent || [],
       quiet: !!prefs?.quiet,
+      large: !!prefs?.large,
+      contrast: !!prefs?.contrast,
+      speak: !!prefs?.speak,
+      diagnostics: prefs?.diagnostics === true,
+      sync: scope ? prefs?.sync || {} : {},
       status: "ready",
     });
   } catch {
@@ -128,6 +138,12 @@ export function keep(snapshot, images) {
   });
 }
 export async function forget(id) {
+  if (state().sync[id]) {
+    const sync = { ...state().sync };
+    delete sync[id];
+    const record = find(id);
+    if (!(await preference({ sync })) || record !== find(id)) return false;
+  }
   const expected = find(id).version,
     token = epoch;
   if (!(await change({ op: "delete", id, expected })) || token !== epoch)
@@ -159,6 +175,7 @@ export function preference(patch) {
   const { favorites, recent, quiet } = state();
   const expected = prefs?.version || 0;
   prefs = {
+    ...prefs,
     id: "prefs",
     version: expected + 1,
     favorites,

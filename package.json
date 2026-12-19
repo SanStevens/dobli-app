@@ -11,7 +11,8 @@
     "test:local": "node build.mjs && node test-sqlite.mjs && node test-restart.mjs && node test-local.mjs",
     "test:auth": "node build.mjs && node test-auth.mjs",
     "test:workspace": "node build.mjs && node test-catalog.mjs && node test-sqlite.mjs && node test-server.mjs && node test-restart.mjs && node test-local.mjs && node test-auth.mjs && node test-workspace.mjs",
-    "test:editor": "node build.mjs && node test-studio.mjs && node test-account-life.mjs"
+    "test:editor": "node build.mjs && node test-studio.mjs && node test-account-life.mjs",
+    "test:cycle": "node build.mjs && node test-cycle.mjs"
   },
   "repository": {
     "type": "git",
@@ -28,6 +29,7 @@
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@pdf-lib/fontkit": "^1.1.1",
+    "@sentry/browser": "^10.78.2",
     "@supabase/supabase-js": "^2.120.1",
     "@tesseract.js-data/por": "^1.0.0",
     "@zxcvbn-ts/core": "^4.3.0",
@@ -40,6 +42,7 @@
     "expo-file-system": "^19.0.24",
     "expo-secure-store": "~15.0.8",
     "expo-sharing": "^14.0.8",
+    "expo-speech": "~14.0.8",
     "expo-sqlite": "~16.0.10",
     "expo-web-browser": "~15.0.11",
     "lucide": "^1.94.0",

@@ -1749,3 +1749,56 @@ label.part.paperCheck:has(> input:checked) {
     top: 0;
   }
 }
+
+html.large
+  :is(main, dialog)
+  :is(p, small, label, button, input, textarea, select, .option b) {
+  font-size: 19px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html.large :is(main, dialog) h2 {
+  font-size: 25px;
+}
+html.large :is(main, dialog) h1 {
+  font-size: 33px;
+}
+html.large .option {
+  height: auto;
+}
+html.contrast {
+  --muted: #12211b;
+  --line: #12211b;
+}
+html.contrast :is(p, small, label, .option b) {
+  color: #12211b;
+}
+html.contrast :is(button, input, textarea, select, .draft) {
+  border: 2px solid #12211b;
+}
+html.contrast :is(.primary, .hero, .chosen) {
+  color: #12211b;
+  background: var(--t);
+}
+html.contrast :focus-visible,
+:focus-visible {
+  outline: 3px solid #12211b;
+  outline-offset: 3px;
+}
+.sync .draft {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+.sync .draft button {
+  margin: 0;
+  min-height: 56px;
+}
+.sync [role="status"] {
+  position: sticky;
+  top: 0;
+  background: var(--cream);
+  color: #12211b;
+  font-weight: 650;
+}

@@ -60,8 +60,8 @@ export async function changePassword(password) {
 export async function social(provider, user) {
   return confirmed(await external(db().auth, provider, user));
 }
-export async function logout() {
-  await persist(false);
+export async function logout(clearDevice = true) {
+  if (clearDevice) await persist(false);
   const previous = client;
   client = null;
   await previous?.auth.stopAutoRefresh();
@@ -146,3 +146,54 @@ export async function removeAccount() {
   }
   if (data?.code !== "removed") throw Error("unavailable");
 }
+
+export function syncRemote(owner) {
+  if (!owner) throw Error("login");
+  const api = db(),
+    cols = "item_key,label,revision,updated_at";
+  const table = () => api.from("dobli_sync");
+  const match = (q, id, rev) =>
+    q.eq("owner_id", owner).eq("item_key", id).eq("revision", rev);
+  return {
+    async list() {
+      let rows = [],
+        part;
+      do {
+        part = await result(
+          table()
+            .select(cols)
+            .eq("owner_id", owner)
+            .order("item_key")
+            .range(rows.length, rows.length + 99),
+        );
+        rows.push(...part);
+      } while (part.length === 100);
+      return rows;
+    },
+    fetch: (id, rev) =>
+      result(match(table().select(cols + ",payload"), id, rev).single()),
+    save: (id, rev, label, payload) =>
+      result(
+        (rev
+          ? match(table().update({ label, payload }), id, rev)
+          : table().insert({ item_key: id, label, payload })
+        )
+          .select(cols)
+          .single(),
+      ),
+    remove: (id, rev) =>
+      result(match(table().delete(), id, rev).select("item_key").single()),
+  };
+}
+export const editions = (after) =>
+  result(
+    db()
+      .from("dobli_catalog")
+      .select("*")
+      .gt("edition", after)
+      .order("edition")
+      .limit(100),
+  );
+export const canPublish = () => result(db().rpc("dobli_can_publish"));
+export const publishEdition = (data) =>
+  result(db().rpc("dobli_publish_model", data));

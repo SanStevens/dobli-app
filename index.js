@@ -1,3 +1,4 @@
+import * as Speech from "expo-speech";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { openDatabaseAsync } from "expo-sqlite";
@@ -15,6 +16,7 @@ let secureQueue = Promise.resolve();
 const localRequest = sqliteAdapter(openDatabaseAsync);
 function App() {
   const ref = useRef(null);
+  const voice = useRef(0);
   React.useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       ref.current?.injectJavaScript("window.goBack();true;");
@@ -25,6 +27,33 @@ function App() {
   async function message({ nativeEvent }) {
     try {
       const { action, data, id } = JSON.parse(nativeEvent.data);
+      if (action === "stopVoice" || action === "voice") {
+        const run = ++voice.current;
+        const finish = (failed) => {
+          if (run === voice.current)
+            ref.current?.injectJavaScript(
+              "window.voiceDone?.(" + failed + ");true;",
+            );
+        };
+        try {
+          await Speech.stop();
+          if (
+            action === "voice" &&
+            run === voice.current &&
+            typeof data === "string"
+          ) {
+            Speech.speak(data.slice(0, 250), {
+              language: "pt-BR",
+              onDone: () => finish(false),
+              onError: () => finish(true),
+              onStopped: () => finish(false),
+            });
+          }
+        } catch {
+          finish(true);
+        }
+        return;
+      }
       if (action === "oauth") {
         let code = null;
         const callback = "dobli://auth/callback";

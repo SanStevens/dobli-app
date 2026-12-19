@@ -41,4 +41,4 @@ Na primeira abertura de cada espaço, os registros anteriores passam para o form
 - Os testes de conta e exclusão usaram respostas simuladas. A instalação da função no projeto foi conferida sem excluir uma conta real. O envio de e-mails, a autenticação social e os testes com pessoas e aparelhos reais permanecem pendentes.
 - Os pacotes de Android e iOS foram gerados pelo Expo. O recurso nativo de armazenamento seguro exige uma compilação que inclua a nova dependência.
 
-O item 17, sincronização automática opcional entre dispositivos, fica para outra etapa. As cópias na nuvem continuam manuais.
+A [atualização de conexões](Dobli-Conexoes.md) adiciona a sincronização opcional do item 17. As cópias manuais continuam separadas.

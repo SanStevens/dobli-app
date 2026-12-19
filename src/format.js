@@ -1,7 +1,25 @@
+import regularLora from "../assets/lora400.ttf";
+import boldLora from "../assets/lora700.ttf";
 import { colors, generate } from "./pdf";
 import { generateCustom } from "./pdf-custom";
 import { website, still } from "./catalog";
 import { openPDF } from "./read";
+let faces;
+function loraFaces() {
+  const face = (font, weight) => {
+    let data = "";
+    for (let i = 0; i < font.length; i += 8192)
+      data += String.fromCharCode(...font.subarray(i, i + 8192));
+    return (
+      "@font-face{font-family:Lora;font-weight:" +
+      weight +
+      ";src:url(data:font/ttf;base64," +
+      btoa(data) +
+      ")}"
+    );
+  };
+  return (faces ??= face(regularLora, 400) + face(boldLora, 700));
+}
 export const sections = {
   bio: "Resumo",
   experience: "Experiência",
@@ -39,7 +57,7 @@ export function defaultOrder(m) {
     : Object.keys(sections);
 }
 export function formattedSite(data, style, format) {
-  const f = cleanFormat(format);
+  const f = cleanFormat({ ...style.defaults, ...format });
   const html = website(
     f.photo === "none" ? { ...data, photo: undefined } : data,
     style,
@@ -51,10 +69,22 @@ export function formattedSite(data, style, format) {
       "body h1,body h2,body a:not(.cta),body .role{color:#" +
       colors[f.color] +
       "!important}";
+  if (f.color)
+    css +=
+      "body header a:not(.cta),body nav a:not(.cta){background:#" +
+      colors[f.color] +
+      "!important;color:white!important;border-color:#" +
+      colors[f.color] +
+      "!important}";
+  if (f.font === "lora" && style.defaults) css += loraFaces();
   if (f.font)
     css +=
       "body,body :is(h1,h2,h3,strong,p,a){font-family:" +
-      (f.font === "inter" ? "Inter,I,system-ui,sans-serif" : "Georgia,serif") +
+      (f.font === "inter"
+        ? "Inter,I,system-ui,sans-serif"
+        : style.defaults
+          ? "Lora,Georgia,serif"
+          : "Georgia,serif") +
       "!important}";
   if (f.density && f.density !== "fit")
     css +=
@@ -66,11 +96,17 @@ export function formattedSite(data, style, format) {
       'img.portrait,img[alt="Foto de perfil"]{border-radius:' +
       (f.photo === "circle" ? "50%" : "8px") +
       "!important}";
-  const result = html.replace("</style>", "\n" + css + "</style>");
+  const painted = style.defaults
+    ? html.replaceAll(
+        " ↗︎</a>",
+        ' <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 13 13 3M4 3h9v9"/></svg></a>',
+      )
+    : html;
+  const result = painted.replace("</style>", "\n" + css + "</style>");
   return f.still ? still(result) : result;
 }
 export async function printBytes(data, model, portfolio, format) {
-  const f = cleanFormat(format);
+  const f = cleanFormat({ ...model.defaults, ...format });
   if (!Object.keys(f).some((k) => k !== "still"))
     return generate(data, model, portfolio);
   const m = {

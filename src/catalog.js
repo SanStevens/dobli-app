@@ -183,3 +183,81 @@ export function browse(kind, state, select) {
   filter();
   dialog.showModal();
 }
+
+// Editions reference a frozen bundled layout. Remote data never supplies code.
+const limits = { cv: 110, site: 26 };
+export function variant(row) {
+  const { kind, base_id, name, color, font, density, motion } = row;
+  if (
+    !Object.hasOwn(limits, kind) ||
+    !Number.isInteger(base_id) ||
+    base_id < 0 ||
+    base_id >= limits[kind] ||
+    typeof name !== "string" ||
+    name.trim().length < 2 ||
+    [...name].length > 48 ||
+    /[<>&"\x00-\x1f\x7f]/.test(name) ||
+    !["green", "peach", "ink", "ocean", "wine"].includes(color) ||
+    !["inter", "lora"].includes(font) ||
+    !["normal", "compact", "airy"].includes(density) ||
+    typeof motion !== "boolean"
+  )
+    throw Error("Edição inválida");
+  const base = design(kind === "site", base_id, 1);
+  const defaults = { color, font, density };
+  return {
+    name,
+    category: base.category,
+    subcategory: base.subcategory,
+    layout: base.layout,
+    defaults,
+    typography: font === "lora" ? "Lora" : "Inter",
+    motion: motion ? base.motion : "none",
+    get print() {
+      return { ...base.print, name, color, defaults };
+    },
+  };
+}
+
+export function prepareEditions(rows) {
+  const counts = { site: themes.length, cv: cards.length },
+    versions = new Map();
+  const queue = rows.map((row) => {
+    const { kind, slot, version } = row,
+      site = kind === "site",
+      key = keyFor(site, slot);
+    const template = variant(row);
+    const previous = versions.get(key) || latest.get(key)?.version || 0;
+    if (
+      !Number.isSafeInteger(slot) ||
+      slot < limits[kind] ||
+      slot > counts[kind] ||
+      version !== previous + 1 ||
+      (previous === 0 && slot !== counts[kind])
+    )
+      throw Error("Sequência inválida");
+    if (!previous) counts[kind]++;
+    versions.set(key, version);
+    return () => {
+      const old = latest.get(key);
+      const meta = Object.create(template);
+      meta.version = version;
+      meta.id = slot;
+      add(meta, site, () => ({ ...template.print, id: slot }));
+      const item = latest.get(key);
+      item.defaults = template.defaults;
+      if (old) catalog[catalog.indexOf(old)] = item;
+      else catalog.push(item);
+      if (site) themes[slot] = item.name;
+      else
+        cards[slot] = {
+          ...cards[row.base_id],
+          id: slot,
+          name: item.name,
+          color: row.color,
+          version,
+        };
+    };
+  });
+  return () => queue.forEach((install) => install());
+}

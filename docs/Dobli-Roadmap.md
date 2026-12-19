@@ -15,17 +15,17 @@ Veja a [entrega dos 12 itens internos](Dobli-Estrutura.md) para conferir o perfi
 | 04 · Perfil e documentos | Perfil independente, arquivos, certificados, textos aprovados e atualização seletiva de documentos | Nenhum campo é transferido até a pessoa escolher e confirmar. O original permanece separado. |
 | 05 · Modelos | 110 currículos e 26 portfólios com favoritos, recentes, filtros, comparação e preservação da primeira edição | A comparação mostra dois sites ou a primeira folha de cada PDF. A configuração de impressão fica no rascunho. |
 
-O [guia do editor](Dobli-Editor.md) cobre os itens 13 a 16 e 18 a 25. O histórico local preserva até três estados anteriores com fotos ao reabrir e editar um documento. Versões anteriores à atualização usam as fotos atuais. A sincronização do item 17 segue pendente.
+O [guia do editor](Dobli-Editor.md) cobre os itens 13 a 16 e 18 a 25. O histórico local preserva até três estados anteriores com fotos ao reabrir e editar um documento. Versões anteriores à atualização usam as fotos atuais. O [guia de conexões](Dobli-Conexoes.md) cobre os itens 17 e 26 a 29. O envio automático é opcional por item e o recebimento exige confirmação. Os testes entre aparelhos foram simulados.
 
 ## Próximas entregas em ordem de prioridade
 
 | Etapa | Estado e próxima decisão | Como validar |
 |---|---|---|
-| 06 · Conta e backup | Projeto Supabase ativo em São Paulo. Cadastro, login e cópias manuais implementados. Confirmação, recuperação por código e login social implementados no editor. Faltam homologação e configuração externa dos provedores. | Usar duas contas de teste e dois aparelhos. Confirmar isolamento, exclusão e restauração. Só então habilitar sincronização opcional com resolução de conflitos. |
+| 06 · Conta e backup | Projeto Supabase ativo em São Paulo. Cadastro, login e cópias manuais implementados. Confirmação, recuperação por código e login social implementados no editor. Faltam homologação e configuração externa dos provedores. | Usar duas contas de teste e dois aparelhos. Confirmar isolamento, exclusão e restauração. Validar conflitos e retomada offline em aparelhos físicos. |
 | 07 · Assistente de escrita | Sugestões locais disponíveis. Integrar IA por um servidor com controle de custo e consentimento para cada envio. | Testar profissões, datas e empresas ausentes. Rejeitar qualquer fato novo. Manter Aceitar e Editar. |
 | 08 · Sites públicos | HTML, PDF, QR de endereço existente e servidor de teste disponíveis. Definir domínio e hospedagem. | Testar prévia, aprovação, publicação, remoção e expiração em ambiente separado. |
-| 09 · Catálogo contínuo | Comparar cada nova referência e registrar o que foi adaptado. Preservar os identificadores existentes. | Manter versões anteriores do renderizador quando houver mudanças incompatíveis. Validar textos extensos e impressão em A4. |
-| 10 · Qualidade e privacidade | Testes automatizados locais. Validar em Android e iPhone físicos. Configurar Sentry sem texto dos documentos, imagens ou credenciais. | Verificar falta de espaço, interrupções durante importação, leitores de tela e redução de movimento. Medir tempo para abrir, editar e trocar de modelo. |
+| 09 · Catálogo contínuo | Painel de variações e instalação sob confirmação implementados. Aprovar a primeira conta editorial. Comparar cada nova referência e registrar o que foi adaptado. Preservar os identificadores existentes. | Manter versões anteriores do renderizador quando houver mudanças incompatíveis. Validar textos extensos e impressão em A4. |
+| 10 · Qualidade e privacidade | Testes automatizados locais. Validar em Android e iPhone físicos. Sentry opcional no editor com evento de teste confirmado. Validar envio direto no celular e cobertura nativa. | Verificar falta de espaço, interrupções durante importação, leitores de tela e redução de movimento. Medir tempo para abrir, editar e trocar de modelo. |
 | 11 · Lojas | Preparar versões assinadas, política de privacidade, validação da exclusão de conta e distribuição de teste. | Aprovar instalação limpa, atualização com documentos existentes e recuperação após reinstalação com cópia. |
 
 ## Como testar hoje
@@ -41,5 +41,5 @@ O [guia do editor](Dobli-Editor.md) cobre os itens 13 a 16 e 18 a 25. O históri
 - O arquivo HTML deve ser reaberto no mesmo navegador, perfil e endereço. Use uma janela normal. O armazenamento de arquivos locais varia por navegador. Apagar dados do navegador ou desinstalar o aplicativo pode remover os rascunhos.
 - O modo visitante é compartilhado no mesmo perfil do aparelho. Cada conta usa seu próprio espaço local. Sair da conta volta ao visitante e conserva os dados da conta no dispositivo.
 - Cada cópia remota é independente e tem limite de 8 MB no aplicativo. Inclui campos preenchidos, texto livre, modelo selecionado e imagens confirmadas. O histórico, o arquivo original, as sugestões pendentes e o texto importado ainda em revisão ficam de fora.
-- Uma cópia remota não atualiza automaticamente. A restauração abre outro documento para revisão. A exclusão local não retira uma publicação do ar.
+- Uma cópia manual não atualiza automaticamente. A restauração abre outro documento para revisão. A exclusão local não retira uma publicação do ar.
 - A simulação dos fluxos de nuvem não substitui o teste com uma caixa de e-mail real. Nenhum site foi publicado.

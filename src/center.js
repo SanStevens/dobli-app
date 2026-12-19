@@ -5,6 +5,11 @@ import {
   UserRound,
   FileText,
   FolderOpen,
+  Type,
+  Contrast,
+  Volume2,
+  Activity,
+  RefreshCw,
   LockKeyhole,
   Settings,
   Heart,
@@ -195,7 +200,7 @@ export function center({
           "privacy",
           Settings,
           "Privacidade e preferências",
-          "Armazenamento, movimento e exclusão",
+          "Acessibilidade, modelos e dados",
         )
       );
     if (page === "documents")
@@ -215,7 +220,9 @@ export function center({
     if (page === "personal")
       return (
         title("Meu Perfil Dobli") +
-        "<p>O perfil fica neste aparelho. Você escolhe quando usá-lo.</p>" +
+        (lib.state().sync.profile?.enabled
+          ? "<p>Envio automático ativo. Ao salvar, os dados e as fotos vão para a sua conta.</p>"
+          : "<p>O perfil fica neste aparelho. Você escolhe quando usá-lo.</p>") +
         (lib.all().length
           ? button("origins", "Preencher com um documento", FolderOpen)
           : "") +
@@ -390,18 +397,48 @@ export function center({
         "<p>" +
         who +
         "</p>" +
-        '<section class="draft"><h2>Dados locais</h2><p>O visitante usa um espaço compartilhado por quem abre o aplicativo neste aparelho. Dados antigos ficam nesse espaço. Ao sair de uma conta, os documentos dela deixam de aparecer.</p><p>Fotos e arquivos só entram na nuvem quando você confirma uma cópia do documento. Os originais ficam aqui.</p></section>' +
+        '<section class="draft"><h2>Dados locais</h2><p>O visitante usa um espaço compartilhado por quem abre o aplicativo neste aparelho. Dados antigos ficam nesse espaço. Ao sair de uma conta, os documentos dela deixam de aparecer.</p><p>Você escolhe o que enviar em cada cópia ou sincronização. Os arquivos originais ficam aqui.</p></section>' +
         item(
           "storage",
           FolderOpen,
           "Gerenciar armazenamento",
           fmt(usage.total) + " estimados",
         ) +
+        "<h2>Acessibilidade</h2>" +
+        button(
+          "large",
+          lib.state().large ? "Usar texto padrão" : "Aumentar texto",
+          Type,
+        ) +
+        button(
+          "contrast",
+          lib.state().contrast ? "Usar contraste padrão" : "Aumentar contraste",
+          Contrast,
+        ) +
+        button(
+          "speak",
+          lib.state().speak
+            ? "Desativar leitura"
+            : "Ativar leitura em voz alta",
+          Volume2,
+        ) +
         button(
           "quiet",
           quiet ? "Usar movimento do sistema" : "Reduzir movimento",
           Settings,
         ) +
+        "<h2>Modelos e diagnóstico</h2>" +
+        button("catalogUpdate", "Atualizar modelos", RefreshCw) +
+        button(
+          "diagnostics",
+          lib.state().diagnostics
+            ? "Desativar envio de erros"
+            : "Permitir envio de erros",
+          Activity,
+        ) +
+        (lib.state().diagnostics
+          ? button("testError", "Enviar erro fictício", Activity)
+          : "") +
         button("clearRecent", "Limpar modelos recentes", Trash2)
       );
     if (page === "storage")
@@ -500,8 +537,12 @@ export function center({
         return notice("Preencha seu nome em Apresentação.");
       if (
         !(await ask(
-          "Salvar neste aparelho?",
-          "<p>Guardar as informações e fotos deste perfil em " +
+          lib.state().sync.profile?.enabled
+            ? "Salvar e sincronizar?"
+            : "Salvar neste aparelho?",
+          (lib.state().sync.profile?.enabled
+            ? "<p>Salvar aqui e enviar as informações e fotos para "
+            : "<p>Guardar as informações e fotos deste perfil em ") +
             who +
             "? Você decide quando usar em um documento.</p>",
           "Confirmar e salvar",

@@ -9,6 +9,12 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Sincronização, acessibilidade e painel
+
+Veja o [guia de conexões](docs/Dobli-Conexoes.md). O comando `node build.mjs` gera o editor em `build/index.html` e o painel independente em `build/admin.html`. Apenas o editor entra no aplicativo móvel. O envio de documentos e de diagnósticos começa desligado. Para testar com serviços simulados, execute `npm run test:cycle` com CHROMIUM configurado.
+
+<img src="docs/painel.jpg" width="740" alt="Estúdio de modelos com prévia de um currículo fictício">
+
 ## Editor e proteção dos dados
 
 Veja o [guia do editor](docs/Dobli-Editor.md) antes de atualizar um aparelho com rascunhos. A nova versão usa criptografia local. Versões antigas do app não leem os registros após a migração.

@@ -1,0 +1,73 @@
+import { state } from "./library";
+const native = window.ReactNativeWebView;
+const guidance = {
+  choose: "Escolha como começar. Você pode escrever ou usar um documento.",
+  linkedin: "Cole seu endereço do LinkedIn ou escolha o PDF exportado.",
+  import: "Escolha um arquivo e confira as informações antes de usar.",
+  write: "Conte onde trabalhou e o que fazia. Escreva do seu jeito.",
+  tap: "Toque nas opções que descrevem seu trabalho.",
+  suggest:
+    "Confira a sugestão. Você pode aceitar, editar ou manter o original.",
+  edit: "Ajuste o texto e confirme quando terminar.",
+  profile: "Preencha seu nome e as informações que deseja incluir.",
+  details: "Confira seus dados. Você pode voltar e corrigir.",
+  pictures: "Escolha as fotos que quer usar.",
+  social: "Adicione os links que deseja mostrar.",
+  models: "Toque em um modelo para ver a prévia e escolha o seu preferido.",
+  export: "Confira o resultado antes de baixar ou compartilhar.",
+  publish: "Confira o que ficará público antes de publicar.",
+  privacy: "Escolha o tamanho do texto, o contraste, a leitura e o movimento.",
+};
+let active;
+export const canSpeak = (step) =>
+  state().speak && Object.hasOwn(guidance, step);
+export function stopSpeech() {
+  if (!active) return;
+  if (native) native.postMessage(JSON.stringify({ action: "stopVoice" }));
+  else window.speechSynthesis?.cancel();
+  active?.();
+  active = null;
+}
+export function readScreen(step, notice) {
+  if (!canSpeak(step)) return;
+  if (active) return stopSpeech();
+  const b = document.querySelector('[data-action="listen"]');
+  const label = b.textContent;
+  const done = () => {
+    if (active === done) {
+      b.textContent = label;
+      active = null;
+    }
+  };
+  active = done;
+  b.textContent = "Parar leitura";
+  const unavailable = () => {
+    done();
+    notice("Confira se há uma voz em português instalada no aparelho.");
+  };
+  if (native) {
+    window.voiceDone = (failed) => {
+      if (active === done) failed ? unavailable() : done();
+    };
+    native.postMessage(
+      JSON.stringify({ action: "voice", data: guidance[step] }),
+    );
+    return;
+  }
+  const synth = window.speechSynthesis;
+  const voice = synth
+    ?.getVoices()
+    .find((v) => v.localService && /^pt(-BR)?$/i.test(v.lang));
+  if (!voice) return unavailable();
+  const message = new SpeechSynthesisUtterance(guidance[step]);
+  message.voice = voice;
+  message.lang = voice.lang;
+  message.onend = done;
+  message.onerror = () => {
+    if (active === done) unavailable();
+  };
+  synth.speak(message);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopSpeech();
+});

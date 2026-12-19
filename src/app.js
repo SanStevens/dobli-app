@@ -1,3 +1,7 @@
+import { loadCatalog, updateCatalog } from "./distribution";
+import { startSync, syncPanel } from "./sync";
+import { monitor, report } from "./diagnostics";
+import { canSpeak, stopSpeech, readScreen } from "./access";
 import { studio } from "./studio";
 import { cleanFormat, printBytes, formattedSite, inspectPDF } from "./format";
 import { SlidersHorizontal, Sparkles, FileCheck2 } from "lucide";
@@ -267,8 +271,12 @@ function home() {
 window.goBack = () => {
   if (switching) return;
   document.querySelector("#toast")?.remove();
-  const modal = document.querySelector("dialog[open]");
-  if (modal) return modal.close();
+  const modal = [...document.querySelectorAll("dialog[open]")].at(-1);
+  if (modal) {
+    if (modal.dispatchEvent(new Event("cancel", { cancelable: true })))
+      modal.close();
+    return;
+  }
   if (editor.step === "cloud" && !account && identity.back()) return render();
   if (editor.step === "hub") {
     resetCenter();
@@ -351,7 +359,11 @@ const localStatus = () => {
         conflict: "Conflito",
       }[status] || "";
   if (el) {
-    el.textContent = statusText[status] || "";
+    const enabled =
+      editorSteps.includes(editor.step) &&
+      lib.state().sync[editor.current]?.enabled;
+    el.textContent =
+      (statusText[status] || "") + (enabled ? " · Envio automático ativo" : "");
     el.classList.toggle("warning", ["error", "conflict"].includes(status));
   }
 };
@@ -664,6 +676,7 @@ function desk() {
       esc(account) +
       "</p>" +
       identity.links() +
+      btn("sync", svg(Cloud) + "Sincronizar aparelhos") +
       btn(
         "rememberLogin",
         cloud.remembering()
@@ -711,7 +724,7 @@ async function refresh() {
     remote = [];
   }
 }
-function restore(payload) {
+function decodeRemote(payload) {
   const { fields, images } = payload;
   if (
     payload.schema !== 1 ||
@@ -733,35 +746,44 @@ function restore(payload) {
     .flatMap((g) => g[1])
     .concat(["place", "duration"]))
     if (typeof fields[key] === "string") clean[key] = fields[key];
-  if (payload.kind === "profile") {
-    reviewProfile({ ...clean, photo: images.photo, gallery: images.gallery });
-    go("personal");
-    return notice("Confira os dados. O perfil atual só muda ao confirmar.");
-  }
-  editor.portfolio = payload.portfolio;
+  const media = { photo: images.photo, gallery: images.gallery };
+  if (payload.kind === "profile")
+    return { snapshot: { kind: "profile", fields: clean }, images: media };
+  const portfolio = payload.portfolio;
   const latest = catalog.find(
-    (x) => x.key === payload.key && x.portfolio === editor.portfolio,
+    (x) => x.key === payload.key && x.portfolio === portfolio,
   );
   const style =
-    latest && design(editor.portfolio, latest.id, payload.designVersion || 1);
+    latest && design(portfolio, latest.id, payload.designVersion || 1);
   if (payload.key && !style) throw Error("Versão indisponível");
   const raw = typeof payload.raw === "string" ? payload.raw : "";
-  activate(
-    {
+  return {
+    images: media,
+    snapshot: {
       fields: clean,
+      portfolio,
       custom: cleanFormat(payload.custom),
-      pinned: style,
+      pinned: style || design(portfolio, 0),
       raw,
       chosen: !!style,
       hidden: Array.isArray(payload.hidden)
         ? payload.hidden.filter((k) => Object.hasOwn(visibleKeys, k))
         : [],
       step: raw ? "write" : "profile",
-      model: editor.portfolio ? 0 : style?.id,
-      theme: editor.portfolio ? style?.id : 0,
+      model: portfolio ? 0 : style?.id || 0,
+      theme: portfolio ? style?.id || 0 : 0,
     },
-    { photo: images.photo, gallery: images.gallery },
-  );
+  };
+}
+function restore(payload) {
+  const { snapshot, images } = decodeRemote(payload);
+  if (snapshot.kind === "profile") {
+    reviewProfile({ ...snapshot.fields, ...images });
+    go("personal");
+    return notice("Confira os dados. O perfil atual só muda ao confirmar.");
+  }
+  editor.portfolio = snapshot.portfolio;
+  activate(snapshot, images);
   editor.lastImages = [];
   render();
 }
@@ -831,6 +853,14 @@ async function manage(a, v) {
           render();
         return;
       }
+      if (
+        record.chosen &&
+        record.pinned &&
+        !design(record.portfolio, record.pinned.id, record.pinned.version)
+      )
+        return notice(
+          "Atualize os modelos em Privacidade e preferências para abrir esta versão.",
+        );
       editor.portfolio = record.portfolio;
       activate(record, media);
       render();
@@ -1156,6 +1186,9 @@ const rememberText = paperCheck({
   detail: "na minha biblioteca",
 });
 function render() {
+  stopSpeech();
+  for (const key of ["large", "contrast"])
+    document.documentElement.classList.toggle(key, lib.state()[key]);
   document.documentElement.classList.toggle("quiet", lib.state().quiet);
   miniatureObserver?.disconnect();
   const rev = ++revision;
@@ -1504,6 +1537,12 @@ function render() {
   } else if (editor.step === "models") {
     const list = ordered(),
       m = models[editor.model];
+    const original = selected();
+    const displayName = (id, name) =>
+      id === original.id &&
+      original.version !== design(editor.portfolio, id).version
+        ? original.name + " · v" + original.version
+        : name;
     s =
       top(3) +
       title("Escolhe o visual") +
@@ -1540,7 +1579,7 @@ function render() {
               (lib.shelf.getState().favorites.includes("site-" + i)
                 ? "♥ "
                 : "") +
-              name +
+              esc(displayName(i, name)) +
               "</option>",
           )
           .join("") +
@@ -1551,7 +1590,7 @@ function render() {
     s +=
       '<div class="row"><b>' +
       (editor.portfolio
-        ? themes[editor.theme]
+        ? esc(displayName(editor.theme, themes[editor.theme]))
         : '<select id="cvName" aria-label="Escolher currículo">' +
           list
             .map(
@@ -1564,7 +1603,7 @@ function render() {
                 (lib.shelf.getState().favorites.includes("cv-" + o.id)
                   ? "♥ "
                   : "") +
-                esc(o.name) +
+                esc(displayName(o.id, o.name)) +
                 "</option>",
             )
             .join("") +
@@ -1580,7 +1619,7 @@ function render() {
           ).map(({ name, id: i }) =>
             btn(
               "theme:" + i,
-              name,
+              esc(displayName(i, name)),
               "choice " + (i === editor.theme ? "active" : ""),
             ),
           )
@@ -1601,7 +1640,7 @@ function render() {
                   : "white") +
                 '"></span>' +
                 (o.id === editor.model ? "✓ " : "") +
-                o.name,
+                esc(displayName(o.id, o.name)),
               "choice " + (o.id === editor.model ? "active" : ""),
             ),
           )
@@ -1699,6 +1738,13 @@ function render() {
     !editor.step.startsWith("intro")
   )
     s += '<small id="saveStatus" role="status"></small>';
+  if (canSpeak(editor.step))
+    s = s.replace(
+      "</header>",
+      "</header>" + btn("listen", "Ouvir orientações"),
+    );
+  if (canSpeak(editor.step) && !s.includes('data-action="listen"'))
+    s += btn("listen", "Ouvir orientações");
   root.innerHTML = s;
   updateTravel();
   localStatus();
@@ -2080,6 +2126,48 @@ root.onchange = (e) => {
 async function act(action) {
   const [a, v] = action.split(":");
   if (switching) return;
+  if (a === "catalogUpdate") return updateCatalog(notice);
+  if (a === "sync" && account)
+    return syncPanel(decodeRemote, () => {
+      resetCenter();
+      activate();
+      replaceCenter("cloud");
+    });
+  if (a === "listen") return readScreen(editor.step, notice);
+  if (a === "testError" && lib.state().diagnostics) {
+    if (
+      await ask(
+        "Enviar um erro fictício?",
+        "<p>O Sentry vai receber um evento de teste do Dobli.</p>",
+        "Enviar teste",
+      )
+    )
+      notice(
+        (await report("test"))
+          ? "Teste recebido pelo Sentry."
+          : "Não consegui confirmar o envio.",
+      );
+    return;
+  }
+  if (["large", "contrast", "speak", "diagnostics"].includes(a)) {
+    const enable = !lib.state()[a];
+    if (
+      a === "diagnostics" &&
+      enable &&
+      !(await ask(
+        "Ajudar a corrigir falhas?",
+        "<p>O Dobli envia ao Sentry o tipo de erro e a hora. O serviço recebe o IP da conexão. Não incluímos seus textos, fotos, documentos ou dados da conta. Você pode desativar a qualquer momento.</p>",
+        "Permitir envio",
+      ))
+    )
+      return;
+    if (a === "speak" && enable) window.speechSynthesis?.getVoices();
+    const ok = await lib.preference({ [a]: enable });
+    if (!ok && a === "diagnostics") lib.shelf.setState({ diagnostics: false });
+    render();
+    if (!ok) notice("Não consegui guardar a preferência.");
+    return;
+  }
   if (a === "pauseRead") {
     if (reading) reading.paused = true;
     return;
@@ -2250,7 +2338,10 @@ async function act(action) {
         (a === "read"
           ? "o currículo para organizar seus dados."
           : "as imagens para montar seu documento.") +
-        " O texto lido e as imagens confirmadas ficam no rascunho neste aparelho até você excluir. Nada será enviado à internet sem sua aprovação.</p><p>Escolha apenas arquivos que você tem permissão para usar.</p>",
+        (lib.state().sync[editor.current]?.enabled
+          ? " O envio automático está ativo. As fotos e os dados que você confirmar vão para sua conta. O arquivo original fica neste aparelho."
+          : " O texto lido e as imagens confirmadas ficam no rascunho neste aparelho até você excluir. Nada será enviado à internet sem sua aprovação.") +
+        "</p><p>Escolha apenas arquivos que você tem permissão para usar.</p>",
       "Autorizar e escolher",
     );
     if (ok) return files(a);
@@ -2687,6 +2778,7 @@ root.onclick = (e) => {
   if (a)
     act(a).catch((err) => {
       if (err.name !== "AbortError") {
+        report("action").catch(() => {});
         console.error(err);
         notice("Não foi possível concluir. Tente novamente.");
       }
@@ -2708,6 +2800,9 @@ if (TEST_MODE)
     act,
   };
 async function boot() {
+  loadCatalog();
+  monitor();
+  startSync(notice);
   let problem = false;
   const owner = await cloud.resume().catch(() => {
     problem = true;
