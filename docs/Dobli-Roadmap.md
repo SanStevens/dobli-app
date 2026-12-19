@@ -19,7 +19,7 @@ O histórico local guarda até três estados anteriores de texto e modelo ao vol
 
 | Etapa | Estado e próxima decisão | Como validar |
 |---|---|---|
-| 06 · Conta e backup | Projeto Supabase ativo em São Paulo. Cadastro, login e cópias manuais implementados. Validar o retorno do e-mail de confirmação e configurar recuperação de senha antes do lançamento. | Usar duas contas de teste e dois aparelhos. Confirmar isolamento, exclusão e restauração. Só então habilitar sincronização opcional com resolução de conflitos. |
+| 06 · Conta e backup | Projeto Supabase ativo em São Paulo. Cadastro, login e cópias manuais implementados. Confirmação, recuperação por código e login social implementados no editor. Faltam homologação e configuração externa dos provedores. | Usar duas contas de teste e dois aparelhos. Confirmar isolamento, exclusão e restauração. Só então habilitar sincronização opcional com resolução de conflitos. |
 | 07 · Assistente de escrita | Sugestões locais disponíveis. Integrar IA por um servidor com controle de custo e consentimento para cada envio. | Testar profissões, datas e empresas ausentes. Rejeitar qualquer fato novo. Manter Aceitar e Editar. |
 | 08 · Sites públicos | HTML, PDF, QR de endereço existente e servidor de teste disponíveis. Definir domínio e hospedagem. | Testar prévia, aprovação, publicação, remoção e expiração em ambiente separado. |
 | 09 · Catálogo contínuo | Comparar cada nova referência e registrar o que foi adaptado. Preservar os identificadores existentes. | Manter versões anteriores do renderizador quando houver mudanças incompatíveis. Validar textos extensos e impressão em A4. |

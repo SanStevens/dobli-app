@@ -1137,3 +1137,62 @@ header .progress[data-saved]::after {
   font: 600 11px Inter;
   color: var(--muted);
 }
+.authBox,
+#socialAuth {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.authBox > i {
+  display: grid;
+  place-items: center;
+  background: var(--t);
+  width: 56px;
+  height: 56px;
+  border-radius: 20px;
+}
+.authBox input {
+  background: white;
+  min-width: 0;
+  min-height: 56px;
+}
+.authBox label {
+  gap: 6px;
+}
+.secret {
+  position: relative;
+  margin-top: -10px;
+}
+.secret input {
+  padding-right: 62px;
+  margin: 0;
+}
+.secret button {
+  position: absolute;
+  right: 1px;
+  top: 0;
+  width: 56px;
+  background: transparent;
+}
+#authMsg:empty,
+#socialAuth:empty {
+  display: none;
+}
+#authMsg {
+  background: #ffe9e2;
+  border-radius: 16px;
+  padding: 12px;
+  color: var(--ink);
+}
+#strength {
+  margin: 0;
+}
+#strength.valid {
+  color: #08734c;
+}
+#otp {
+  letter-spacing: 4px;
+  font-size: 22px;
+  text-align: center;
+}

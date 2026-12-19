@@ -1,3 +1,4 @@
+import * as WebBrowser from "expo-web-browser";
 import { openDatabaseAsync } from "expo-sqlite";
 import { sqliteAdapter } from "./src/sqlite.mjs";
 import React, { useRef } from "react";
@@ -22,6 +23,36 @@ function App() {
   async function message({ nativeEvent }) {
     try {
       const { action, data, id } = JSON.parse(nativeEvent.data);
+      if (action === "oauth") {
+        let code = null;
+        const callback = "dobli://auth/callback";
+        try {
+          const target = new URL(data);
+          if (
+            ![
+              "bqyfkginaeyrnwtrlbwu.supabase.co",
+              "accounts.google.com",
+              "www.linkedin.com",
+              "linkedin.com",
+            ].includes(target.host) ||
+            target.protocol !== "https:" ||
+            target.username ||
+            target.password
+          )
+            return;
+          const result = await WebBrowser.openAuthSessionAsync(data, callback);
+          if (
+            result.type === "success" &&
+            result.url.startsWith(callback + "?")
+          )
+            code = new URL(result.url).searchParams.get("code");
+        } finally {
+          ref.current?.injectJavaScript(
+            "window.dobliOAuth?.(" + JSON.stringify(code) + ");true;",
+          );
+        }
+        return;
+      }
       if (action === "storage") {
         const reply = (err, value = null) =>
           ref.current?.injectJavaScript(
@@ -65,9 +96,10 @@ function App() {
         <WebView
           ref={ref}
           originWhitelist={["*"]}
-          source={{ html }}
+          source={{ html, baseUrl: "https://dobli.invalid/" }}
           onMessage={message}
           onShouldStartLoadWithRequest={(r) =>
+            r.url === "https://dobli.invalid/" ||
             r.url === "about:blank" ||
             r.url === "about:srcdoc" ||
             r.url.startsWith("data:text/html")

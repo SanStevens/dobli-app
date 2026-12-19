@@ -2,6 +2,7 @@
   "expo": {
     "name": "Dobli",
     "slug": "dobli-app",
+    "scheme": "dobli",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",

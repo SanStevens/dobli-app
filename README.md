@@ -11,6 +11,10 @@
 
 ## Rascunhos e perfil
 
+Confira a [configuração de autenticação](docs/Dobli-Contas.md) antes de liberar login social e recuperação por código.
+
+<img src="docs/cadastro.png" width="240" alt="Cadastro no Dobli">
+
 Veja o [roadmap com critérios de aceite](docs/Dobli-Roadmap.md).
 
 <img src="docs/rascunhos.png" width="240" alt="Continuar um rascunho ou escolher outro documento">

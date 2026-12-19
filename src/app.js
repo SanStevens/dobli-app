@@ -1,3 +1,5 @@
+import * as identity from "./account";
+import { finishPopup } from "./oauth";
 import * as lib from "./library";
 import * as cloud from "./cloud";
 import { catalog, design } from "./catalog";
@@ -243,6 +245,7 @@ function home() {
 window.goBack = () => {
   const modal = document.querySelector("dialog[open]");
   if (modal) return modal.close();
+  if (step === "cloud" && !account && identity.back()) return render();
   if (step === "desk") return home();
   if (step === "home" && native) {
     if (lib.shelf.getState().status === "saving")
@@ -664,21 +667,13 @@ function desk() {
       next("applyParts", "Usar dados selecionados")
     );
   if (step === "cloud") {
-    if (!account)
-      return (
-        title("Suas cópias na nuvem") +
-        speech(
-          "Entre para salvar e recuperar documentos em outros aparelhos.",
-        ) +
-        '<p>A conta é opcional. Nada será enviado sem você escolher. Ao fechar, entre novamente.</p><label>E-mail<input id="mail" type="email" autocomplete="email"></label><label>Senha<input id="pass" type="password" autocomplete="current-password" placeholder="Use pelo menos 8 caracteres"></label>' +
-        btn("login", "Entrar", "primary") +
-        btn("signup", "Criar conta")
-      );
+    if (!account) return identity.panel();
     return (
       title("Cópias na nuvem") +
       "<p>" +
       esc(account) +
       "</p>" +
+      identity.links() +
       btn("refresh", "Atualizar lista") +
       (remoteError
         ? "<p>Não consegui buscar suas cópias. Confira a conexão.</p>"
@@ -875,27 +870,12 @@ async function manage(a, v) {
     }
     if (a === "cloud" || (a === "backup" && !account)) {
       if (account) await refresh();
+      else identity.reset();
       if (revision === rev) go("cloud");
       return;
     }
-    if (a === "signup" || a === "login") {
-      const email = root.querySelector("#mail").value.trim(),
-        pass = root.querySelector("#pass").value;
-      if (
-        !email ||
-        !root.querySelector("#mail").checkValidity() ||
-        pass.length < 8
-      )
-        return notice(
-          "Confira o e-mail e use uma senha de 8 caracteres ou mais.",
-        );
-      account = await cloud.login(a === "signup", email, pass);
-      if (!account)
-        return notice(
-          "Confira seu e-mail para confirmar a conta. Depois, entre aqui.",
-        );
-      await refresh();
-    } else if (a === "logout") {
+    if (a === "logout") {
+      identity.reset();
       await cloud.logout();
       account = "";
       remote = [];
@@ -1506,6 +1486,7 @@ function render() {
   root.innerHTML = s;
   localStatus();
   root.dataset.screen = step;
+  if (step === "cloud") identity.bind();
   if (step === "models") {
     if (portfolio)
       root
@@ -1751,6 +1732,19 @@ root.onchange = (e) => {
 };
 async function act(action) {
   const [a, v] = action.split(":");
+  if (a === "auth" && step === "cloud")
+    return identity.handle(
+      v,
+      render,
+      async (email) => {
+        account = email;
+        remote = [];
+        render();
+        await refresh();
+        if (step === "cloud" && account === email) render();
+      },
+      ask,
+    );
   if (a === "desk") {
     history = ["home"];
     step = "desk";
@@ -1758,7 +1752,7 @@ async function act(action) {
     return;
   }
   if (
-    "version archive new library reuse source open clone applyParts rename forget cloud login signup refresh backup erase recover logout favorite"
+    "version archive new library reuse source open clone applyParts rename forget cloud refresh backup erase recover logout favorite"
       .split(" ")
       .includes(a)
   )
@@ -2141,4 +2135,4 @@ if (TEST_MODE)
     render,
     act,
   };
-lib.init().then(render);
+if (!finishPopup()) lib.init().then(render);

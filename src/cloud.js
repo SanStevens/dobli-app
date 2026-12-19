@@ -1,29 +1,68 @@
 import { createClient } from "@supabase/supabase-js";
+import { external } from "./oauth";
 let client;
+const endpoint = "https://bqyfkginaeyrnwtrlbwu.supabase.co";
+const key = "sb_publishable_A5AOrfwmASxYI44Eqn5vjA_Ksu5gJdF";
 function db() {
-  return (client ??= createClient(
-    "https://bqyfkginaeyrnwtrlbwu.supabase.co",
-    "sb_publishable_A5AOrfwmASxYI44Eqn5vjA_Ksu5gJdF",
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
+  return (client ??= createClient(endpoint, key, {
+    auth: {
+      persistSession: false,
+      flowType: "pkce",
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
-  ));
+  }));
+}
+
+export async function settings() {
+  const r = await fetch(endpoint + "/auth/v1/settings", {
+    headers: { apikey: key },
+    credentials: "omit",
+  });
+  if (!r.ok) throw Error("settings");
+  return r.json();
+}
+export function confirmed(user) {
+  if (!user?.email || !user.email_confirmed_at) throw Error("unconfirmed");
+  return user;
 }
 export async function login(create, email, password) {
   const auth = db().auth;
-  const { data, error } = await (create
-    ? auth.signUp({ email, password })
-    : auth.signInWithPassword({ email, password }));
-  if (error) throw error;
-  return data.session?.user.email;
+  const data = await result(
+    create
+      ? auth.signUp({ email, password })
+      : auth.signInWithPassword({ email, password }),
+  );
+  if (create && !data.session) return null;
+  return confirmed(data.user);
+}
+export const resend = (email) =>
+  result(db().auth.resend({ type: "signup", email }));
+export const recover = (email) =>
+  result(db().auth.resetPasswordForEmail(email));
+export async function verify(email, token, recovery) {
+  const data = await result(
+    db().auth.verifyOtp({
+      email,
+      token,
+      type: recovery ? "recovery" : "email",
+    }),
+  );
+  if (!data.session) throw Error("otp");
+  return confirmed(data.user);
+}
+export async function changePassword(password) {
+  await result(db().auth.updateUser({ password }));
+  await result(db().auth.signOut({ scope: "global" }));
+  client = null;
+}
+export async function social(provider, user) {
+  return confirmed(await external(db().auth, provider, user));
 }
 export async function logout() {
-  await db().auth.signOut({ scope: "local" });
+  const previous = client;
   client = null;
+  await previous?.auth.signOut({ scope: "local" });
 }
 async function result(query) {
   const { data, error } = await query;

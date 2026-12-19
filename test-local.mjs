@@ -25,7 +25,11 @@ await ctx.route(/^https?:/, async (r) => {
         refresh_token: "example",
         expires_in: 3600,
         token_type: "bearer",
-        user: { id: "user", email: "teste@example.com" },
+        user: {
+          id: "user",
+          email_confirmed_at: "2026-01-01",
+          email: "teste@example.com",
+        },
       },
     });
   if (u.includes("/rest/v1/dobli_backups")) {
@@ -160,7 +164,7 @@ try {
   await hit("backup:");
   await p.fill("#mail", "teste@example.com");
   await p.fill("#pass", "teste-ficticio");
-  await hit("login");
+  await hit("auth:login");
   await p.waitForSelector("[data-action=logout]");
   await hit("back");
   await hit("backup:");
