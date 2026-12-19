@@ -1,3 +1,5 @@
+import { openDatabaseAsync } from "expo-sqlite";
+import { sqliteAdapter } from "./src/sqlite.mjs";
 import React, { useRef } from "react";
 import { registerRootComponent } from "expo";
 import { Alert, Linking, StatusBar, BackHandler } from "react-native";
@@ -7,6 +9,7 @@ import * as FS from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import * as Clipboard from "expo-clipboard";
 import html from "./bundle";
+const localRequest = sqliteAdapter(openDatabaseAsync);
 function App() {
   const ref = useRef(null);
   React.useEffect(() => {
@@ -18,7 +21,25 @@ function App() {
   }, []);
   async function message({ nativeEvent }) {
     try {
-      const { action, data } = JSON.parse(nativeEvent.data);
+      const { action, data, id } = JSON.parse(nativeEvent.data);
+      if (action === "storage") {
+        const reply = (err, value = null) =>
+          ref.current?.injectJavaScript(
+            "window.dobliReply?.(" +
+              Number(id) +
+              "," +
+              JSON.stringify(err) +
+              "," +
+              JSON.stringify(value) +
+              ");true;",
+          );
+        try {
+          reply(null, await localRequest(data));
+        } catch (err) {
+          reply(err.message === "conflict" ? "conflict" : "save");
+        }
+        return;
+      }
       if (action === "exit") return BackHandler.exitApp();
       if (action === "copy") return await Clipboard.setStringAsync(data);
       if (action === "link" && /^https:\/\/wa.me\//.test(data))

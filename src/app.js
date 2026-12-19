@@ -1,3 +1,7 @@
+import * as lib from "./library";
+import * as cloud from "./cloud";
+import { catalog, design } from "./catalog";
+import { Cloud, Heart, FolderOpen } from "lucide";
 import { ask, celebrate } from "./feedback";
 import sheet from "../assets/mascote.png";
 import jakarta from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2";
@@ -170,7 +174,12 @@ function available() {
 const ordered = () =>
   available()
     .filter((m) => !subfilter || m.subcategory === subfilter)
-    .sort((a, b) => score(b) - score(a));
+    .sort((a, b) => {
+      const rank = (x) =>
+        Number(lib.shelf.getState().favorites.includes("cv-" + x.id)) * 100 +
+        score(x);
+      return rank(b) - rank(a);
+    });
 function options(values, selected, all) {
   return (
     '<option value="">' +
@@ -234,7 +243,12 @@ function home() {
 window.goBack = () => {
   const modal = document.querySelector("dialog[open]");
   if (modal) return modal.close();
-  if (step === "home" && native) return send("exit");
+  if (step === "desk") return home();
+  if (step === "home" && native) {
+    if (lib.shelf.getState().status === "saving")
+      return notice("Terminando de salvar. Tente sair em instantes.");
+    return send("exit");
+  }
   step = history.pop() || "home";
   render();
 };
@@ -325,12 +339,627 @@ function suggest(s) {
     .replace(/\b(?:pra|pro)\b/gi, (x) => (x === "pro" ? "para o" : "para"));
   return v.charAt(0).toUpperCase() + v.slice(1) + (/[.!?]$/.test(v) ? "" : ".");
 }
-const portfolioModels = [
-  2, 11, 14, 24, 5, 15, 7, 20, 16, 18, 7, 10, 24, 46, 4, 14, 7, 4, 1, 11, 14,
-  24, 8, 46, 2, 12,
+let beforeEdit,
+  versions = [],
+  archiveId,
+  previousDesign;
+let current = "",
+  lastImages = [],
+  pinned,
+  label = "",
+  chosen = false,
+  account = "",
+  remote = [],
+  remoteError = false;
+const editorSteps = [
+  "choose",
+  "linkedin",
+  "import",
+  "write",
+  "tap",
+  "suggest",
+  "edit",
+  "profile",
+  "details",
+  "pictures",
+  "social",
+  "models",
+  "export",
+  "publish",
 ];
+const statusText = {
+  ready: "Salvamento local ativo",
+  saving: "Salvando…",
+  saved: "Salvo neste aparelho",
+  error:
+    "Não foi possível salvar. Mantenha o app aberto e exporte seu trabalho.",
+  conflict:
+    "Outra aba alterou o documento. Exporte esta versão antes de fechar.",
+};
+const localStatus = () => {
+  const el = document.querySelector("#saveStatus");
+  const { status } = lib.shelf.getState();
+  const bar = root.querySelector("header .progress");
+  if (bar)
+    bar.dataset.saved =
+      {
+        saved: "Salvo",
+        saving: "Salvando…",
+        error: "Falhou",
+        conflict: "Conflito",
+      }[status] || "";
+  if (el) {
+    el.textContent = statusText[status] || "";
+    el.classList.toggle("warning", ["error", "conflict"].includes(status));
+  }
+};
+lib.shelf.subscribe(localStatus);
+const selected = () => design(portfolio, portfolio ? theme : model);
+function checkpoint() {
+  if (!editorSteps.includes(step)) return;
+  const { gallery, photo, ...fields } = d;
+  if (
+    !current &&
+    !raw &&
+    !imported &&
+    !picked.length &&
+    !photo &&
+    !gallery.length &&
+    !Object.values(fields).some(Boolean)
+  )
+    return;
+  current ||= lib.uid();
+  const list = [photo, ...gallery];
+  const changed =
+    list.length !== lastImages.length ||
+    list.some((x, i) => x !== lastImages[i]);
+  lastImages = list;
+  const style = selected();
+  if (!pinned || pinned.key !== style.key) {
+    if (chosen && pinned) previousDesign = pinned;
+    pinned = style;
+  }
+  if (
+    beforeEdit &&
+    (raw !== beforeEdit.raw ||
+      proposal !== beforeEdit.proposal ||
+      style.key !== beforeEdit.pinned.key ||
+      JSON.stringify(fields) !== JSON.stringify(beforeEdit.fields))
+  ) {
+    versions = [beforeEdit, ...versions].slice(0, 3);
+    beforeEdit = null;
+  }
+  const data = {
+    id: current,
+    versions,
+    label,
+    portfolio,
+    fields,
+    raw,
+    proposal,
+    imported,
+    picked: [...picked],
+    step,
+    history: history.filter((s) => editorSteps.includes(s)),
+    model,
+    theme,
+    filter,
+    subfilter,
+    pdfView,
+    chosen,
+    pinned,
+    hasImages: !!(photo || gallery.length),
+  };
+  return lib.keep(data, changed ? { photo, gallery: [...gallery] } : undefined);
+}
+function activate(x = {}, media = { gallery: [] }) {
+  current = x.id || "";
+  previousDesign = null;
+  versions = x.versions || [];
+  beforeEdit = x.id
+    ? {
+        fields: x.fields,
+        raw: x.raw,
+        proposal: x.proposal,
+        model: x.model,
+        theme: x.theme,
+        chosen: x.chosen,
+        pinned: x.pinned,
+        updated: x.updated,
+        step: x.step,
+      }
+    : null;
+  label = x.label || "";
+  d = { ...x.fields, ...media };
+  lastImages = [d.photo, ...d.gallery];
+  raw = x.raw || "";
+  proposal = x.proposal || "";
+  imported = x.imported || "";
+  picked = x.picked || [];
+  model = x.model ?? 0;
+  theme = x.theme ?? 0;
+  filter = x.filter || "";
+  subfilter = x.subfilter || "";
+  pinned = x.pinned;
+  chosen = !!x.chosen;
+  pdfView = !!x.pdfView;
+  if (!models[model] || !ordered().some((m) => m.id === model)) {
+    filter = subfilter = "";
+    model = models[model] ? model : 0;
+  }
+  if (!themes[theme]) theme = 0;
+  cache.clear();
+  fileBytes = null;
+  link = deleteToken = published = "";
+  history = ["home", ...(x.history || [])];
+  step = x.step || "choose";
+}
+const docName = (x) =>
+  x.label ||
+  x.fields.name?.trim() ||
+  x.fields.role ||
+  x.raw?.trim().slice(0, 38) ||
+  (x.portfolio ? "Meu portfólio" : "Meu currículo");
+const date = (t) =>
+  new Date(t).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+const caption = (x) => esc(docName(x));
+const subtitle = (x) =>
+  esc(
+    (x.chosen ? x.pinned.name : x.fields.role || "Em edição") +
+      " · " +
+      date(x.updated),
+  );
+const groups = [
+  ["Nome e profissão", ["name", "role", "area"]],
+  ["Contato e cidade", ["email", "contact", "city"]],
+  ["Resumo e experiência", ["bio", "experience"]],
+  ["Formação e habilidades", ["education", "skills", "languages"]],
+  ["Projetos e redes", ["projects", "networks", "linkedin"]],
+  ["Foto de perfil", ["photo"]],
+  ["Fotos dos trabalhos", ["gallery"]],
+];
+let source;
+function desk() {
+  const items = lib.sorted(portfolio),
+    latest = items[0];
+  if (step === "desk")
+    return (
+      title(portfolio ? "Seus portfólios" : "Seus currículos") +
+      (latest
+        ? '<section class="draft"><small>Último rascunho</small><h2>' +
+          caption(latest) +
+          "</h2><p>" +
+          subtitle(latest) +
+          "</p>" +
+          btn(
+            "open:" + latest.id,
+            svg(ArrowRight) + "Continuar de onde parei",
+            "primary",
+          ) +
+          "</section>"
+        : "") +
+      opt("new", PenLine, "Criar do zero", "Começar com uma folha em branco.") +
+      (lib.all().length
+        ? opt(
+            "reuse",
+            UserRound,
+            "Usar meu perfil",
+            "Escolher dados de outro documento.",
+          )
+        : "") +
+      (items.length
+        ? opt(
+            "library",
+            FileText,
+            "Abrir meus documentos",
+            items.length === 1
+              ? "1 documento neste aparelho"
+              : items.length + " documentos neste aparelho",
+          )
+        : "") +
+      opt(
+        "cloud",
+        Cloud,
+        "Ver cópias na nuvem",
+        "Entrar para recuperar uma cópia salva.",
+      )
+    );
+  if (step === "archive") {
+    const x = lib.find(archiveId);
+    return (
+      title("Versões anteriores") +
+      "<p>Até três versões do texto e do modelo antes de editar de novo. A restauração usa as fotos atuais e cria outro documento.</p>" +
+      x.versions
+        .map((entry, i) =>
+          opt(
+            "version:" + i,
+            Copy,
+            "Restaurar " + date(entry.updated),
+            esc(
+              (entry.fields.name || entry.raw || "Rascunho").slice(0, 50) +
+                " · " +
+                entry.pinned.name,
+            ),
+          ),
+        )
+        .join("")
+    );
+  }
+  if (step === "library")
+    return (
+      title("Meus documentos") +
+      "<p>Estes rascunhos ficam neste aparelho.</p>" +
+      items
+        .map(
+          (x) =>
+            '<section class="draft"><h2>' +
+            caption(x) +
+            "</h2><p>" +
+            subtitle(x) +
+            "</p>" +
+            btn("open:" + x.id, "Continuar", "primary") +
+            (x.versions?.length
+              ? btn("archive:" + x.id, "Ver versões anteriores")
+              : "") +
+            '<div class="tools">' +
+            btn("rename:" + x.id, svg(PenLine) + "Renomear") +
+            btn("clone:" + x.id, svg(Copy) + "Duplicar") +
+            btn("backup:" + x.id, svg(Cloud) + "Fazer cópia") +
+            btn("forget:" + x.id, svg(Trash2) + "Excluir") +
+            "</div></section>",
+        )
+        .join("") +
+      btn("new", "Criar novo")
+    );
+  if (step === "reuse")
+    return (
+      title("De onde vêm seus dados?") +
+      "<p>Escolha um documento. Você decide o que aproveitar.</p>" +
+      lib
+        .all()
+        .map((x) =>
+          opt(
+            "source:" + x.id,
+            x.portfolio ? Store : FileText,
+            caption(x),
+            subtitle(x),
+          ),
+        )
+        .join("")
+    );
+  if (step === "parts")
+    return (
+      title("O que quer aproveitar?") +
+      "<p>Marque os dados de " +
+      caption(source.record) +
+      ". O original será mantido.</p>" +
+      groups
+        .map(([title, keys], i) => {
+          const values = keys
+            .map((k) => source.data[k])
+            .filter((x) => x?.length);
+          if (!values.length) return "";
+          const detail =
+            i >= 5
+              ? i === 5
+                ? "Uma imagem"
+                : values[0].length + " imagens"
+              : values.join(" · ");
+          return (
+            '<label class="part"><input type="checkbox" value="' +
+            i +
+            '"><span>' +
+            title +
+            "<small>" +
+            esc(detail) +
+            "</small></span></label>"
+          );
+        })
+        .join("") +
+      next("applyParts", "Usar dados selecionados")
+    );
+  if (step === "cloud") {
+    if (!account)
+      return (
+        title("Suas cópias na nuvem") +
+        speech(
+          "Entre para salvar e recuperar documentos em outros aparelhos.",
+        ) +
+        '<p>A conta é opcional. Nada será enviado sem você escolher. Ao fechar, entre novamente.</p><label>E-mail<input id="mail" type="email" autocomplete="email"></label><label>Senha<input id="pass" type="password" autocomplete="current-password" placeholder="Use pelo menos 8 caracteres"></label>' +
+        btn("login", "Entrar", "primary") +
+        btn("signup", "Criar conta")
+      );
+    return (
+      title("Cópias na nuvem") +
+      "<p>" +
+      esc(account) +
+      "</p>" +
+      btn("refresh", "Atualizar lista") +
+      (remoteError
+        ? "<p>Não consegui buscar suas cópias. Confira a conexão.</p>"
+        : remote.length
+          ? remote
+              .map(
+                (x) =>
+                  '<section class="draft"><h2>' +
+                  esc(x.title) +
+                  "</h2><p>" +
+                  date(x.created_at) +
+                  "</p>" +
+                  btn(
+                    "recover:" + esc(x.id),
+                    "Restaurar como novo",
+                    "primary",
+                  ) +
+                  btn("erase:" + esc(x.id), "Excluir da nuvem") +
+                  "</section>",
+              )
+              .join("")
+          : "<p>Você ainda não tem cópias. Abra um documento e toque em Fazer cópia.</p>") +
+      btn("logout", "Sair da conta")
+    );
+  }
+}
+async function refresh() {
+  remoteError = false;
+  try {
+    remote = await cloud.backups();
+  } catch {
+    remoteError = true;
+    remote = [];
+  }
+}
+function restore(payload) {
+  const { fields, images } = payload;
+  if (
+    payload.schema !== 1 ||
+    !Array.isArray(images?.gallery) ||
+    images.gallery.length > 12 ||
+    typeof payload.portfolio !== "boolean"
+  )
+    throw Error("schema");
+  for (const img of [images.photo, ...images.gallery])
+    if (
+      img !== undefined &&
+      (typeof img !== "string" ||
+        !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img))
+    )
+      throw Error("media");
+  const clean = {};
+  for (const key of groups
+    .slice(0, 5)
+    .flatMap((g) => g[1])
+    .concat(["place", "duration"]))
+    if (typeof fields[key] === "string") clean[key] = fields[key];
+  portfolio = payload.portfolio;
+  const style = catalog.find(
+    (x) => x.key === payload.key && x.portfolio === portfolio,
+  );
+  const raw = typeof payload.raw === "string" ? payload.raw : "";
+  activate(
+    {
+      fields: clean,
+      raw,
+      chosen: !!style,
+      step: raw ? "write" : "profile",
+      model: portfolio ? 0 : style?.id,
+      theme: portfolio ? style?.id : 0,
+    },
+    { photo: images.photo, gallery: images.gallery },
+  );
+  lastImages = [];
+  render();
+}
+let busy = false;
+async function manage(a, v) {
+  if (busy) return;
+  busy = true;
+  const rev = revision;
+  try {
+    if (a === "archive") {
+      archiveId = v;
+      return go("archive");
+    }
+    if (a === "version") {
+      const record = lib.find(archiveId),
+        entry = record.versions[+v];
+      const media = await lib.pictures(archiveId);
+      if (rev !== revision) return;
+      activate(
+        {
+          ...entry,
+          label: "Versão de " + date(entry.updated),
+          step:
+            entry.proposal && entry.step === "edit"
+              ? "edit"
+              : entry.raw
+                ? "write"
+                : "profile",
+        },
+        media,
+      );
+      lastImages = [];
+      return render();
+    }
+    if (a === "new") {
+      activate();
+      return render();
+    }
+    if (["library", "reuse"].includes(a)) return go(a);
+    if (a === "favorite") {
+      await lib.favorite(selected().key);
+      return render();
+    }
+    if (a === "source" || a === "open" || a === "clone") {
+      const record = lib.find(v),
+        media = await lib.pictures(v);
+      if (revision !== rev) return;
+      if (a === "source") {
+        source = { record, data: { ...record.fields, ...media } };
+        return go("parts");
+      }
+      if (a === "clone") {
+        const id = lib.uid();
+        if (
+          await lib.keep(
+            {
+              ...record,
+              id,
+              versions: [],
+              label: ("Cópia de " + docName(record)).slice(0, 100),
+            },
+            media,
+          )
+        )
+          render();
+        return;
+      }
+      portfolio = record.portfolio;
+      activate(record, media);
+      render();
+      return;
+    }
+    if (a === "applyParts") {
+      const checks = [...root.querySelectorAll(".part input:checked")];
+      if (!checks.length) return notice("Escolha pelo menos um item.");
+      const data = { gallery: [] };
+      for (const c of checks)
+        for (const k of groups[+c.value][1])
+          if (source.data[k]) data[k] = source.data[k];
+      activate();
+      d = data;
+      source = null;
+      step = "profile";
+      history.push("choose");
+      return render();
+    }
+    if (a === "rename") {
+      const record = lib.find(v);
+      const answer = await ask(
+        "Nome do documento",
+        '<textarea name="name" maxlength="100">' +
+          caption(record) +
+          "</textarea>",
+        "Salvar nome",
+      );
+      if (answer?.name.trim()) {
+        await lib.keep({ ...record, label: answer.name.trim() });
+        render();
+      }
+      return;
+    }
+    if (a === "forget") {
+      if (
+        await ask(
+          "Excluir deste aparelho?",
+          "<p>" +
+            caption(lib.find(v)) +
+            " e suas imagens serão removidos. Cópias na nuvem e sites publicados continuam disponíveis.</p>",
+          "Excluir documento",
+        )
+      ) {
+        if (await lib.forget(v)) {
+          if (current === v) activate();
+          source = null;
+          step = "desk";
+          history = ["home"];
+          render();
+        }
+      }
+      return;
+    }
+    if (a === "cloud" || (a === "backup" && !account)) {
+      if (account) await refresh();
+      if (revision === rev) go("cloud");
+      return;
+    }
+    if (a === "signup" || a === "login") {
+      const email = root.querySelector("#mail").value.trim(),
+        pass = root.querySelector("#pass").value;
+      if (
+        !email ||
+        !root.querySelector("#mail").checkValidity() ||
+        pass.length < 8
+      )
+        return notice(
+          "Confira o e-mail e use uma senha de 8 caracteres ou mais.",
+        );
+      account = await cloud.login(a === "signup", email, pass);
+      if (!account)
+        return notice(
+          "Confira seu e-mail para confirmar a conta. Depois, entre aqui.",
+        );
+      await refresh();
+    } else if (a === "logout") {
+      await cloud.logout();
+      account = "";
+      remote = [];
+    } else if (a === "refresh") await refresh();
+    else if (a === "backup") {
+      const x = lib.find(v);
+      if (
+        !(await ask(
+          "Fazer uma cópia privada?",
+          "<p>Enviar para " +
+            esc(account) +
+            " o perfil preenchido, texto livre, modelo e imagens de " +
+            caption(x) +
+            "? O arquivo original, a sugestão pendente e o texto importado ainda não aprovado ficam de fora. Cada envio cria uma nova cópia.</p>",
+          "Enviar para a nuvem",
+        ))
+      )
+        return;
+      const payload = {
+        schema: 1,
+        fields: x.fields,
+        images: await lib.pictures(v),
+        raw: x.raw,
+        portfolio: x.portfolio,
+        key: x.chosen ? x.pinned.key : null,
+      };
+      if (new Blob([JSON.stringify(payload)]).size > 8000000)
+        return notice(
+          "Cópia maior que 8 MB. Duplique e reduza as fotos para enviar.",
+        );
+      await cloud.upload(docName(x).slice(0, 160), payload);
+      return notice("Cópia salva na sua conta.");
+    } else if (a === "recover") {
+      const data = await cloud.download(v);
+      if (revision === rev) restore(data);
+      return;
+    } else if (a === "erase") {
+      if (
+        !(await ask(
+          "Excluir da nuvem?",
+          "<p>Os rascunhos neste aparelho serão mantidos.</p>",
+          "Excluir cópia",
+        ))
+      )
+        return;
+      await cloud.erase(v);
+      await refresh();
+    }
+    if (revision === rev) render();
+  } catch (err) {
+    notice(
+      ["login", "signup"].includes(a)
+        ? "Confira sua conexão, e-mail e senha. Confirme a conta antes de entrar."
+        : "Não consegui concluir. Confira a conexão e o armazenamento.",
+    );
+  } finally {
+    busy = false;
+  }
+}
+
+const printModel = () =>
+  pinned?.key === selected().key ? pinned.print : selected().print;
 function printable() {
-  const chosen = models[portfolioModels[theme]];
+  const chosen = printModel();
   return { ...chosen, photo: d.photo ? "circle" : chosen.photo };
 }
 function miniatures(rail, rev) {
@@ -398,6 +1027,19 @@ function miniatures(rail, rev) {
   );
   rail.querySelectorAll(".choice").forEach((t) => miniatureObserver.observe(t));
 }
+function syncHeart() {
+  const heart = root.querySelector(".heart");
+  const active = lib.shelf.getState().favorites.includes(selected().key);
+  heart.setAttribute(
+    "aria-label",
+    active ? "Remover dos favoritos" : "Adicionar aos favoritos",
+  );
+  heart.setAttribute("aria-pressed", active);
+  const compare = root.querySelector("[data-action=compare]");
+  compare.hidden = !previousDesign;
+  if (previousDesign)
+    compare.textContent = "Comparar com " + previousDesign.name;
+}
 function render() {
   miniatureObserver?.disconnect();
   const rev = ++revision;
@@ -417,7 +1059,7 @@ function render() {
       setTimeout(
         () => {
           if (revision === rev) {
-            step = "intro0";
+            step = lib.all().length ? "home" : "intro0";
             render();
           }
         },
@@ -485,6 +1127,10 @@ function render() {
           "</small>",
         k === "portfolio" ? "hero coral p" : "hero",
       );
+  } else if (
+    ["archive", "desk", "library", "reuse", "parts", "cloud"].includes(step)
+  ) {
+    s += desk();
   } else if (step === "choose") {
     const li = opt(
       "linkedin",
@@ -538,6 +1184,9 @@ function render() {
             "Responder tocando",
             "Perguntas rápidas com botões, quase sem digitar.",
           ));
+    s +=
+      "<small>O Dobli salva rascunhos neste aparelho. Quem usa este aparelho pode vê-los.</small>" +
+      btn("cloud", svg(Cloud) + "Recuperar da nuvem");
     if (d.name) s += btn("profile", "Usar meus dados preenchidos");
   } else if (step === "linkedin") {
     s +=
@@ -719,6 +1368,9 @@ function render() {
               '" ' +
               (i === theme ? "selected" : "") +
               ">" +
+              (lib.shelf.getState().favorites.includes("site-" + i)
+                ? "♥ "
+                : "") +
               name +
               "</option>",
           )
@@ -740,6 +1392,9 @@ function render() {
                 '" ' +
                 (o.id === model ? "selected" : "") +
                 ">" +
+                (lib.shelf.getState().favorites.includes("cv-" + o.id)
+                  ? "♥ "
+                  : "") +
                 esc(o.name) +
                 "</option>",
             )
@@ -747,6 +1402,7 @@ function render() {
           "</select>") +
       "</b>" +
       btn("zoom", "Ampliar") +
+      btn("favorite", svg(Heart), "heart") +
       '</div><div id="preview">Preparando a prévia…</div><div class="rail">' +
       (portfolio
         ? themes.map((name, i) =>
@@ -775,6 +1431,7 @@ function render() {
           )
       ).join("") +
       "</div>" +
+      btn("compare", "Comparar com o anterior") +
       btn("details", "Alterar meus dados") +
       '<div class="sticky">' +
       next("export", "Usar este modelo") +
@@ -836,7 +1493,18 @@ function render() {
             '<label>Já publicou seu site? Cole o endereço<input type="url" id="address" maxlength="900" placeholder="https://meusite.com"></label>' +
             btn("existing", "Gerar QR code"));
   }
+  if (editorSteps.includes(step)) {
+    checkpoint();
+    if (step !== "choose")
+      s +=
+        '<div class="draftActions">' +
+        btn("desk", svg(FolderOpen) + "Meus documentos") +
+        "</div>";
+  }
+  if (!["start", "home"].includes(step) && !step.startsWith("intro"))
+    s += '<small id="saveStatus" role="status"></small>';
   root.innerHTML = s;
+  localStatus();
   root.dataset.screen = step;
   if (step === "models") {
     if (portfolio)
@@ -847,6 +1515,7 @@ function render() {
       active = rail.querySelector(".active");
     rail.scrollLeft =
       active.offsetLeft - rail.offsetLeft - rail.clientWidth / 2 + 64;
+    syncHeart();
     if (portfolio) active.setAttribute("aria-current", "true");
     preview(rev);
     miniatures(rail, rev);
@@ -881,7 +1550,7 @@ async function preview(rev) {
     fileBytes = null;
     let bytes = await generate(
       d,
-      portfolio ? printable() : models[model],
+      portfolio ? printable() : printModel(),
       portfolio,
     );
     if (rev !== revision) return;
@@ -1031,7 +1700,7 @@ async function save(type, sharing = false) {
   const content = isPdf
     ? fileBytes
       ? fileBytes
-      : await generate(d, portfolio ? printable() : models[model], portfolio)
+      : await generate(d, portfolio ? printable() : printModel(), portfolio)
     : site(d, theme);
   if (native) {
     let value = content;
@@ -1058,10 +1727,15 @@ async function save(type, sharing = false) {
   }
 }
 root.oninput = (e) => {
+  if (e.target.id === "raw") raw = e.target.value;
+  else if (e.target.id === "original") imported = e.target.value;
+  else if (e.target.id === "proposal") proposal = e.target.value;
+  else if (!e.target.dataset.field) return;
   if (e.target.dataset.field) {
     d[e.target.dataset.field] = e.target.value;
     fileBytes = null;
   }
+  checkpoint();
 };
 root.onchange = (e) => {
   if (e.target.id === "chooseSite") return act("theme:" + e.target.value);
@@ -1077,12 +1751,26 @@ root.onchange = (e) => {
 };
 async function act(action) {
   const [a, v] = action.split(":");
+  if (a === "desk") {
+    history = ["home"];
+    step = "desk";
+    render();
+    return;
+  }
+  if (
+    "version archive new library reuse source open clone applyParts rename forget cloud login signup refresh backup erase recover logout favorite"
+      .split(" ")
+      .includes(a)
+  )
+    return manage(a, v);
   if (a === "home") return home();
   if (a === "back") return window.goBack();
   if (a === "portfolio" || a === "cv") {
     fileBytes = null;
     portfolio = a === "portfolio";
-    go("choose");
+    activate();
+    if (lib.all().length) step = "desk";
+    render();
     return;
   }
   if (["photo", "gallery", "read", "projectPDF"].includes(a)) {
@@ -1092,7 +1780,7 @@ async function act(action) {
         (a === "read"
           ? "o currículo para organizar seus dados."
           : "as imagens para montar seu documento.") +
-        " O conteúdo fica nesta sessão, no aparelho. Nada será enviado à internet sem sua aprovação.</p><p>Escolha apenas arquivos que você tem permissão para usar.</p>",
+        " O texto lido e as imagens confirmadas ficam no rascunho neste aparelho até você excluir. Nada será enviado à internet sem sua aprovação.</p><p>Escolha apenas arquivos que você tem permissão para usar.</p>",
       "Autorizar e escolher",
     );
     if (ok) return files(a);
@@ -1147,7 +1835,8 @@ async function act(action) {
     return go("profile");
   }
   if (a === "example") {
-    document.querySelector("#raw").value = example;
+    raw = document.querySelector("#raw").value = example;
+    checkpoint();
     return;
   }
   if (a === "pick") {
@@ -1197,6 +1886,7 @@ async function act(action) {
       }[v];
     d.networks = el.value;
     el.focus();
+    checkpoint();
     return;
   }
   if (
@@ -1214,19 +1904,22 @@ async function act(action) {
       )
     )
       return notice("Confira os endereços dos sites.");
-    filter = "";
-    subfilter = "";
-    model = ordered()[0].id;
-    theme =
-      {
-        Tecnologia: 6,
-        Beleza: 0,
-        "Criativo e Design": 7,
-        Serviços: 4,
-        Estudante: 8,
-        Saúde: 1,
-        "Comércio e Vendas": 3,
-      }[d.area] ?? 2;
+    if (!chosen) {
+      filter = "";
+      subfilter = "";
+      model = ordered()[0].id;
+      theme =
+        {
+          Tecnologia: 6,
+          Beleza: 0,
+          "Criativo e Design": 7,
+          Serviços: 4,
+          Estudante: 8,
+          Saúde: 1,
+          "Comércio e Vendas": 3,
+        }[d.area] ?? 2;
+      chosen = true;
+    }
   }
   if (a === "pdfView" || a === "webView") {
     pdfView = a === "pdfView";
@@ -1247,6 +1940,8 @@ async function act(action) {
     const el = root.querySelector("#preview");
     el.classList.toggle("reverse", target < theme);
     theme = target;
+    checkpoint();
+    syncHeart();
     fileBytes = null;
     if (pdfView) el.textContent = "Preparando a prévia…";
     el.scrollTop = 0;
@@ -1274,6 +1969,42 @@ async function act(action) {
       0,
       Math.min(y, document.querySelector("#preview").offsetTop - 32),
     );
+    return;
+  }
+  if (a === "compare" && previousDesign) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "compare";
+    dialog.innerHTML = "<button>Fechar</button><div></div>";
+    dialog.firstChild.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+    for (const style of [previousDesign, pinned]) {
+      const pane = document.createElement("section");
+      pane.innerHTML = "<h2>" + esc(style.name) + "</h2>";
+      dialog.lastChild.append(pane);
+      if (portfolio && !pdfView) {
+        const frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", "allow-scripts");
+        frame.title = style.name;
+        frame.srcdoc = site(d, style.id);
+        pane.append(frame);
+      } else {
+        const bytes = await generate(
+          d,
+          portfolio && d.photo
+            ? { ...style.print, photo: "circle" }
+            : style.print,
+          portfolio,
+        );
+        const doc = await openPDF(bytes);
+        try {
+          pane.append(await raster(doc, 1, 1.5));
+        } finally {
+          await doc.destroy();
+        }
+      }
+    }
     return;
   }
   if (a === "zoom") {
@@ -1410,4 +2141,4 @@ if (TEST_MODE)
     render,
     act,
   };
-render();
+lib.init().then(render);

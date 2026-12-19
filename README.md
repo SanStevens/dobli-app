@@ -9,6 +9,16 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Rascunhos e perfil
+
+Veja o [roadmap com critérios de aceite](docs/Dobli-Roadmap.md).
+
+<img src="docs/rascunhos.png" width="240" alt="Continuar um rascunho ou escolher outro documento">
+
+O estado dos documentos usa Zustand. O adaptador do navegador usa IndexedDB e o aplicativo Expo usa SQLite. As mídias ficam separadas do texto. O editor indica quando a transação termina e detecta versões conflitantes.
+
+Para repetir os testes de persistência, configure CHROMIUM e execute `npm run test:local` com Node 24. O teste de interface intercepta as chamadas de autenticação e backup. O teste de SQLite executa o SQL em memória com o driver do Node. A migração das cópias está em [supabase/migrations](supabase/migrations). O cliente contém apenas a chave publicável e não persiste a senha ou a sessão.
+
 ## Testar
 
 Use Node 22 ou 24 e npm. Execute na raiz do repositório.
@@ -26,7 +36,7 @@ O projeto usa Expo SDK 54, React Native e uma WebView com o editor incluído no 
 2. Escreva “Loja Horizonte, atendia clientes e mexia no caixa”. Edite ou aceite a sugestão. O tratamento de texto usa regras locais em português.
 3. Preencha o nome e escolha uma profissão. Informe apenas as seções que pretende exibir. Para mostrar níveis, use uma linha como “Excel: 4/5”.
 4. Revise as redes. Experimente os modelos, amplie a folha e salve o PDF.
-5. Na tela inicial, escolha **Gerar meu Portfólio** e reutilize os dados enquanto o app estiver aberto. Adicione seus projetos e alterne entre a prévia do site e a versão para impressão.
+5. Na tela inicial, escolha **Gerar meu Portfólio** e toque em **Usar meu perfil** para selecionar os dados. Adicione seus projetos e alterne entre a prévia do site e a versão para impressão.
 
 ## O que está implementado
 
@@ -34,7 +44,7 @@ O projeto usa Expo SDK 54, React Native e uma WebView com o editor incluído no 
 - Uma foto de perfil e até 12 imagens de trabalho, inclusive páginas de PDF. A leitura do LinkedIn usa um PDF fornecido pela pessoa. O link informado aparece no documento.
 - 110 currículos com prévia em A4. Filtre por categoria e estilo ou escolha pelo nome. A [seleção de 35 novidades e duas revisões](docs/curriculos.md) detalha as adaptações. Começo continua disponível para primeiro emprego. A configuração de cada modelo está em [src/models.json](src/models.json).
 - Um único gerador em [src/pdf.js](src/pdf.js) mede linhas, pagina colunas e incorpora fontes. A prévia usa PDF.js. A arquitetura é parametrizada e alguns modelos compartilham estruturas. As proporções são aproximações das imagens de referência. Falta validar a fidelidade individual e imprimir em aparelhos reais.
-- Dezesseis temas em [src/site.js](src/site.js). O HTML é independente e os dados são escapados. O PDF de portfólio usa uma composição própria, sem animações. O compartilhamento no celular passa pelo menu do sistema.
+- 26 temas em [src/site.js](src/site.js). O HTML é independente e os dados são escapados. O PDF de portfólio usa uma composição própria, sem animações. O compartilhamento no celular passa pelo menu do sistema.
 - A pasta [docs](docs) reúne capturas do editor em uma janela de 390 × 844 pixels. O nome e os trabalhos são fictícios.
 
 ## Referências de portfólio
@@ -55,7 +65,7 @@ Também há Vitrine Social, Essencial, Editorial, Galeria Visual e Cartão Digit
 
 A pessoa autoriza a leitura antes de escolher o arquivo. As fotos passam por uma confirmação e os dados importados são editáveis antes de aceitar. A leitura é local.
 
-Os dados do editor ficam na memória da sessão. Salve o resultado antes de fechar. O compartilhamento nativo cria um arquivo no cache do app. O site exportado inclui os dados visíveis, os projetos e as fotos escolhidas. Confira tudo antes de compartilhar.
+Espere o indicador **Salvo**. A cópia na nuvem exige aprovação. O armazenamento local pode ser removido ao limpar os dados do navegador ou desinstalar o app. O compartilhamento nativo cria um arquivo no cache do app. O site exportado inclui os dados visíveis, os projetos e as fotos escolhidas. Confira tudo antes de compartilhar.
 
 Para enviar um site que já está na internet, use **Compartilhar meu site** e informe o endereço HTTPS para criar o QR code localmente. O Dobli não verifica a propriedade ou a disponibilidade desse endereço.
 
