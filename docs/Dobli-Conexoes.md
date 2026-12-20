@@ -27,7 +27,19 @@ No ícone de pessoa, escolha **Privacidade e preferências**. Ajuste o tamanho d
 
 O painel parte dos 110 currículos e 26 portfólios existentes. Escolha uma estrutura, nome, cor, fonte e espaçamento. Nos portfólios, confira também o movimento e o PDF. **Guardar** salva um rascunho por tipo neste navegador. **Reabrir** recupera o rascunho.
 
-**Consultar catálogo** carrega as edições online. Publicar exige uma conta confirmada autorizada no servidor, conferência da prévia e confirmação final. Não há editores autorizados nesta entrega. O responsável pelo projeto precisa aprovar a conta antes de conceder acesso. Não é necessário colocar credenciais administrativas no aplicativo.
+### Primeira conta editorial
+
+1. No painel, use **Entrar no painel** com sua conta Dobli ou toque em **Criar conta**. Confirme o e-mail pelo link recebido ou digite o código, se houver. O cadastro usa as mesmas regras de senha do editor. A recuperação por código depende da [configuração dos e-mails](Dobli-Contas.md).
+2. A conta confirmada começa com acesso para visualizar. Abra **Como pedir autorização?** e use **Copiar ID**. Envie somente o identificador ao responsável pelo projeto por um canal privado. O botão só copia o ID. O painel não envia pedidos nem concede acesso.
+3. A aprovação é manual. O responsável confere a identidade e a confirmação de e-mail antes de autorizar a conta no servidor. Não coloque chaves administrativas no HTML. Toque em **Verificar acesso** para consultar a permissão sem sair. A sessão do painel fica em memória.
+4. Em **Sair do painel**, a autorização e a revisão dessa sessão são descartadas. O rascunho do modelo continua no navegador e pode ser aberto por quem usar o mesmo perfil local. Evite dados pessoais nos nomes.
+
+### Conferência e publicação
+
+- Use **Consultar catálogo** para obter as versões disponíveis. Se outra pessoa tiver publicado uma alteração, você pode cancelar, guardar o rascunho e consultar de novo. **Reabrir** oferece recuperar um rascunho desatualizado como modelo novo, sem alterar a edição publicada.
+- Para um currículo, confira o PDF A4. Para um portfólio, confira tanto o site quanto o PDF. Use **Ver PDF** ou **Ver site** para alternar. No celular, os botões junto à prévia permitem conferir e voltar à revisão. Ao alterar um ajuste, confira de novo.
+- **Publicar versão** abre o resumo. A primeira edição mostra a configuração completa. Nas atualizações aparecem os valores anteriores e os novos apenas para o que mudou. Use **Cancelar** para voltar. Uma versão idêntica permanece bloqueada.
+- A confirmação consulta novamente a permissão e o servidor verifica autorização e versão antes de gravar. Se o resultado for incerto, consulte o catálogo antes de repetir a operação e confira se a edição já existe.
 
 No app, toque em **Privacidade e preferências → Atualizar modelos**. Confira o total e confirme a instalação. Os modelos instalados ficam disponíveis offline. Um documento salvo preserva sua edição. Se faltar uma versão em outro aparelho, atualize os modelos antes de baixar o documento.
 
@@ -46,5 +58,6 @@ Foram conferidos no Supabase as permissões e o estado das tabelas. Os testes de
 - npm run test:workspace
 - npm run test:editor
 - npm run test:cycle
+- npm run test:panel
 
 Próxima validação com contas de teste confirmadas em dois aparelhos físicos, incluindo perda de conexão, retomada, isolamento entre contas, leitores de tela e envio direto do diagnóstico. Os pacotes exportados pelo Expo ainda precisam de compilação e assinatura para instalação nas lojas.

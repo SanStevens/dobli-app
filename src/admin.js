@@ -5,14 +5,16 @@ import {
   RefreshCw,
   Save,
   Send,
-  LockKeyhole,
+  Check,
   Eye,
   Undo2,
 } from "lucide";
-import { catalog, variant } from "./catalog";
+import { catalog, variant, prepareEditions } from "./catalog";
 import { readNew } from "./distribution";
-import { canPublish, publishEdition, login, logout } from "./cloud";
-import { ask } from "./feedback";
+import { publishEdition } from "./cloud";
+import { studioAccess } from "./admin-access";
+import { differences, summary } from "./admin-review";
+import { ask, celebrate } from "./feedback";
 import { formattedSite, printBytes, inspectPDF } from "./format";
 import { openPDF, raster } from "./read";
 import { paperCheck } from "./paper-check";
@@ -37,7 +39,8 @@ style.textContent =
 document.head.append(style);
 document.querySelector("main").innerHTML = `
 <header><div class="brand"><i aria-hidden="true" style="background-image:url(${sheet})"></i><span class="logo">dobli</span></div>
-<button id="account">${icon(LockKeyhole)}Entrar no painel</button></header>
+<button id="account">Entrar no painel</button></header>
+<section id="permission" aria-live="polite" hidden></section>
 <div class="intro"><div><small id="counts">110 currículos · 26 portfólios</small><h1>Estúdio de modelos</h1></div>
 <button id="load">${icon(RefreshCw)}Consultar catálogo</button></div>
 <div class="workspace">
@@ -53,10 +56,13 @@ document.querySelector("main").innerHTML = `
 <button id="review" class="primary">${icon(Eye)}Conferir prévia</button>
 <div class="pair"><button id="save">${icon(Save)}Guardar</button><button id="restore">${icon(Undo2)}Reabrir</button></div>
 <p id="result" role="status">O rascunho fica neste navegador.</p>
-<button id="publish" disabled>${icon(Send)}Publicar versão</button><small id="access">Para publicar, entre com uma conta autorizada.</small>
+<div class="release" tabindex="-1">
+<b id="target">Nova versão</b>
+<ul id="steps" aria-live="polite"></ul>
+<button id="publish" disabled>${icon(Send)}Publicar versão</button><small id="access">Para publicar, entre com uma conta autorizada.</small></div>
 </section>
 <section class="preview"><div class="row"><div><small>Prévia com dados fictícios</small><h2 id="caption"></h2></div><button id="mode" hidden>Ver PDF</button></div>
-<div id="stage"></div><p id="check" role="status"></p></section></div>`;
+<div id="stage"></div><p id="check" role="status"></p><button id="mobileReview">Conferir prévia</button></section></div>`;
 const sample = {
   name: "Lia Martins",
   role: "Designer de interiores",
@@ -74,11 +80,10 @@ const sample = {
 };
 let kind = "cv",
   releases = [],
-  editor = false,
-  session = false,
+  fetching = false,
   run = 0,
   pdf = false,
-  reviewed = "",
+  reviews = new Map(),
   pending = false,
   locked = false;
 const tell = (text) => ($("result").textContent = text);
@@ -98,12 +103,75 @@ const draft = () => ({
   previous: latest()?.version || 0,
 });
 const signature = () => JSON.stringify(draft());
+const permission = studioAccess((sessionChanged) => {
+  if (sessionChanged) {
+    reviews.clear();
+    run++;
+    tell("O rascunho fica neste navegador.");
+    preview(false);
+  } else gate();
+});
+const mode = () => (kind === "site" && !pdf ? "site" : "pdf");
+const required = () => (kind === "site" ? ["site", "pdf"] : ["pdf"]);
+function ready() {
+  return (
+    required().every((key) => reviews.get(key) === signature()) &&
+    !!differences(draft(), latest())
+  );
+}
 function gate() {
+  const row = draft(),
+    current = latest();
+  $("target").textContent = current
+    ? "Atualizar " + current.name + " · v" + (current.version + 1)
+    : "Criar modelo · v1";
+  const line = (ok, label) =>
+    '<li class="' +
+    (ok ? "done" : "") +
+    '">' +
+    (ok ? icon(Check) : "<i></i>") +
+    label +
+    "</li>";
+  $("steps").innerHTML =
+    line(
+      permission.allowed,
+      permission.allowed ? "Conta autorizada" : "Autorização para publicar",
+    ) +
+    required()
+      .map((key) =>
+        line(
+          reviews.get(key) === signature(),
+          key === "site" ? "Prévia do site" : "Prévia do PDF A4",
+        ),
+      )
+      .join("");
   $("publish").disabled =
-    !editor || pending || locked || signature() !== reviewed;
-  $("access").textContent = editor
-    ? "Confira a prévia e confirme antes de publicar."
-    : "Só uma conta autorizada pode publicar.";
+    !permission.allowed || pending || fetching || locked || !ready();
+  $("load").disabled = pending || fetching;
+  $("mobileReview").textContent =
+    reviews.get(mode()) === signature()
+      ? "Ir para a revisão"
+      : mode() === "site"
+        ? "Conferir site"
+        : "Conferir PDF";
+  $("review").disabled = $("mobileReview").disabled = pending;
+  $("access").textContent = pending
+    ? "Verificando a publicação…"
+    : locked
+      ? "Consulte o catálogo para continuar."
+      : !permission.allowed
+        ? permission.signedIn
+          ? "Verifique a permissão no início do painel."
+          : "Entre no painel com uma conta autorizada."
+        : !differences(row, current)
+          ? "A versão já publicada tem esses mesmos ajustes."
+          : ready()
+            ? "Confira o resumo antes de confirmar."
+            : reviews.get(mode()) === signature()
+              ? pdf
+                ? "Toque em Ver site e confira a prévia."
+                : "Toque em Ver PDF e confira a prévia."
+              : "Toque em Conferir prévia para revisar.";
 }
 function fill(r) {
   $("base").value = r.base_id;
@@ -113,7 +181,7 @@ function fill(r) {
 function selectKind(value) {
   kind = value;
   pdf = false;
-  reviewed = "";
+  reviews.clear();
   const site = value === "site";
   for (const key of ["site", "cv"])
     $(key).setAttribute("aria-pressed", String(key === value));
@@ -135,9 +203,10 @@ function selectKind(value) {
 }
 let delay;
 function changed() {
+  tell("O rascunho fica neste navegador.");
   clearTimeout(delay);
   run++;
-  reviewed = "";
+  reviews.clear();
   gate();
   $("check").textContent = "Atualizando prévia…";
   delay = setTimeout(() => preview(false), 220);
@@ -147,7 +216,8 @@ async function preview(approve) {
   const ticket = ++run,
     row = draft(),
     sig = signature();
-  reviewed = "";
+  const key = mode();
+  if (approve) reviews.delete(key);
   gate();
   const stage = $("stage");
   $("caption").textContent = row.name || "Sem nome";
@@ -165,48 +235,83 @@ async function preview(approve) {
       nodes.push(frame);
     }
     let warnings = [];
-    if (!site || pdf || approve) {
+    if (!site || pdf) {
       const doc = await openPDF(
         await printBytes(sample, model.print, site, {}),
       );
       try {
         warnings = (await inspectPDF(doc)).warnings;
-        if (!site || pdf)
-          for (let i = 1; i <= doc.numPages && ticket === run; i++)
-            nodes.push(await raster(doc, i, 1.6));
+        for (let i = 1; i <= doc.numPages && ticket === run; i++)
+          nodes.push(await raster(doc, i, 1.6));
       } finally {
         await doc.destroy();
       }
     }
     if (ticket !== run || sig !== signature()) return;
     stage.replaceChildren(...nodes);
+    stage.scrollTop = 0;
     $("check").textContent =
       warnings[0] ||
       (approve
         ? "Prévia conferida. Revise o resultado antes de publicar."
         : "Atualização ao vivo · " + (site && !pdf ? "Site" : "PDF A4"));
-    if (approve && !warnings.length) reviewed = sig;
+    if (warnings.length) {
+      reviews.delete(key);
+      if (approve) tell(warnings[0]);
+    } else if (approve) {
+      reviews.set(key, sig);
+      tell(
+        kind === "site" && reviews.size === 1
+          ? "Prévia conferida. Confira também " + (pdf ? "o site." : "o PDF.")
+          : "Prévia conferida.",
+      );
+    }
     gate();
   } catch {
     if (ticket === run) {
+      reviews.delete(key);
+      gate();
       stage.replaceChildren();
       $("check").textContent = "Confira o nome e a estrutura do modelo.";
     }
   }
 }
 async function refresh() {
-  const prev = draft();
+  const prev = draft(),
+    sig = signature();
   const data = await readNew();
-  for (const r of data) variant(r);
-  if (signature() !== JSON.stringify(prev)) throw Error("changed");
+  prepareEditions(data); // Validate the entire sequence without installing it in the editor.
+  if (signature() !== sig) throw Error("changed");
+  const match = [...data]
+    .reverse()
+    .find((x) => x.kind === prev.kind && x.slot === prev.slot);
+  if (prev.slot !== null && (!match || match.version < prev.previous))
+    throw Error("missing");
+  if (match && match.version !== prev.previous) {
+    locked = true;
+    reviews.clear();
+    if (
+      !(await ask(
+        "Há uma versão mais recente",
+        "<p>Carregar " +
+          esc(match.name) +
+          " · v" +
+          match.version +
+          " no lugar dos ajustes atuais? Cancele para manter seu trabalho e guardar um rascunho.</p>",
+        "Carregar nova versão",
+      ))
+    )
+      return false;
+    if (signature() !== sig) throw Error("changed");
+  }
   releases = data;
   $("counts").textContent =
     "110 currículos · 26 portfólios · " + data.length + " versões online";
   selectKind(kind);
   if (prev.slot !== null) $("edition").value = prev.slot;
-  if (latest()) fill(latest());
-  else fill(prev);
+  fill(match && match.version !== prev.previous ? match : prev);
   changed();
+  return true;
 }
 for (const key of ["cv", "site"])
   $(key).onclick = () => {
@@ -219,7 +324,19 @@ $("mode").onclick = () => {
   pdf = !pdf;
   preview(false);
 };
-$("review").onclick = () => preview(true);
+$("review").onclick = () => {
+  if (matchMedia("(max-width:800px)").matches) {
+    document.querySelector(".preview").scrollIntoView({ block: "start" });
+    $("mobileReview").focus({ preventScroll: true });
+  }
+  preview(true);
+};
+$("mobileReview").onclick = () => {
+  if (reviews.get(mode()) !== signature()) return preview(true);
+  const target = document.querySelector(".release");
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center" });
+};
 document.querySelector(".controls").oninput = (e) => {
   if (e.target.id === "edition" && latest()) fill(latest());
   changed();
@@ -251,9 +368,19 @@ $("restore").onclick = () => {
       )
     )
       return tell("Consulte o catálogo antes de reabrir.");
+    const online = [...releases]
+      .reverse()
+      .find((x) => x.kind === kind && x.slot === row.slot);
+    if (row.previous !== (online?.version || 0)) {
+      if (
+        !confirm(
+          "Há uma versão mais recente. Reabrir o rascunho como um modelo novo, separado do original?",
+        )
+      )
+        return;
+      row.slot = null;
+    }
     $("edition").value = row.slot ?? "";
-    if (row.previous !== (latest()?.version || 0))
-      return tell("Há uma edição mais recente. Confira antes de alterar.");
     fill(row);
     changed();
     tell("Rascunho aberto.");
@@ -262,55 +389,19 @@ $("restore").onclick = () => {
   }
 };
 $("load").onclick = async () => {
+  if (fetching || pending) return;
+  fetching = true;
+  gate();
   try {
-    await refresh();
+    if (!(await refresh())) return tell("Seus ajustes foram mantidos.");
     locked = false;
-    gate();
     tell("Catálogo consultado.");
   } catch {
-    tell("Não consegui buscar as versões online.");
-  }
-};
-$("account").onclick = async () => {
-  if (session) {
-    editor = session = false;
+    tell("Não consegui atualizar o catálogo. Seus ajustes foram mantidos.");
+  } finally {
+    fetching = false;
     gate();
-    $("account").innerHTML = icon(LockKeyhole) + "Entrar no painel";
-    await logout(false).catch(() => {});
-    return tell("Você saiu do painel.");
   }
-  const d = document.createElement("dialog");
-  d.className = "review";
-  d.innerHTML =
-    '<form><h2>Entrar no painel</h2><label>E-mail<input type="email" required autocomplete="username"></label><label>Senha<input type="password" required autocomplete="current-password"></label><p role="status"></p><button class="primary">Entrar</button><button type="button">Cancelar</button></form>';
-  d.querySelector('[type="button"]').onclick = () => d.close();
-  d.onclose = () => d.remove();
-  d.querySelector("form").onsubmit = async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    form.querySelector("button").disabled = true;
-    try {
-      await login(false, form.elements[0].value, form.elements[1].value);
-      const grant = await canPublish();
-      if (!d.open) {
-        await logout(false);
-        return;
-      }
-      session = true;
-      editor = grant === true;
-      d.close();
-      gate();
-      $("account").textContent = "Sair do painel";
-      tell(editor ? "Conta autorizada." : "Esta conta pode apenas visualizar.");
-    } catch {
-      form.querySelector("p").textContent = "Confira a conta e a conexão.";
-    } finally {
-      form.elements[1].value = "";
-      form.querySelector("button").disabled = false;
-    }
-  };
-  document.body.append(d);
-  d.showModal();
 };
 $("publish").onclick = async () => {
   if ($("publish").disabled) return;
@@ -319,20 +410,25 @@ $("publish").onclick = async () => {
   if (
     !(await ask(
       "Publicar no catálogo?",
-      "<p>Disponibilizar " +
-        esc(r.name) +
-        " · versão " +
-        (r.previous + 1) +
-        " para quem atualizar os modelos?</p>",
+      summary(r, latest()),
       "Publicar versão",
     ))
   )
     return;
-  if (sig !== signature() || sig !== reviewed || !editor) return;
-  locked = pending = true;
-  reviewed = "";
+  if (sig !== signature() || $("publish").disabled) return;
+  pending = true;
+  permission.lock(true);
   gate();
   try {
+    if (!(await permission.verify())) {
+      reviews.clear();
+      return tell("Não consegui confirmar o acesso. A versão não foi enviada.");
+    }
+    if (sig !== signature() || !ready())
+      return tell("Os ajustes mudaram. Confira novamente.");
+    locked = true;
+    reviews.clear();
+    gate();
     await publishEdition({
       p_kind: r.kind,
       p_slot: r.slot,
@@ -344,6 +440,7 @@ $("publish").onclick = async () => {
       p_density: r.density,
       p_motion: r.motion,
     });
+    celebrate(icon(Send), true);
     tell("Versão publicada. Consulte o catálogo para continuar.");
   } catch {
     tell(
@@ -351,6 +448,7 @@ $("publish").onclick = async () => {
     );
   } finally {
     pending = false;
+    permission.lock(false);
     gate();
   }
 };

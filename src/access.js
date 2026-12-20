@@ -3,15 +3,17 @@ const native = window.ReactNativeWebView;
 const guidance = {
   choose: "Escolha como começar. Você pode escrever ou usar um documento.",
   linkedin: "Cole seu endereço do LinkedIn ou escolha o PDF exportado.",
-  import: "Escolha um arquivo e confira as informações antes de usar.",
+  import:
+    "Escolha um arquivo. Se for uma foto, confira a posição. Se houver duas colunas, compare as leituras. Marque só os dados que quiser usar.",
   write: "Conte onde trabalhou e o que fazia. Escreva do seu jeito.",
-  tap: "Toque nas opções que descrevem seu trabalho.",
+  tap: "Escolha uma área e marque as atividades que você fazia. O local e o período são opcionais.",
   suggest:
-    "Confira a sugestão. Você pode aceitar, editar ou manter o original.",
+    "Confira a sugestão. Quando houver mais de uma atividade, experimente os formatos disponíveis. Você pode aceitar, editar ou manter o original.",
   edit: "Ajuste o texto e confirme quando terminar.",
   profile: "Preencha seu nome e as informações que deseja incluir.",
   details: "Confira seus dados. Você pode voltar e corrigir.",
-  pictures: "Escolha as fotos que quer usar.",
+  pictures:
+    "Crie um projeto ou escolha fotos avulsas. Em cada projeto, marque Incluir no documento para mostrar o trabalho.",
   social: "Adicione os links que deseja mostrar.",
   models: "Toque em um modelo para ver a prévia e escolha o seu preferido.",
   export: "Confira o resultado antes de baixar ou compartilhar.",

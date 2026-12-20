@@ -1,3 +1,4 @@
+import { backupFields } from "./records.mjs";
 import * as lib from "./library";
 import { syncRemote } from "./cloud";
 import { ask } from "./feedback";
@@ -30,7 +31,7 @@ async function capture(x) {
   const { photo, gallery } = await lib.pictures(x.id);
   const payload = {
     schema: 1,
-    fields: x.fields,
+    fields: backupFields(x.fields),
     images: { photo, gallery },
     ...(x.kind === "profile"
       ? { kind: "profile" }
@@ -170,7 +171,9 @@ export async function syncPanel(decode, onChange) {
             : different && x
               ? "Versões diferentes"
               : !x
-                ? "Só na nuvem"
+                ? lib.discarded(id)
+                  ? "Na nuvem e na lixeira deste aparelho"
+                  : "Só na nuvem"
                 : link?.enabled
                   ? r
                     ? "Envio automático ativo"
@@ -202,8 +205,12 @@ export async function syncPanel(decode, onChange) {
               : "") +
             (r
               ? button(
-                  "receive",
-                  x ? "Usar versão da nuvem" : "Trazer para o aparelho",
+                  lib.discarded(id) ? "copy" : "receive",
+                  lib.discarded(id)
+                    ? "Trazer como cópia"
+                    : x
+                      ? "Usar versão da nuvem"
+                      : "Trazer para o aparelho",
                 ) +
                 (x && id !== "profile"
                   ? button("copy", "Trazer como cópia")
@@ -293,7 +300,10 @@ export async function syncPanel(decode, onChange) {
           ...Object.keys(snapshot.fields),
         ]);
         const changed = [...fields].filter(
-          (k) => (x.fields[k] || "") !== (snapshot.fields[k] || ""),
+          (k) =>
+            k !== "records" &&
+            k !== "workGroups" &&
+            (x.fields[k] || "") !== (snapshot.fields[k] || ""),
         );
         const differences = changed
           .map(
@@ -309,7 +319,19 @@ export async function syncPanel(decode, onChange) {
           !(await ask(
             "Conferir o perfil",
             differences +
-              "<p>As fotos deste perfil também serão substituídas pelas da nuvem.</p>",
+              "<p>As fotos e os projetos deste perfil serão substituídos pelos da nuvem.</p>" +
+              (snapshot.fields.workGroups || [])
+                .map(
+                  (g) =>
+                    "<p>" +
+                    esc(g.title) +
+                    " · " +
+                    g.photos.length +
+                    " foto(s) · " +
+                    (g.show ? "Selecionado" : "Fora da seleção") +
+                    "</p>",
+                )
+                .join(""),
             "Usar este perfil",
           )) ||
           !valid(token) ||

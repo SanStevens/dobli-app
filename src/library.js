@@ -3,6 +3,7 @@ import { storage } from "./storage";
 
 const empty = () => ({
   items: [],
+  trash: [],
   profile: null,
   files: [],
   texts: [],
@@ -56,6 +57,9 @@ export async function init(scope = "") {
     prefs = rows.find((x) => x.id === "prefs");
     update({
       items: rows.filter((x) => x.schema === 1 && !x.kind),
+      trash: rows
+        .filter((x) => x.schema === 1 && x.kind === "trash")
+        .sort((a, b) => b.discardedAt - a.discardedAt),
       profile: rows.find((x) => x.kind === "profile") || null,
       files: rows.filter((x) => x.kind === "file"),
       texts: rows.filter((x) => x.kind === "text"),
@@ -118,11 +122,12 @@ function install(record) {
     update({ [group]: [record, ...state()[group].filter((x) => x.id !== id)] });
   }
 }
-export function keep(snapshot, images) {
+export function keep(snapshot, images, explicit = false) {
   const { id } = snapshot,
     old = find(id),
     expected = old?.version || 0,
     token = epoch;
+  if (!old && discarded(id)) return Promise.resolve(false);
   const record = {
     ...snapshot,
     schema: 1,
@@ -131,11 +136,45 @@ export function keep(snapshot, images) {
     mediaBytes: images ? size(images) : old?.mediaBytes || 0,
   };
   // Draft keystrokes are optimistic. Explicit saves appear only after commit.
-  if (!record.kind) install(record);
+  if (!explicit && !record.kind) install(record);
   return change({ op: "put", id, record, expected, images }).then((ok) => {
-    if (ok && token === epoch && record.kind) install(record);
+    if (ok && token === epoch && (explicit || record.kind)) install(record);
     return ok && token === epoch;
   });
+}
+export const discarded = (id) => state().trash.find((x) => x.id === id);
+
+// The same encrypted media and archived photos stay attached to the row.
+// Commit the version check before changing either visible collection.
+export async function moveDraft(id, action) {
+  const token = epoch;
+  const moving = action === "trash";
+  const get = () => (moving ? all().find((x) => x.id === id) : discarded(id));
+  const old = get();
+  if (!old || !["trash", "restore", "purge"].includes(action)) return false;
+  if (state().sync[id]) {
+    const sync = { ...state().sync };
+    delete sync[id];
+    if (!(await preference({ sync })) || token !== epoch || get() !== old)
+      return false;
+  }
+  const record = { ...old, version: old.version + 1 };
+  if (moving) {
+    record.kind = "trash";
+    record.discardedAt = Date.now();
+  } else {
+    delete record.kind;
+    delete record.discardedAt;
+  }
+  const task = { op: "delete", id, expected: old.version };
+  if (action !== "purge") Object.assign(task, { op: "put", record });
+  if (!(await change(task)) || token !== epoch) return false;
+  const trash = state().trash.filter((x) => x.id !== id);
+  const items = all().filter((x) => x.id !== id);
+  if (moving) trash.unshift(record);
+  if (action === "restore") items.unshift(record);
+  update({ items, trash });
+  return true;
 }
 export async function forget(id) {
   if (state().sync[id]) {
@@ -208,11 +247,12 @@ export function usage() {
     rows.reduce((total, x) => total + size(x) + (x.mediaBytes || 0), 0);
   return {
     docs: sum(all()),
+    trash: sum(state().trash),
     files: sum(state().files),
     profile: sum([
       ...state().texts,
       ...(state().profile ? [state().profile] : []),
     ]),
-    total: sum(records()),
+    total: sum(records()) + sum(state().trash),
   };
 }

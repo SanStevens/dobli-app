@@ -1,3 +1,4 @@
+import { printWorks } from "./work-print";
 import {
   PDFDocument,
   rgb,
@@ -12,22 +13,8 @@ import inter from "../assets/inter400.ttf";
 import bold from "../assets/inter700.ttf";
 import lora from "../assets/lora400.ttf";
 import serifBold from "../assets/lora700.ttf";
-export const colors = {
-  green: "0B7A4E",
-  ink: "12211B",
-  berry: "982653",
-  navy: "203955",
-  plum: "604680",
-  slate: "253242",
-  mint: "18726a",
-  sea: "136762",
-  ocean: "175b88",
-  forest: "285648",
-  peach: "994c40",
-  wine: "82283d",
-  sand: "655648",
-  clay: "a4432a",
-};
+import { colors } from "./print-engine";
+export { colors };
 const color = (hex) =>
   rgb(...hex.match(/../g).map((v) => parseInt(v, 16) / 255));
 const white = color("ffffff");
@@ -188,11 +175,12 @@ export async function generateCustom(d, m, portfolio, prefs) {
       }
       return page(i);
     }
-    function text(value, size = m.size, font = normal, c = fg, center = false) {
+    function text(value, explicitSize, font = normal, c = fg, center = false) {
+      const size = explicitSize ?? m.size;
       const leading =
         size *
         (side || size > 14 ? 1.44 : 1.3) *
-        (size === m.size ? prefs.spacing : 1);
+        (explicitSize === undefined ? prefs.spacing : 1);
       const lines = wrap(value, font, size, w);
       if (lines.length > 1) room(leading * 2);
       for (const [index, line] of lines.entries()) {
@@ -245,7 +233,15 @@ export async function generateCustom(d, m, portfolio, prefs) {
       let fs = Math.min(12, w > 140 ? 12 : 10),
         lines = wrap(heading, strong, fs, w - offset - 4);
       let height = lines.length * fs * 1.32 + 8;
-      const p = room(height + 49);
+      const p = room(
+        height +
+          Math.max(
+            49,
+            (side ? 10 : 4) * prefs.spacing +
+              (side ? 6 : 4) +
+              2 * m.size * (side ? 1.44 : 1.3) * prefs.spacing,
+          ),
+      );
       y += (side ? 10 : 4) * prefs.spacing;
       const tint = fg === white ? white : accent;
       if (motif === "coral") rect(p, x - 4, y, 4, height, coral);
@@ -494,21 +490,31 @@ export async function generateCustom(d, m, portfolio, prefs) {
   const contact = [d.email, d.contact, d.city, d.linkedin, d.networks]
     .filter(Boolean)
     .join("\n");
-  aux.section("Contato", contact);
-  const skills = () => {
-    aux.section("Habilidades", d.skills, true);
-    aux.section("Idiomas", d.languages, true);
+  const blocks = {
+    contact: [aux, "Contato", contact],
+    skills: [aux, "Habilidades", d.skills, true],
+    languages: [aux, "Idiomas", d.languages, true],
+    bio: [main, "Perfil", d.bio],
+    experience: [main, "Experiência", d.experience],
+    education: [main, "Formação e cursos", d.education],
+    projects: [main, "Projetos", d.projects],
   };
-  if (side || grid) skills();
-  const sections = {
-    bio: "Perfil",
-    experience: "Experiência",
-    education: "Formação e cursos",
-    projects: "Projetos",
-  };
-  for (const key of prefs.order) main.section(sections[key], d[key]);
-  if (!side && !grid) skills();
-  if (portfolio || m.category === "Portfólio Visual") {
+  for (const key of prefs.order) {
+    const [col, label, value, levels] = blocks[key];
+    col.section(label, value, levels);
+    if (key === "projects" && d.works)
+      await printWorks(
+        d,
+        pdf,
+        main,
+        mainX,
+        grid ? (mainW - 22) / 2 : mainW,
+        H,
+        strong,
+        accent,
+      );
+  }
+  if (!d.works && (portfolio || m.category === "Portfólio Visual")) {
     const width = grid ? (mainW - 46) / 4 : (mainW - 12) / 2;
     for (let j = 0; j < (d.gallery || []).length; j += 2) {
       const space = H - 35 - main.y;

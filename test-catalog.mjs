@@ -13,6 +13,7 @@ data.entries.push(updated);
 const available = 110;
 for (let id = available; id < 3000; id++)
   data.entries.push({ ...baseline, id, raw: JSON.stringify({ id, side: 30 }) });
+data.entries.find((x) => x.id === 2998).raw = "not parsed by search";
 const out = await build({
   stdin: {
     contents:
@@ -31,6 +32,27 @@ const { design, catalog, searchDesigns, createEditor } = await import(
     Buffer.from(out.outputFiles[0].contents).toString("base64")
 );
 assert.equal(catalog.length, 3026);
+// Search only summary fields, even if no print definition is available.
+const lazy = catalog.find((x) => x.key === "cv-2998");
+const names = ["cv-2998", "cv-77", "cv-134"];
+const expected = [2998, 77, 134];
+for (const text of ["cadencia", "CADÊNCIA", ""]) {
+  const matches = searchDesigns(
+    false,
+    { text, group: "favorites" },
+    { favorites: names },
+  );
+  assert.deepEqual(
+    matches.map((item) => item.id),
+    expected,
+  );
+  assert.equal(matches[0], lazy);
+}
+assert.deepEqual(
+  searchDesigns(true, { group: "favorites" }, { favorites: names }),
+  [],
+);
+assert.equal(searchDesigns(false, { text: "" }, {}).length, 3000);
 assert.equal(design(false, 77, 1).print.side, 34);
 assert.equal(design(false, 77).print.side, -40);
 assert.equal(design(false, 2999).print.id, 2999);

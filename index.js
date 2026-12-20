@@ -5,7 +5,14 @@ import { openDatabaseAsync } from "expo-sqlite";
 import { sqliteAdapter } from "./src/sqlite.mjs";
 import React, { useRef } from "react";
 import { registerRootComponent } from "expo";
-import { Alert, Linking, StatusBar, BackHandler } from "react-native";
+import {
+  Alert,
+  Linking,
+  StatusBar,
+  BackHandler,
+  Vibration,
+  Platform,
+} from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import * as FS from "expo-file-system/legacy";
@@ -27,6 +34,10 @@ function App() {
   async function message({ nativeEvent }) {
     try {
       const { action, data, id } = JSON.parse(nativeEvent.data);
+      if (action === "haptic") {
+        if (Platform.OS === "android") Vibration.vibrate(12);
+        return;
+      }
       if (action === "stopVoice" || action === "voice") {
         const run = ++voice.current;
         const finish = (failed) => {
@@ -145,6 +156,7 @@ function App() {
       }
       if (action === "original") {
         const types = {
+          dobli: "application/octet-stream",
           pdf: "application/pdf",
           txt: "text/plain",
           png: "image/png",
@@ -169,18 +181,60 @@ function App() {
         return;
       }
       if (action === "exit") return BackHandler.exitApp();
-      if (action === "copy") return await Clipboard.setStringAsync(data);
+      if (action === "copy") {
+        try {
+          if (!(await Clipboard.setStringAsync(data))) throw Error();
+          Alert.alert(
+            data.startsWith("Prévia não publicada")
+              ? "Prévia copiada"
+              : "Link copiado",
+          );
+        } catch {
+          Alert.alert("Não consegui copiar", "Tente de novo.");
+        }
+        return;
+      }
+      if (
+        (action === "html" || action === "savePdf") &&
+        Platform.OS === "android"
+      ) {
+        const pdf = action === "savePdf";
+        const files = FS.StorageAccessFramework;
+        try {
+          const folder = await files.requestDirectoryPermissionsAsync();
+          if (!folder.granted) return;
+          const uri = await files.createFileAsync(
+            folder.directoryUri,
+            "Dobli-" + Date.now(),
+            pdf ? "application/pdf" : "text/html",
+          );
+          await files.writeAsStringAsync(uri, data, {
+            encoding: pdf ? FS.EncodingType.Base64 : FS.EncodingType.UTF8,
+          });
+          Alert.alert(
+            pdf ? "PDF salvo" : "Site salvo",
+            "O arquivo está na pasta que você escolheu. Nada foi publicado.",
+          );
+        } catch {
+          Alert.alert(
+            "Não consegui salvar o arquivo",
+            "Escolha outra pasta e confira o espaço disponível.",
+          );
+        }
+        return;
+      }
       if (action === "link" && /^https:\/\/wa.me\//.test(data))
         return await Linking.openURL(data);
-      if (!["pdf", "html"].includes(action)) return;
-      const path = FS.cacheDirectory + "Dobli." + action;
+      if (!["pdf", "savePdf", "html"].includes(action)) return;
+      const extension = action === "savePdf" ? "pdf" : action;
+      const path = FS.cacheDirectory + "Dobli." + extension;
       try {
         await FS.writeAsStringAsync(path, data, {
           encoding:
-            action === "pdf" ? FS.EncodingType.Base64 : FS.EncodingType.UTF8,
+            extension === "pdf" ? FS.EncodingType.Base64 : FS.EncodingType.UTF8,
         });
         await Sharing.shareAsync(path, {
-          mimeType: action === "pdf" ? "application/pdf" : "text/html",
+          mimeType: extension === "pdf" ? "application/pdf" : "text/html",
           dialogTitle: "Salvar ou enviar",
         });
       } finally {
@@ -196,6 +250,7 @@ function App() {
         <StatusBar barStyle="dark-content" />
         <WebView
           ref={ref}
+          forceDarkOn={false}
           originWhitelist={["*"]}
           source={{ html, baseUrl: "https://dobli.invalid/" }}
           onMessage={message}

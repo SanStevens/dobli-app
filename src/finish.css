@@ -1,0 +1,425 @@
+:root {
+  color-scheme: only light;
+}
+body:has(main:is([data-screen="export"], [data-screen="publish"])) {
+  background: var(--cream);
+  color: #12211b;
+}
+main[data-screen="export"],
+main[data-screen="publish"] {
+  --finish-green: #0fa36b;
+  --finish-coral: #ff6b4a;
+
+  background: var(--cream);
+  color: var(--ink);
+  padding-top: 8px;
+  gap: clamp(12px, 1.8dvh, 19px);
+}
+main[data-screen="export"] .finishHead {
+  justify-content: flex-start;
+  gap: 4px;
+  margin-inline: -20px;
+  padding: 0 10px 6px;
+  border-bottom: 1px solid #eae4d7;
+}
+main .finishHead button[data-action="back"] {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  min-height: 56px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.finishHead button[data-action="back"] svg {
+  width: 25px;
+  height: 25px;
+}
+.finishHead span,
+.proposed > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 750 14px Jakarta;
+  border-radius: 10px;
+  padding: 5px 10px;
+  background: #dcf5e6;
+  color: #096748;
+}
+.finishHead span svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.6;
+}
+main[data-screen="export"] .finale {
+  padding: 0 0 6px;
+  gap: clamp(8px, 1.4dvh, 14px);
+}
+.finale h1 {
+  font-size: clamp(23px, 6.7vw, 32px);
+  letter-spacing: -0.037em;
+  line-height: 1.23;
+}
+main .finale p {
+  color: #22372f;
+  font-size: clamp(15px, 4.2vw, 18px);
+  max-width: 370px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+main .celebration {
+  width: clamp(138px, 26dvh, 254px);
+  max-width: 78%;
+}
+main.p .celebration {
+  width: clamp(132px, 21dvh, 210px);
+}
+.linkBox,
+.linkedSheet {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dedfd7;
+  border-radius: 24px;
+  box-shadow:
+    0 3px 6px #3326120b,
+    0 1px 2px #33261210;
+}
+.linkBox h2,
+.linkedSheet h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 750 15px/1.4 Inter;
+  letter-spacing: -0.02em;
+}
+.linkBox h2 svg,
+.linkedSheet h2 svg {
+  width: 18px;
+  height: 18px;
+  color: #5d6c65;
+}
+.addressBar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px;
+  background: #f7f9f8;
+  border: 1px solid #d9deda;
+  border-radius: 13px;
+}
+.displayLink {
+  flex: 1;
+  min-width: 0;
+  font: 700 14px/1.35 Inter;
+  letter-spacing: -0.02em;
+  padding-left: 5px;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.addressBar i {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  background: #088259;
+  color: white;
+  border-radius: 50%;
+}
+.addressBar i svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.linkBox .copyLink {
+  font: 750 13px Jakarta;
+  flex: none;
+  min-height: 44px;
+  padding: 9px;
+  gap: 6px;
+  border-radius: 9px;
+}
+.copyLink svg {
+  width: 17px;
+  height: 17px;
+}
+.linkMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: space-between;
+  font: 650 12px Inter;
+  color: #53655e;
+}
+.linkMeta button {
+  font: 700 12px Jakarta;
+  min-height: 44px;
+  padding: 6px 2px;
+  margin: -8px 0;
+  color: #076648;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linkBox p,
+.linkedSheet p {
+  color: #53615c;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.finishButtons {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 4px;
+}
+.finishButtons button,
+.linkManager button,
+.handoff button {
+  font: 750 clamp(15px, 4.1vw, 18px)/1.35 Jakarta;
+  min-height: 56px;
+  border-radius: 14px;
+  gap: 11px;
+  letter-spacing: -0.02em;
+}
+.finishButtons svg {
+  width: 22px;
+  height: 22px;
+}
+.whats,
+.copyLink {
+  background: var(--finish-green, #0fa36b);
+  color: white;
+}
+.waBubble {
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  position: relative;
+  border: 2px solid currentColor;
+  border-radius: 50% 50% 50% 14%;
+  transform: rotate(-6deg);
+}
+.waBubble svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.1;
+  fill: currentColor;
+}
+.downloadPdf {
+  color: white;
+  background: var(--finish-coral);
+}
+.siteShare {
+  color: #10654a;
+  border: 1px solid #bcdfd1;
+  background: #e5f6ed;
+}
+.siteSave {
+  color: #134e3c;
+  background: #fff;
+  border: 1px solid #d7dfd9;
+}
+main .goStart,
+main .backToFinish {
+  color: #135a45;
+  background: transparent;
+  gap: 9px;
+}
+.goStart svg {
+  width: 20px;
+  height: 20px;
+}
+main[data-screen="export"] > button[data-action="copyProfile"] {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  background: transparent;
+  color: #30564a;
+  font-size: 15px;
+}
+main[data-screen="export"] .draftActions + #saveStatus {
+  margin-top: -11px;
+}
+.linkManager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.linkManager h1 {
+  font-size: clamp(24px, 6.6vw, 31px);
+}
+.linkManager input {
+  margin: 0;
+  min-width: 0;
+}
+.linkManager > p {
+  font-size: 14px;
+}
+.linkedSheet {
+  justify-items: center;
+  text-align: center;
+}
+.linkedSheet #qr {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.linkedSheet strong {
+  max-width: 100%;
+  user-select: text;
+}
+.linkedSheet.proposed strong {
+  font: 800 19px Jakarta;
+}
+#fileFeedback:not([hidden]) {
+  background: white;
+  border: 1px solid #ccdfd5;
+  border-radius: 21px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  scroll-margin-block: 20px;
+}
+#fileFeedback button {
+  min-height: 56px;
+  background: #e3f5ec;
+  color: #125139;
+  font-size: 14px;
+}
+main[data-saving] .finishButtons button {
+  cursor: progress;
+}
+@media (max-width: 355px) {
+  .linkBox {
+    padding: 13px;
+    gap: 9px;
+  }
+  .linkBox .addressBar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .linkBox .displayLink {
+    font-size: 13px;
+  }
+  .linkBox .copyLink {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .linkBox h2 {
+    font-size: 14px;
+  }
+  .linkBox .linkMeta button {
+    margin: -6px 0;
+  }
+  .finishButtons button {
+    padding-inline: 9px;
+  }
+}
+@media (max-height: 730px) {
+  main[data-screen="export"] {
+    gap: 11px;
+  }
+  main[data-screen="export"] .finale {
+    gap: 7px;
+  }
+  main[data-screen="export"] .celebration {
+    width: clamp(115px, 20dvh, 148px);
+  }
+  .finishButtons {
+    gap: 11px;
+  }
+}
+html.large .addressBar {
+  flex-wrap: wrap;
+}
+html.large .displayLink {
+  font-size: 18px;
+  flex-basis: 80%;
+}
+html.large .linkBox .copyLink {
+  width: 100%;
+  min-height: 56px;
+}
+html.large .linkMeta {
+  font-size: 16px;
+  gap: 9px;
+}
+html.large .linkMeta button {
+  margin: 0;
+  text-align: left;
+}
+html.contrast :is(.whats, .copyLink) {
+  background: #08724f;
+  color: white;
+}
+html.contrast .downloadPdf {
+  background: #ff6b4a;
+  color: #12211b;
+}
+html.contrast :is(.linkBox, .linkedSheet) {
+  border: 2px solid var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finishButtons button {
+    animation: arrive 0.28s ease-out backwards;
+    transition:
+      transform 0.24s cubic-bezier(0.2, 1.6, 0.45, 1),
+      box-shadow 0.22s ease-out;
+  }
+  .finishButtons button:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .finishButtons button:nth-child(3) {
+    animation-delay: 90ms;
+  }
+  .finishButtons button:nth-child(4) {
+    animation-delay: 135ms;
+  }
+  .finishButtons button:active {
+    transform: scale(0.965);
+  }
+  .finishButtons button:hover {
+    box-shadow: 0 5px 14px #12211b16;
+  }
+  .addressBar i,
+  #fileFeedback:not([hidden]) {
+    animation: arrive 0.24s ease-out;
+  }
+}
+
+.handoff.siteCheck {
+  width: min(100%, 620px);
+  padding: 12px;
+}
+.handoff.siteCheck iframe {
+  height: 62dvh;
+  width: 100%;
+  border-radius: 14px;
+  background: #fff;
+}
+.handoff.siteCheck h2 {
+  font-size: 19px;
+}
+.handoff.siteCheck p {
+  font-size: 14px;
+}
+.linkedSheet strong,
+.displayLink {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 355px) {
+  .addressBar:has(i) .displayLink {
+    flex-basis: 78%;
+    max-height: none;
+  }
+  .addressBar:has(i) .copyLink {
+    width: 100%;
+    min-height: 56px;
+  }
+}

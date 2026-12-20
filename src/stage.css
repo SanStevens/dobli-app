@@ -1,0 +1,278 @@
+main.models {
+  --paper-height: clamp(255px, calc(100dvh - 473px), 572px);
+}
+main.models.p {
+  --paper-height: clamp(245px, calc(100dvh - 539px), 556px);
+}
+.models .liveTitle h1 {
+  font-size: clamp(21px, 5.8vw, 27px);
+  line-height: 1.25;
+}
+.stageSettings {
+  padding: 8px 14px;
+  min-height: 48px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: #fffcf6;
+  gap: 7px;
+}
+.stageSettings svg {
+  width: 18px;
+}
+.liveBar,
+.liveBadge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.liveBadge {
+  flex: none;
+  padding: 4px 10px 4px 6px;
+  border-radius: 24px;
+  border: 1px solid var(--edge);
+  background: var(--soft);
+  font: 650 12px Inter;
+  color: var(--deep);
+}
+.liveBadge .pose {
+  width: 28px;
+  height: 32px;
+}
+.liveBar .kindSwitch {
+  flex: 1;
+  gap: 0;
+  padding: 3px;
+  border-radius: 24px;
+  background: #f3ecdf;
+  border: 1px solid var(--line);
+}
+.liveBar .kindSwitch button {
+  min-height: 42px;
+  font-size: 13px;
+  border-radius: 22px;
+  padding: 6px;
+}
+main.models .paperStage {
+  background: #fffaf0;
+  border: 1px solid #e2dccc;
+  padding: 0 12px 9px;
+  border-radius: 22px;
+  box-shadow: var(--lift);
+}
+main.models .paperStage:has(#preview[aria-busy="true"]):before {
+  display: none;
+}
+main.models .paperStage:before {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 0 21px 0 9px;
+  box-shadow: -2px 2px 3px #3248340b;
+}
+.currentDesign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 34px;
+  min-height: 52px;
+}
+main.models .currentDesign .heart {
+  position: absolute;
+  left: -10px;
+  min-height: 46px;
+  width: 44px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.currentDesign .heart svg {
+  width: 21px;
+  height: 21px;
+}
+label.modelLabel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 11px;
+  border-radius: 19px;
+  background: #fffefb;
+  box-shadow: var(--lift);
+  border: 1px solid var(--line);
+  font: 500 13px/1.35 Inter;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.modelLabel b {
+  font-weight: 750;
+}
+.modelLabel svg {
+  width: 15px;
+  flex: none;
+  height: 15px;
+  color: var(--deep);
+}
+.modelLabel:focus-within {
+  outline: 2px solid var(--deep);
+  outline-offset: 2px;
+}
+main.models .currentDesign .modelLabel select {
+  display: block;
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  opacity: 0;
+  cursor: pointer;
+}
+.stageBody {
+  position: relative;
+  isolation: isolate;
+}
+main.models .paperStage #preview > canvas {
+  max-height: var(--paper-height);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+main.models .paperStage #preview {
+  border-radius: 10px;
+  overscroll-behavior: auto;
+}
+main.models .paperStage .expandPreview {
+  display: flex;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 13px;
+  margin-top: 6px;
+  padding-inline: 13px;
+}
+.previewLoad {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  gap: 7px;
+  background: #fff8ec;
+  border-radius: 13px;
+  border: 1px solid #d6eadd;
+  pointer-events: none;
+}
+.previewLoad:after,
+.previewLoad:before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.previewLoad:before {
+  width: min(27%, 100px);
+  aspect-ratio: 1;
+  top: 0;
+  right: 0;
+  clip-path: polygon(1% 0, 50% 0, 100% 50%, 100% 99%);
+  background: var(--fold) center/cover;
+}
+.previewLoad:after {
+  width: 100%;
+  height: 33%;
+  bottom: -19%;
+  left: -27%;
+  background: #e1f5e9;
+  border-radius: 46% 56% 0 0;
+  transform: rotate(16deg);
+  z-index: -1;
+}
+.previewLoad .pose {
+  width: clamp(77px, calc(var(--paper-height, 320px) * 0.32), 145px);
+  aspect-ratio: 1;
+}
+.previewLoad .logo {
+  font-size: clamp(27px, 8vw, 38px);
+  line-height: 1.06;
+}
+.previewLoad strong {
+  font: 600 14px/1.5 Inter;
+  text-align: center;
+  color: #34594b;
+}
+#preview[aria-busy="false"] + .previewLoad {
+  display: none;
+}
+#preview[aria-busy="true"] {
+  visibility: hidden;
+}
+.zoomPreview .zoomSheets {
+  min-height: 54dvh;
+}
+.zoomPreview .previewLoad {
+  inset: 78px 10px 10px;
+}
+@media (max-width: 360px) {
+  .liveBar .kindSwitch button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .liveBar .liveBadge {
+    font-size: 11px;
+    gap: 3px;
+    padding: 5px 6px;
+  }
+  .liveBadge .pose {
+    width: 20px;
+    height: 28px;
+  }
+  label.modelLabel {
+    font-size: 12px;
+  }
+}
+html.large .liveBar {
+  flex-wrap: wrap;
+}
+html.large .liveBar .liveBadge {
+  font-size: 16px;
+  margin: auto;
+}
+html.large .liveBar .kindSwitch {
+  flex-basis: 100%;
+}
+html.large .liveBar .kindSwitch button,
+html.large .modelLabel {
+  font-size: 16px;
+}
+html.contrast .liveBadge {
+  color: var(--ink);
+  border: 2px solid;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .previewLoad .pose {
+    animation: paperWave 1.6s ease-in-out infinite;
+    transform-origin: center bottom;
+  }
+  html:not(.quiet) .liveBadge .pose {
+    animation: paperWave 0.7s ease-in-out;
+  }
+  @keyframes paperWave {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    45% {
+      transform: translateY(-4px) rotate(-4deg);
+    }
+    75% {
+      transform: rotate(2deg);
+    }
+  }
+}

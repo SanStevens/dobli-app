@@ -5,7 +5,7 @@ O editor funciona sem conta. O cadastro é necessário para cópias privadas em 
 ## Configuração antes de liberar
 
 1. No [Supabase Auth](https://supabase.com/dashboard/project/bqyfkginaeyrnwtrlbwu/auth/providers), ative o provedor de e-mail e a confirmação de endereço. Configure o mínimo de 15 caracteres também no servidor. O cadastro pelo aplicativo fica indisponível se o serviço não confirmar que a verificação está ativa.
-2. Em [modelos de e-mail](https://supabase.com/dashboard/project/bqyfkginaeyrnwtrlbwu/auth/templates), inclua o código de uso único nas mensagens de confirmação e recuperação. A recuperação dentro do app depende desse código. Verifique a configuração SMTP e os limites de envio antes de testar com pessoas fora da equipe.
+2. Configure o [envio de e-mails pelo Resend](#envio-de-e-mails-pelo-resend). Em [modelos de e-mail](https://supabase.com/dashboard/project/bqyfkginaeyrnwtrlbwu/auth/templates), inclua o código de uso único nas mensagens de confirmação e recuperação. A recuperação dentro do app depende desse código. Verifique a configuração SMTP e os limites de envio antes de testar com pessoas fora da equipe.
 3. Nas [URLs de retorno](https://supabase.com/dashboard/project/bqyfkginaeyrnwtrlbwu/auth/url-configuration), cadastre o endereço HTTPS exato do editor, com seu caminho, e `dobli://auth/callback` para a versão instalada. Não use curingas em produção. O HTML aberto diretamente por arquivo local não oferece login social.
 4. No [Google Cloud](https://console.cloud.google.com/auth/clients), configure a tela de consentimento e crie o cliente OAuth para aplicação web. No [LinkedIn Developers](https://www.linkedin.com/developers/apps), configure o produto Sign In with LinkedIn using OpenID Connect. Use o retorno do Supabase indicado abaixo em ambos os provedores.
 5. Insira os IDs e segredos dos clientes somente nos respectivos provedores no painel do Supabase. Habilite a vinculação manual para contas já conectadas. O Supabase também pode associar identidades automaticamente pelo endereço verificado. Confira essa política antes do lançamento.
@@ -17,23 +17,49 @@ O editor funciona sem conta. O cadastro é necessário para cópias privadas em 
 https://bqyfkginaeyrnwtrlbwu.supabase.co/auth/v1/callback
 ```
 
-**Mensagem de confirmação**
+## Envio de e-mails pelo Resend
 
-```html
-<h2>Confirme seu e-mail no Dobli</h2>
-<p>Digite este código no aplicativo para concluir seu cadastro.</p>
-<p><strong>{{ .Token }}</strong></p>
-<p>Se você não fez o pedido, ignore esta mensagem. Não compartilhe o código.</p>
-```
+O painel do projeto Dobli no plano gratuito exige SMTP próprio para editar o assunto e o conteúdo das mensagens. O serviço padrão do Supabase serve para testes com endereços da equipe. Gerar a prévia local não ativa o envio por código.
 
-**Mensagem de recuperação**
+1. Use uma conta do Resend com acesso a um domínio do Dobli. Em [Domains](https://resend.com/domains), adicione o domínio ou um subdomínio dedicado ao envio. Copie os registros de envio exibidos pelo Resend para a zona DNS correta. Preserve os registros de recebimento das caixas existentes. Aguarde a verificação do remetente.
+2. Crie uma chave de envio restrita ao domínio verificado. No [SMTP do projeto Dobli](https://supabase.com/dashboard/project/bqyfkginaeyrnwtrlbwu/auth/smtp), use os campos abaixo. Guarde a chave somente no serviço responsável pelo envio. Não inclua a chave no app, no HTML, no repositório ou em mensagens.
+3. Após configurar o SMTP, atualize os dois modelos e homologue a entrega. Se houver falha, recupere a configuração anterior e verifique se os testes da equipe voltaram a funcionar.
 
-```html
-<h2>Redefina sua senha no Dobli</h2>
-<p>Use este código no aplicativo para escolher outra senha.</p>
-<p><strong>{{ .Token }}</strong></p>
-<p>Se você não fez o pedido, ignore esta mensagem. Não compartilhe o código.</p>
-```
+| Campo | Valor |
+|---|---|
+| Nome | Dobli |
+| Remetente | `naoresponda@` seguido do domínio verificado |
+| Servidor | `smtp.resend.com` |
+| Porta | `465` |
+| Usuário | `resend` |
+| Senha SMTP | Chave de envio do Resend |
+
+O endereço de administração do projeto não entra nesses campos. Cada mensagem vai para o endereço informado no cadastro ou na recuperação. O serviço de envio não cria caixas de entrada para atendimento.
+
+[Integração oficial do Resend](https://resend.com/docs/send-with-supabase-smtp) · [Verificação do domínio](https://resend.com/docs/dashboard/domains/introduction) · [Serviço de e-mail do Supabase](https://supabase.com/docs/guides/auth/auth-smtp)
+
+## E-mails de cadastro e recuperação
+
+No editor ou no painel, escolha **Já tenho um código** para retomar uma solicitação. Escolha **Confirmar meu cadastro** ou **Recuperar minha senha** de acordo com o assunto da mensagem. Informe o endereço e o código mais recente. Escolher o fluxo não dispara outro e-mail. Para pedir uma nova mensagem, use **Reenviar código**. Se já abriu o link de confirmação de uma mensagem antiga, tente entrar com e-mail e senha antes de reenviar.
+
+### Preparar e revisar
+
+1. Execute `npm run build:mail`. Abra `build/mail/preview.html` no navegador. As duas mensagens usam um código de exemplo apenas na prévia. A página não atualiza o servidor.
+2. A fonte dos textos e assuntos é [messages.json](../supabase/templates/messages.json). O gerador [build-mail.mjs](../build-mail.mjs) coloca um único `{{ .Token }}` na mensagem. O e-mail não contém links, scripts ou imagens externas. A ilustração original acompanha o formulário no app.
+3. O comando `npm run test:mail` com CHROMIUM definido valida o HTML, o campo único, a retomada, o tratamento de erro e a distinção entre cadastro e recuperação. O navegador intercepta a rede durante os testes.
+
+### Ativar após aprovação
+
+Guarde os assuntos e os conteúdos anteriores do projeto. Nos [modelos do Supabase](https://supabase.com/dashboard/project/bqyfkginaeyrnwtrlbwu/auth/templates), aplique apenas os pares aprovados. Confira a prévia antes de salvar.
+
+| Mensagem | Assunto | Corpo gerado |
+|---|---|---|
+| Confirm signup | Confirme seu e-mail no Dobli | `build/mail/confirmation.html` |
+| Reset password | Seu código para recuperar a senha do Dobli | `build/mail/recovery.html` |
+
+A mudança afeta novos envios. Mantenha a confirmação de e-mail ativa. Não substitua o marcador pelo número de demonstração. A configuração das URLs de retorno continua necessária para outros fluxos, como o login social. Para desfazer, restaure os dois pares salvos anteriormente.
+
+Para homologar, use uma conta de teste e uma caixa de entrada autorizada. Confirme o cadastro no celular e teste a redefinição de senha em separado. Confira a entrega no spam, a retomada após fechar a tela, a recusa de um código já usado e o login com a nova senha. Não registre os códigos reais nas capturas de tela.
 
 ## Controles e testes
 

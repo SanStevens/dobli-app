@@ -127,6 +127,7 @@ try {
   assert.equal(backup.payload.fields.name, "Nome para backup");
   assert.equal(backup.payload.kind, "profile");
   await p.reload();
+  await p.getByRole("button", { name: "Pular", exact: true }).click();
   await hit("hub");
   assert.equal(renewal, 1);
   await hit("personal");

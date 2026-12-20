@@ -1,21 +1,54 @@
+import { warmPrint } from "./print-client";
+import { warmReader } from "./read";
+import stageStyle from "./stage.css";
+import { roleArea, foldText } from "./career.mjs";
+import { careers, syncRoles, networkField, networks } from "./career-ui";
+import { mountPages } from "./preview-pages";
+import { portfolioStrip } from "./preview-thumbs";
+import { exportLocal, importLocal } from "./local-copy";
+import { FileKey, Trash, ArchiveRestore } from "lucide";
+import { workManager, workChoices, editWork } from "./work-editor";
+import { readWorks, selectWorks, removeWorkPhoto } from "./works.mjs";
+import { workStyle } from "./work-view";
+import { recordGroup, changeRecord } from "./record-editor";
+import {
+  recordsFor,
+  setRecords,
+  restoreRecords,
+  backupFields,
+  setText,
+  kinds,
+  displayRecord,
+} from "./records.mjs";
+import { checkPhoto } from "./scan";
+import { reviewImport } from "./import-review";
 import { loadCatalog, updateCatalog } from "./distribution";
 import { startSync, syncPanel } from "./sync";
 import { monitor, report } from "./diagnostics";
 import { canSpeak, stopSpeech, readScreen } from "./access";
 import { studio } from "./studio";
-import { cleanFormat, printBytes, formattedSite, inspectPDF } from "./format";
-import { SlidersHorizontal, Sparkles, FileCheck2 } from "lucide";
+import {
+  cleanFormats,
+  formatFor,
+  saveFormat,
+  printBytes,
+  renderSite,
+  inspectPDF,
+} from "./format";
+import { Settings, Sparkles, FileCheck2 } from "lucide";
 import { paperCheck } from "./paper-check";
 import { createEditor, editorSteps } from "./editor";
 import {
   center,
+  profileDraft,
   pages,
   resetCenter,
   editPerson,
   archiveFile,
   reviewProfile,
 } from "./center";
-import { extract, suggest, review } from "./text.mjs";
+import { extract, suggest, review, reviewItems } from "./text.mjs";
+import { groups as activityGroups, guided, formats } from "./writing.mjs";
 import * as identity from "./account";
 import { finishPopup } from "./oauth";
 import * as lib from "./library";
@@ -32,7 +65,14 @@ import {
 } from "./catalog";
 import { Undo2, Redo2, Cloud, Heart, FolderOpen } from "lucide";
 import { ask, celebrate } from "./feedback";
-import sheet from "../assets/mascote.png";
+import { pose, introductions, landing, tabs, help } from "./visual";
+import { finishScreen, linkScreen } from "./finish";
+import { proposal, publicAddress } from "./links";
+import { copyText, downloadFile, chooseShare } from "./handoff";
+import finishStyle from "./finish.css";
+import visualStyle from "./visual.css";
+import fold from "../assets/poses/dobra.webp";
+import { Maximize2, Send } from "lucide";
 import jakarta from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2";
 import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2";
 import css from "./ui.css";
@@ -44,21 +84,18 @@ import {
   FileText,
   UserRound,
   ChevronRight,
+  ChevronDown,
   Link,
   PenLine,
   ImagePlus,
   MessageCircle,
   Check,
-  Download,
-  Globe,
-  Share2,
   Camera,
   BriefcaseBusiness,
   Copy,
   Trash2,
-  QrCode,
 } from "lucide";
-import { generate, colors } from "./pdf";
+import { generate, colors } from "./print-engine";
 import { openPDF, raster, read, jpeg, compress } from "./read";
 import { site, esc, url } from "./site";
 
@@ -71,37 +108,14 @@ style.textContent =
   ")}@font-face{font-family:Inter;src:url(" +
   inter +
   ")}" +
-  css;
+  css +
+  workStyle +
+  visualStyle +
+  finishStyle +
+  stageStyle +
+  `main[data-screen=start],.previewLoad{--fold:url("${fold}")}`;
 document.head.append(style);
 const svg = (i) => createElement(i).outerHTML;
-const art = (n, w) => {
-  const [x, y, a, h] = [
-      [0, 75, 119, 132],
-      [128, 76, 96, 131],
-      [230, 76, 122, 131],
-      [119, 225, 116, 152],
-      [4, 231, 111, 148],
-      [237, 249, 111, 128],
-    ][n],
-    s = w / a;
-  return (
-    '<div aria-hidden="true" class="art ' +
-    (n === 0 ? "wave" : "") +
-    '" style="width:' +
-    w +
-    "px;height:" +
-    s * h +
-    "px;background-image:url(" +
-    sheet +
-    ");background-size:" +
-    352 * s +
-    "px auto;background-position:-" +
-    x * s +
-    "px -" +
-    y * s +
-    'px"></div>'
-  );
-};
 const logo = '<div class="logo">dobli</div>';
 const btn = (k, t, c = "") =>
   '<button type="button" data-action="' +
@@ -127,6 +141,7 @@ const opt = (k, i, t, h) =>
   );
 let revision = 0,
   miniatureObserver,
+  disposePreview,
   cache = new Map(),
   thumbQueue = Promise.resolve(),
   timer;
@@ -145,28 +160,15 @@ const {
 const native = window.ReactNativeWebView;
 const send = (action, data) =>
   native.postMessage(JSON.stringify({ action, data }));
-const profs = [
-  "Atendente de loja",
-  "Manicure",
-  "Barbeiro",
-  "Eletricista",
-  "Vendedor",
-  "Auxiliar administrativo",
-  "Estudante",
-  "Desenvolvedor",
-  "Designer",
-  "Enfermeiro",
-];
-const areas = [
-  "Tecnologia",
-  "Beleza",
-  "Saúde",
-  "Comércio e Vendas",
-  "Criativo e Design",
-  "Serviços",
-  "Estudante",
-  "Outro",
-];
+function changeRole(value, fromTap = false) {
+  editor.data.role = value;
+  if (editor.areaFromRole || (fromTap && !editor.data.area)) {
+    editor.data.area = roleArea(value) || "";
+    editor.areaFromRole = true;
+  }
+  editor.fileBytes = null;
+  syncRoles(root, value);
+}
 const category = () =>
   ({
     Tecnologia: "Moderno e Limpo",
@@ -176,9 +178,14 @@ const category = () =>
     "Criativo e Design": "Criativo",
     Serviços: "Profissional",
     Estudante: "Primeiro Emprego",
+    "Finanças e Contabilidade": "Simples e Seguro",
+    "Pesquisa e Marketing": "Moderno e Limpo",
+    Direito: "Elegante",
+    Educação: "Simples e Seguro",
+    Alimentação: "Portfólio Visual",
     Outro: "Elegante",
   })[editor.data.area] || "Profissional";
-const categories = [...new Set(models.map((m) => m.category))];
+const categories = [...new Set(cards.map((m) => m.category))];
 function score(m) {
   const preferred =
     editor.data.role === "Auxiliar administrativo" &&
@@ -195,15 +202,16 @@ function score(m) {
 function available() {
   return cards.filter((m) => !editor.filter || m.category === editor.filter);
 }
-const ordered = () =>
-  available()
-    .filter((m) => !editor.subfilter || m.subcategory === editor.subfilter)
-    .sort((a, b) => {
-      const rank = (x) =>
-        Number(lib.shelf.getState().favorites.includes("cv-" + x.id)) * 100 +
-        score(x);
-      return rank(b) - rank(a);
-    });
+function ordered() {
+  const favorites = new Set(lib.state().favorites);
+  const rank = (m) => Number(favorites.has("cv-" + m.id)) * 100 + score(m);
+  const matches = available().filter(
+    (m) => !editor.subfilter || m.subcategory === editor.subfilter,
+  );
+  // Stable order within a score keeps the original catalog order.
+  const ranks = new Map(matches.map((m) => [m, rank(m)]));
+  return matches.sort((a, b) => ranks.get(b) - ranks.get(a));
+}
 function options(values, selected, all) {
   return (
     '<option value="">' +
@@ -234,18 +242,6 @@ const field = (k, t, h = "", multi = false) =>
     ? ">" + esc(editor.data[k]) + "</textarea>"
     : 'value="' + esc(editor.data[k]) + '">') +
   "</label>";
-const chips = (list, key, selected) =>
-  '<div class="chips">' +
-  list
-    .map((t) =>
-      btn(
-        key + ":" + t,
-        (selected.includes(t) ? "✓ " : "") + t,
-        selected.includes(t) ? "chosen" : "",
-      ),
-    )
-    .join("") +
-  "</div>";
 function notice(msg) {
   let el =
     document.querySelector("#toast") ||
@@ -257,6 +253,7 @@ function notice(msg) {
   timer = setTimeout(() => el.remove(), 3800);
 }
 function go(s) {
+  if (s === editor.step) return;
   document.querySelector("#toast")?.remove();
   editor.history.push(editor.step);
   editor.step = s;
@@ -269,12 +266,16 @@ function home() {
   render();
 }
 window.goBack = () => {
-  if (switching) return;
+  if (switching || publishing) return;
   document.querySelector("#toast")?.remove();
   const modal = [...document.querySelectorAll("dialog[open]")].at(-1);
   if (modal) {
     if (modal.dispatchEvent(new Event("cancel", { cancelable: true })))
       modal.close();
+    return;
+  }
+  if (editor.step === "start" || editor.step === "intro0") {
+    if (native) send("exit");
     return;
   }
   if (editor.step === "cloud" && !account && identity.back()) return render();
@@ -288,6 +289,7 @@ window.goBack = () => {
       return notice("Terminando de salvar. Tente sair em instantes.");
     return send("exit");
   }
+  if (editor.step === "parts") source = null;
   editor.step = editor.history.pop() || "home";
   render();
 };
@@ -301,8 +303,14 @@ const top = (n) =>
   "</b></header>";
 const title = (t) => "<h1>" + t + "</h1>";
 const speech = (t) =>
-  '<div class="row">' +
-  art(editor.portfolio ? 2 : 1, 86) +
+  '<div class="speechRow">' +
+  pose(
+    editor.step === "import"
+      ? "ler"
+      : editor.step === "write"
+        ? "guia"
+        : "inicio",
+  ) +
   '<div class="panel">' +
   t +
   "</div></div>";
@@ -320,6 +328,28 @@ const examples = [
     "Site pra colar na bio, PDF pra enviar no WhatsApp e QR code pra compartilhar.",
   ],
 ];
+function readingGuide() {
+  const info = editor.readingInfo;
+  if (!info) return "";
+  const order = info.other
+    ? `<div class="readOrder"><b>Confira a ordem do texto</b>
+    <p>Encontrei duas colunas. Veja qual leitura separa melhor os dados.</p>
+    <div role="group" aria-label="Ordem de leitura" class="writingModes">
+    <button type="button" data-action="order:columns" aria-pressed="${!info.sourceOrder}">Por colunas</button>
+    <button type="button" data-action="order:source" aria-pressed="${info.sourceOrder}">Ordem original</button>
+    </div></div>`
+    : "";
+  const terms = (info.uncertain || []).filter((word) =>
+    editor.imported.includes(word),
+  );
+  return (
+    order +
+    (info.ocr
+      ? `<div class="readCheck"><b>Confira a leitura da imagem</b><p>${terms.length ? "Toque para revisar os trechos que tive dificuldade de ler." : "Confira nomes, datas e contatos antes de continuar."}</p>
+  ${terms.length ? '<div class="chips">' + terms.map((word) => btn("locate:" + info.uncertain.indexOf(word), svg(PenLine) + esc(word))).join("") + "</div>" : ""}</div>`
+      : "")
+  );
+}
 function inputText(k, value, h) {
   return (
     '<textarea rows="6" id="' +
@@ -358,6 +388,9 @@ const localStatus = () => {
         error: "Falhou",
         conflict: "Conflito",
       }[status] || "";
+  const rescue = root.querySelector('[data-action="rescue"]');
+  if (rescue)
+    rescue.hidden = !["error", "conflict"].includes(status) || !editor.current;
   if (el) {
     const enabled =
       editorSteps.includes(editor.step) &&
@@ -369,7 +402,8 @@ const localStatus = () => {
 };
 lib.shelf.subscribe(localStatus);
 let pendingTransfer = null,
-  switching = false;
+  switching = false,
+  publishing = false;
 function toolsPanel() {
   return center({ btn, opt, svg, title, go, render, account, notice, docName });
 }
@@ -381,6 +415,7 @@ function replaceCenter(page) {
 async function changeSpace(owner, email) {
   if (!owner && email) throw Error("Conta sem identificador");
   switching = true;
+  releasePreviews();
   revision++;
   root.innerHTML = '<p role="status">Abrindo seus documentos…</p>';
   document.querySelectorAll("dialog").forEach((x) => x.close());
@@ -418,7 +453,12 @@ async function changeSpace(owner, email) {
           "Copiar para minha conta",
         )
       ) {
-        const copy = { ...record, id: lib.uid(), versions: [] };
+        const copy = {
+          ...record,
+          externalAddress: undefined,
+          id: lib.uid(),
+          versions: [],
+        };
         if (await lib.keep(copy, media)) {
           editor.portfolio = copy.portfolio;
           editor.history = ["home", "desk", "library"];
@@ -472,11 +512,19 @@ const visibleKeys = {
 function previewPage(html) {
   return lib.state().quiet ? still(html) : html;
 }
+function activeStyle() {
+  return editor.pinned?.key === selected().key ? editor.pinned : selected();
+}
+function styleFor(portfolio, id) {
+  return editor.pinned?.key === (portfolio ? "site-" : "cv-") + id
+    ? editor.pinned
+    : design(portfolio, id);
+}
 function currentSite() {
-  return formattedSite(
+  return renderSite(
     visibleData(),
-    editor.pinned?.key === selected().key ? editor.pinned : selected(),
-    editor.custom,
+    activeStyle(),
+    formatFor(editor.custom, activeStyle()),
   );
 }
 function around(items, active) {
@@ -566,6 +614,9 @@ function desk() {
               : items.length + " documentos neste aparelho",
           )
         : "") +
+      (lib.state().trash.length
+        ? btn("trash", svg(Trash2) + "Ver lixeira")
+        : "") +
       opt(
         "cloud",
         Cloud,
@@ -573,6 +624,43 @@ function desk() {
         "Entrar para recuperar uma cópia salva.",
       )
     );
+  if (editor.step === "trash") {
+    const list = lib.state().trash;
+    return (
+      title("Lixeira") +
+      (list.length
+        ? "<p>Os documentos ficam aqui até você apagar de vez ou limpar este espaço. A sincronização fica desligada.</p>" +
+          list
+            .map(
+              (x) =>
+                '<section class="draft discarded"><div class="discardInfo"><i>' +
+                svg(x.portfolio ? Store : FileText) +
+                "</i><div><b>" +
+                (x.portfolio ? "Portfólio" : "Currículo") +
+                "</b><small>Na lixeira desde " +
+                esc(date(x.discardedAt)) +
+                "</small></div></div><h2>" +
+                caption(x) +
+                "</h2>" +
+                "<small>" +
+                esc(x.chosen ? x.pinned?.name : "Em edição") +
+                (x.hasImages ? " · Com fotos" : "") +
+                (x.versions?.length ? " · Com histórico" : "") +
+                "</small>" +
+                btn(
+                  "reinstate:" + x.id,
+                  svg(ArchiveRestore) + "Restaurar documento",
+                  "primary",
+                ) +
+                btn("purge:" + x.id, svg(Trash) + "Apagar de vez", "danger") +
+                "</section>",
+            )
+            .join("")
+        : '<section class="draft emptyTrash"><i>' +
+          svg(Trash2) +
+          "</i><h2>Sua lixeira está vazia</h2><p>Quando você mover um currículo ou portfólio para cá, poderá recuperá-lo com as fotos e o histórico.</p></section>")
+    );
+  }
   if (editor.step === "archive") {
     const x = lib.find(archiveId);
     return (
@@ -614,12 +702,22 @@ function desk() {
             '<div class="tools">' +
             btn("rename:" + x.id, svg(PenLine) + "Renomear") +
             btn("clone:" + x.id, svg(Copy) + "Duplicar") +
-            btn("backup:" + x.id, svg(Cloud) + "Fazer cópia") +
-            btn("forget:" + x.id, svg(Trash2) + "Excluir") +
-            "</div></section>",
+            btn("backup:" + x.id, svg(Cloud) + "Copiar na nuvem") +
+            btn("exportLocal:" + x.id, svg(FileKey) + "Baixar cópia") +
+            "</div>" +
+            btn(
+              "forget:" + x.id,
+              svg(Trash2) + "Mover para a lixeira",
+              "discardAction",
+            ) +
+            "</section>",
         )
         .join("") +
-      btn("new", "Criar novo")
+      btn("new", "Criar novo") +
+      btn("importLocal", svg(FileKey) + "Abrir uma cópia") +
+      (lib.state().trash.length
+        ? btn("trash", svg(Trash2) + "Ver lixeira")
+        : "")
     );
   if (editor.step === "reuse")
     return (
@@ -645,24 +743,58 @@ function desk() {
       ". O original será mantido.</p>" +
       groups
         .map(([title, keys], i) => {
+          if (keys.includes("gallery") && source.data.workGroups)
+            return source.data.workGroups.length
+              ? workChoices(source.data, source.target ?? editor.portfolio)
+              : "";
+          const separate = keys.filter((k) => recordsFor(source.data, k));
+          const items = separate
+            .map(
+              (k) =>
+                '<div class="recordPick"><b>' +
+                kinds[k].label +
+                "</b>" +
+                recordsFor(source.data, k)
+                  .map((row, index) =>
+                    paperCheck({
+                      name: "take-" + k,
+                      value: index,
+                      title: displayRecord(k, row).split("\n")[0],
+                      detail: displayRecord(k, row)
+                        .split("\n")
+                        .slice(1)
+                        .join("\n"),
+                      coral: source.target ?? editor.portfolio,
+                    }),
+                  )
+                  .join("") +
+                "</div>",
+            )
+            .join("");
           const values = keys
+            .filter((k) => !separate.includes(k))
             .map((k) => source.data[k])
             .filter((x) => x?.length);
-          if (!values.length) return "";
+          if (!values.length) return items;
           const detail =
             i >= 5
               ? i === 5
                 ? "Uma imagem"
                 : values[0].length + " imagens"
               : values.join(" · ");
+          const groupTitle = separate.length
+            ? keys
+                .filter((k) => !separate.includes(k) && source.data[k])
+                .map((k) => kinds[k]?.label || "Resumo")
+                .join(" e ")
+            : title;
           return (
-            '<label class="part"><input type="checkbox" value="' +
-            i +
-            '"><span>' +
-            title +
-            "<small>" +
-            esc(detail) +
-            "</small></span></label>"
+            paperCheck({
+              value: i,
+              title: groupTitle,
+              detail,
+              coral: source.target ?? editor.portfolio,
+            }) + items
           );
         })
         .join("") +
@@ -707,7 +839,7 @@ function desk() {
                   "</section>",
               )
               .join("")
-          : "<p>Você ainda não tem cópias. Abra um documento e toque em Fazer cópia.</p>") +
+          : "<p>Você ainda não tem cópias. Abra um documento e toque em Copiar na nuvem.</p>") +
       btn("logout", "Sair da conta") +
       btn("removeAccount", "Excluir minha conta")
     );
@@ -746,6 +878,9 @@ function decodeRemote(payload) {
     .flatMap((g) => g[1])
     .concat(["place", "duration"]))
     if (typeof fields[key] === "string") clean[key] = fields[key];
+  restoreRecords(clean, fields.records);
+  if (fields.workGroups !== undefined)
+    clean.workGroups = readWorks(fields.workGroups, images.gallery.length);
   const media = { photo: images.photo, gallery: images.gallery };
   if (payload.kind === "profile")
     return { snapshot: { kind: "profile", fields: clean }, images: media };
@@ -762,7 +897,7 @@ function decodeRemote(payload) {
     snapshot: {
       fields: clean,
       portfolio,
-      custom: cleanFormat(payload.custom),
+      custom: cleanFormats(payload.custom),
       pinned: style || design(portfolio, 0),
       raw,
       chosen: !!style,
@@ -843,6 +978,7 @@ async function manage(a, v) {
           await lib.keep(
             {
               ...record,
+              externalAddress: undefined,
               id,
               versions: [],
               label: ("Cópia de " + docName(record)).slice(0, 100),
@@ -870,9 +1006,27 @@ async function manage(a, v) {
       const checks = [...root.querySelectorAll(".part input:checked")];
       if (!checks.length) return notice("Escolha pelo menos um item.");
       const data = { gallery: [] };
-      for (const c of checks)
+      for (const c of checks) {
+        if (c.name.startsWith("take-")) continue;
         for (const k of groups[+c.value][1])
-          if (source.data[k]) data[k] = source.data[k];
+          if (source.data[k] && !recordsFor(source.data, k))
+            data[k] = source.data[k];
+      }
+      for (const key of Object.keys(kinds)) {
+        const rows = recordsFor(source.data, key);
+        if (!rows) continue;
+        const chosen = checks
+          .filter((c) => c.name === "take-" + key)
+          .map((c) => rows[+c.value])
+          .filter(Boolean);
+        if (chosen.length) setRecords(data, key, chosen);
+      }
+      const workIds = checks
+        .filter((c) => c.name === "take-work")
+        .map((c) => Number(c.value));
+      if (workIds.length)
+        Object.assign(data, selectWorks(source.data, workIds));
+      if (source.target !== undefined) editor.portfolio = source.target;
       activate();
       editor.data = data;
       source = null;
@@ -895,24 +1049,110 @@ async function manage(a, v) {
       }
       return;
     }
-    if (a === "forget") {
+    const generation = lib.generation();
+    const active = () => revision === rev && generation === lib.generation();
+    if (a === "trash") return go("trash");
+    if (a === "exportLocal" || a === "rescue") {
+      const live = a === "rescue";
+      const doc = lib.find(live ? editor.current : v);
+      if (!doc || doc.kind) return;
+      return await exportLocal({
+        doc,
+        name: docName(doc),
+        icon: svg(FileKey),
+        active,
+        load: () =>
+          live
+            ? { photo: editor.data.photo, gallery: editor.data.gallery }
+            : lib.pictures(doc.id),
+        save: saveOriginal,
+      });
+    }
+    if (a === "importLocal") {
+      const copy = await importLocal({
+        decodeRemote,
+        active,
+        icon: svg(FileKey),
+        space: account || "Modo visitante",
+      });
+      if (!copy || !active()) return;
+      const { snapshot, images } = copy;
+      const record = {
+        ...snapshot,
+        id: lib.uid(),
+        label: ("Recuperado · " + docName(snapshot)).slice(0, 100),
+      };
+      const ok = await lib.keep(record, images, true);
+      if (!active()) return;
+      if (!ok)
+        return notice(
+          "Não consegui salvar. Guarde o arquivo e confira o espaço disponível.",
+        );
+      editor.portfolio = record.portfolio;
+      editor.step = "library";
+      editor.history = ["home", "hub", "documents"];
+      render();
+      return notice("Cópia recuperada como novo documento.");
+    }
+    if (["forget", "reinstate", "purge"].includes(a)) {
+      const x = a === "forget" ? lib.find(v) : lib.discarded(v);
+      if (!x) return;
+      const [heading, info, ok, op] = {
+        forget: [
+          "Mover para a lixeira?",
+          "As fotos e as versões anteriores ficam guardadas neste aparelho. O envio automático será desligado. Sites e cópias na nuvem continuam como estão.",
+          "Mover para a lixeira",
+          "trash",
+        ],
+        reinstate: [
+          "Restaurar documento?",
+          "O documento voltará à lista com suas fotos e versões anteriores. O envio automático continuará desligado.",
+          "Restaurar",
+          "restore",
+        ],
+        purge: [
+          "Apagar de vez?",
+          "Você perderá este rascunho, suas fotos e versões anteriores neste aparelho. Não há como desfazer. Sites, arquivos baixados e cópias na nuvem continuam como estão.",
+          "Apagar definitivamente",
+          "purge",
+        ],
+      }[a];
       if (
-        await ask(
-          "Excluir deste aparelho?",
-          "<p>" +
-            caption(lib.find(v)) +
-            " e suas imagens serão removidos. Cópias na nuvem e sites publicados continuam disponíveis.</p>",
-          "Excluir documento",
-        )
-      ) {
-        if (await lib.forget(v)) {
-          if (editor.current === v) activate();
-          source = null;
-          editor.step = "desk";
-          editor.history = ["home"];
-          render();
-        }
+        !(await ask(
+          heading,
+          "<p><b>" + caption(x) + "</b></p><p>" + info + "</p>",
+          ok,
+        )) ||
+        !active()
+      )
+        return;
+      const done = await lib.moveDraft(v, op);
+      if (!active()) return;
+      if (!done)
+        return notice(
+          "Não consegui concluir. Confira o salvamento antes de tentar de novo.",
+        );
+      if (a === "forget") {
+        if (editor.current === v) activate();
+        source = null;
+        editor.step = "desk";
+        editor.history = ["home"];
       }
+      if (a === "reinstate") {
+        editor.portfolio = x.portfolio;
+        editor.step = "library";
+        editor.history = ["home", "hub", "documents"];
+      }
+      render();
+      notice(
+        a === "forget"
+          ? "Documento na lixeira."
+          : a === "reinstate"
+            ? "Documento restaurado."
+            : "Documento apagado deste aparelho.",
+      );
+      if (a === "reinstate")
+        root.querySelector('[data-action="open:' + v + '"]')?.focus();
       return;
     }
     if (a === "cloud" || (a === "backup" && !account)) {
@@ -946,7 +1186,7 @@ async function manage(a, v) {
           "Excluir sua conta?",
           "<p>" +
             esc(account) +
-            "</p><p>Você perderá a conta, todas as cópias na nuvem e os dados desta conta neste aparelho. Outros aparelhos, downloads e sites independentes precisam ser limpos separadamente.</p><p>Entre novamente se o último login foi há mais de 5 minutos.</p>",
+            "</p><p>Você perderá a conta, todas as cópias na nuvem e os dados desta conta neste aparelho, incluindo a lixeira. Outros aparelhos, downloads e sites independentes precisam ser limpos separadamente.</p><p>Entre novamente se o último login foi há mais de 5 minutos.</p>",
           "Continuar",
         ))
       )
@@ -1001,7 +1241,7 @@ async function manage(a, v) {
       const payload = {
         schema: 1,
         kind: "profile",
-        fields: profile.fields,
+        fields: backupFields(profile.fields),
         images: await lib.pictures("profile"),
       };
       if (rev !== revision) return;
@@ -1038,7 +1278,7 @@ async function manage(a, v) {
         return;
       const payload = {
         schema: 1,
-        fields: x.fields,
+        fields: backupFields(x.fields),
         custom: x.custom,
         images: await lib.pictures(v),
         raw: x.raw,
@@ -1089,83 +1329,99 @@ function printable() {
   const chosen = printModel();
   return { ...chosen, photo: visibleData().photo ? "circle" : chosen.photo };
 }
-function miniatures(rail, rev) {
+function releasePreviews() {
+  disposePreview?.();
+  disposePreview = undefined;
   miniatureObserver?.disconnect();
+  miniatureObserver = undefined;
+}
+// Scoped to one visit to Models. Share pending work with the thumbnail strip.
+function pdfFor(id) {
+  const cached = cache.get(id);
+  if (cached?.bytes) return cached.bytes;
+  const style = styleFor(false, id);
+  const work = printBytes(
+    visibleData(),
+    style.print,
+    false,
+    formatFor(editor.custom, style),
+  );
+  if (cache.size >= 12) cache.delete(cache.keys().next().value);
+  const entry = { bytes: work };
+  cache.set(id, entry);
+  work.then(
+    (bytes) => {
+      if (bytes.length > 262144) delete entry.bytes;
+    },
+    () => {
+      if (cache.get(id) === entry) cache.delete(id);
+    },
+  );
+  return work;
+}
+function miniatures(rail, rev, primary) {
   if (editor.portfolio) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries) {
-          if (!isIntersecting) {
-            target.querySelector(".siteThumb")?.remove();
-            continue;
-          }
-          if (target.querySelector(".siteThumb")) continue;
-          const id = +target.dataset.action.split(":")[1];
-          const preview = document.createElement("div");
-          preview.className = "siteThumb";
-          const frame = document.createElement("iframe");
-          frame.setAttribute("sandbox", "");
-          frame.tabIndex = -1;
-          frame.setAttribute("aria-hidden", "true");
-          const thumbnail = formattedSite(
-            { ...visibleData(), gallery: visibleData().gallery.slice(0, 2) },
-            editor.pinned?.key === "site-" + id
-              ? editor.pinned
-              : design(true, id),
-            editor.custom,
-          );
-          frame.srcdoc = thumbnail.replace(
-            "</style>",
-            "*{animation:none!important;transition:none!important}</style>",
-          );
-          preview.append(frame);
-          target.prepend(preview);
-        }
-      },
-      { root: rail, rootMargin: "0px 100px" },
+    miniatureObserver = portfolioStrip(
+      rail,
+      visibleData,
+      styleFor,
+      editor.custom,
     );
-    miniatureObserver = observer;
-    rail.querySelectorAll(".choice").forEach((t) => observer.observe(t));
     return;
   }
-  miniatureObserver = new IntersectionObserver(
+  const wanted = new Set();
+  const observer = new IntersectionObserver(
     (entries) => {
+      if (revision !== rev) return;
       for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        miniatureObserver.unobserve(target);
-        const id = +target.dataset.action.split(":")[1];
+        if (!isIntersecting) {
+          wanted.delete(target);
+          continue;
+        }
+        if (wanted.has(target)) continue;
+        wanted.add(target);
+        const id = Number(target.dataset.action.split(":")[1]);
+        const live = () =>
+          rev === revision && target.isConnected && wanted.has(target);
         thumbQueue = thumbQueue
           .then(async () => {
-            if (rev !== revision) return;
-            if (!cache.has(id)) {
-              let doc = await openPDF(
-                await printBytes(
-                  visibleData(),
-                  editor.pinned?.key === "cv-" + id
-                    ? editor.pinned.print
-                    : models[id],
-                  false,
-                  editor.custom,
-                ),
-              );
+            if (!live() || !target.querySelector(".thumb")) return;
+            if (!cache.get(id)?.thumbnail) {
+              await primary;
+              if (!live()) return;
+              const bytes =
+                id === editor.model && editor.fileBytes
+                  ? editor.fileBytes
+                  : await pdfFor(id);
+              if (!live()) return;
+              const doc = await openPDF(bytes.slice());
               try {
-                const c = await raster(doc, 1, 0.22);
-                if (rev === revision)
-                  cache.set(id, c.toDataURL("image/jpeg", 0.88));
+                if (!live()) return;
+                const canvas = await raster(doc, 1, 0.22);
+                const entry = cache.get(id);
+                if (live() && entry)
+                  entry.thumbnail = canvas.toDataURL("image/jpeg", 0.88);
+                canvas.width = canvas.height = 0;
               } finally {
                 await doc.destroy();
               }
             }
-            if (rev === revision)
-              target.querySelector(".thumb").outerHTML =
-                '<img alt="" class="sample" src="' + cache.get(id) + '">';
+            if (!live() || !cache.get(id)?.thumbnail) return;
+            const img = new Image();
+            img.alt = "";
+            img.className = "sample";
+            img.src = cache.get(id).thumbnail;
+            target.querySelector(".thumb")?.replaceWith(img);
+            wanted.delete(target);
+            observer.unobserve(target);
           })
-          .catch(console.warn);
+          .catch(() => wanted.delete(target));
       }
     },
     { root: rail },
   );
-  rail.querySelectorAll(".choice").forEach((t) => miniatureObserver.observe(t));
+  miniatureObserver = observer;
+  rail.querySelectorAll(".choice").forEach((t) => observer.observe(t));
 }
 function syncHeart() {
   const heart = root.querySelector(".heart");
@@ -1185,49 +1441,180 @@ const rememberText = paperCheck({
   title: "Guardar o texto escolhido",
   detail: "na minha biblioteca",
 });
+const guidedText = () =>
+  guided(
+    editor.data.place?.trim(),
+    editor.picked,
+    editor.data.duration?.trim(),
+  );
+function variations() {
+  const picked = guidedText();
+  return picked && editor.raw === picked.original
+    ? picked
+    : formats(editor.raw);
+}
+function formatChoices() {
+  const choices = variations();
+  if (
+    !choices?.list ||
+    ![choices.sentence, choices.list].includes(editor.proposal)
+  )
+    return "";
+  return (
+    '<div class="writingModes" role="group" aria-label="Formato da sugestão">' +
+    [
+      ["sentence", "Em frase"],
+      ["list", "Em tópicos"],
+    ]
+      .map(
+        ([value, label]) =>
+          '<button type="button" data-action="wording:' +
+          value +
+          '" aria-pressed="' +
+          (editor.proposal === choices[value]) +
+          '">' +
+          label +
+          "</button>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function activityOptions(index) {
+  // Keep previously selected tasks visible when changing categories.
+  const group = activityGroups[index] || activityGroups[0];
+  return (
+    '<div class="chips activityChoices" role="group" aria-label="Atividades">' +
+    [
+      ...new Set([
+        ...editor.picked.filter((item) => !group.items.includes(item)),
+        ...group.items,
+      ]),
+    ]
+      .map(
+        (item) =>
+          '<button type="button" data-action="pick:' +
+          esc(item) +
+          '" aria-pressed="' +
+          editor.picked.includes(item) +
+          '">' +
+          (editor.picked.includes(item) ? svg(Check) : "") +
+          esc(item) +
+          "</button>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function refreshPicks(focus) {
+  const area = root.querySelector("#activityArea");
+  const list = root.querySelector("#activities");
+  list.innerHTML = activityOptions(+area.value);
+  root.querySelector("#pickedCount").textContent = pickCount();
+  if (focus)
+    [...list.querySelectorAll("button")]
+      .find((b) => b.dataset.action === focus)
+      ?.focus({ preventScroll: true });
+}
+function pickCount() {
+  const n = editor.picked.length;
+  return n === 0
+    ? "Marque só o que você fazia."
+    : n === 1
+      ? "1 atividade marcada"
+      : n + " atividades marcadas";
+}
+function dataReview() {
+  const items = reviewItems(editor.data);
+  const d = document.createElement("dialog");
+  d.className = "review dataGuide";
+  d.setAttribute("aria-labelledby", "guideTitle");
+  d.innerHTML =
+    '<h2 id="guideTitle">Confira seus dados</h2>' +
+    (items.length
+      ? "<p>Toque em um aviso para ir ao campo. Você pode deixar informações em branco.</p>"
+      : "<p>Nenhum aviso nos campos conferidos. Revise os dados antes de enviar.</p>") +
+    items
+      .map(
+        ({ msg, action }, i) =>
+          '<button data-tip="' +
+          i +
+          '"><span>' +
+          esc(msg) +
+          "<small>" +
+          esc(action) +
+          "</small></span>" +
+          svg(ChevronRight) +
+          "</button>",
+      )
+      .join("") +
+    '<button class="primary">Concluir revisão</button>';
+  d.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const tip = items[b.dataset.tip];
+    d.close();
+    if (!tip) return;
+    if (tip.key === "role") {
+      if (editor.history.at(-1) === "profile") window.goBack();
+      else go("profile");
+    }
+    const input =
+      root.querySelector('[data-field="' + tip.key + '"]') ||
+      root.querySelector('[data-list="' + tip.key + '"] button');
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: "center" });
+  };
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+}
 function render() {
   stopSpeech();
   for (const key of ["large", "contrast"])
     document.documentElement.classList.toggle(key, lib.state()[key]);
   document.documentElement.classList.toggle("quiet", lib.state().quiet);
-  miniatureObserver?.disconnect();
+  releasePreviews();
+  if (editor.step !== "models") cache.clear();
   const rev = ++revision;
+  delete root.dataset.saving;
   window.scrollTo(0, 0);
   root.className =
     (editor.portfolio ? "p " : "") + (editor.step === "models" ? "models" : "");
   let s = top(1);
-  if (pages.includes(editor.step)) {
+  if (pages.includes(editor.step) || ["trash", "help"].includes(editor.step)) {
     root.className = "settings";
     s =
       "<header>" +
       btn("back", svg(ArrowLeft) + "Voltar") +
       logo +
       "</header>" +
-      toolsPanel().view(editor.step);
+      (editor.step === "help"
+        ? help(svg)
+        : editor.step === "trash"
+          ? desk()
+          : toolsPanel().view(editor.step));
   } else if (editor.step === "start" || editor.step.startsWith("intro")) {
     root.className = "center";
     if (editor.step === "start") {
       s =
-        '<div style="margin:auto">' +
-        art(0, 160) +
+        '<div class="welcomeMark">' +
+        pose("aceno") +
         '<div style="display:grid;justify-items:center;margin:18px">' +
         logo +
         "</div><p>Dobra, monta e mostra.</p></div>";
       setTimeout(
         () => {
           if (revision === rev) {
-            editor.step =
-              lib.all().length ||
-              lib.state().profile ||
-              lib.state().files.length ||
-              lib.state().texts.length ||
-              lib.state().favorites.length
-                ? "home"
-                : "intro0";
+            // Only the splash advances on a timer. Saved data never skips the tour.
+            editor.step = "intro0";
             render();
           }
         },
-        matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 760,
+        lib.state().quiet ||
+          matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : 760,
       );
     } else {
       const j = +editor.step.at(-1);
@@ -1236,7 +1623,7 @@ function render() {
         logo +
         btn("home", "Pular") +
         "</header>" +
-        art(j, 184) +
+        pose(introductions[j]) +
         title(examples[j][0]) +
         "<p>" +
         examples[j][1] +
@@ -1255,45 +1642,8 @@ function render() {
         next(j === 2 ? "home" : "intro" + (j + 1));
     }
   } else if (editor.step === "home") {
-    root.className = "";
-    s =
-      "<header>" +
-      logo +
-      '<button type="button" data-action="hub" class="accountIcon" aria-label="Meu perfil e preferências">' +
-      svg(UserRound) +
-      "</button>" +
-      '</header><div class="row" style="margin:clamp(4px,4vh,40px) 0 16px"><div>' +
-      title("O que vamos montar hoje?") +
-      '<p style="margin-top:12px">Escolhe um, eu te guio em poucos toques.</p></div>' +
-      art(0, 108) +
-      "</div>";
-    for (let [k, i, t, h] of [
-      [
-        "portfolio",
-        Store,
-        "Portfólio",
-        "Um site bonito com seus trabalhos pra colar na bio e enviar pra clientes.",
-      ],
-      [
-        "cv",
-        FileText,
-        "Currículo",
-        "Um currículo profissional em PDF, mesmo começando do zero ou de um antigo.",
-      ],
-    ])
-      s += btn(
-        k,
-        '<div class="row"><i>' +
-          svg(i) +
-          "</i><i>" +
-          svg(ArrowRight) +
-          "</i></div><h2>Gerar meu " +
-          t +
-          "</h2><small>" +
-          h +
-          "</small>",
-        k === "portfolio" ? "hero coral p" : "hero",
-      );
+    root.className = "landing";
+    s = landing(lib.state(), logo, svg);
   } else if (
     ["archive", "desk", "library", "reuse", "parts", "cloud"].includes(
       editor.step,
@@ -1397,7 +1747,8 @@ function render() {
         : "") +
       '<div role="status" id="progress"></div>' +
       (editor.imported
-        ? inputText("original", editor.imported, "Texto do currículo") +
+        ? readingGuide() +
+          inputText("original", editor.imported, "Texto do currículo") +
           "<p>Corrija os dados antigos. Revise os trechos antes de usar.</p>" +
           next("extract", "Organizar meus dados")
         : "") +
@@ -1411,35 +1762,46 @@ function render() {
         ? btn("picktext", "Escolher texto aprovado")
         : "") +
       btn("example", "Testar com o exemplo") +
+      btn("guideWork", svg(MessageCircle) + "Responder tocando") +
+      btn(
+        "record:experience:start",
+        svg(BriefcaseBusiness) + "Informar empresa e cargo",
+      ) +
       next("suggest", "Ver sugestão");
   } else if (editor.step === "tap") {
     s +=
       title("O que você fazia?") +
-      chips(
-        [
-          "Atendimento ao cliente",
-          "Operação de caixa",
-          "Organização de estoque",
-          "Limpeza",
-          "Vendas",
-          "Entregas",
-          "Manutenção",
-          "Recepção",
-        ],
-        "pick",
-        editor.picked,
-      ) +
-      field("place", "Onde trabalhou?", "Ex.: Loja do Centro") +
-      field("duration", "Por quanto tempo?", "Ex.: 2 anos") +
+      '<label>Ver atividades por área<select id="activityArea">' +
+      activityGroups
+        .map(
+          ({ name }, i) =>
+            '<option value="' + i + '">' + esc(name) + "</option>",
+        )
+        .join("") +
+      "</select></label>" +
+      '<small id="pickedCount" role="status">' +
+      pickCount() +
+      "</small>" +
+      '<div id="activities">' +
+      activityOptions(0) +
+      "</div>" +
+      field("place", "Onde trabalhou? (opcional)", "Ex.: Loja do Centro") +
+      field("duration", "Por quanto tempo? (opcional)", "Ex.: 2 anos") +
       next("suggest", "Ver sugestão");
   } else if (editor.step === "suggest") {
     s +=
       title("Olha como ficou") +
       '<div class="panel"><small>Você escreveu</small>' +
       esc(editor.raw) +
-      '</div><div class="panel suggest"><b>Sugestão do Dobli</b>' +
+      "</div>" +
+      formatChoices() +
+      '<div class="panel suggest" aria-live="polite"><b>Sugestão do Dobli</b>' +
       esc(editor.proposal) +
-      "</div><p>Confira se tudo corresponde ao que você fez.</p>" +
+      "</div><p>" +
+      (editor.proposal === editor.raw
+        ? "Mantive suas palavras. Se quiser, toque em Editar."
+        : "Confira se tudo corresponde ao que você fez.") +
+      "</p>" +
       rememberText +
       '<div class="row buttons">' +
       next("accept", svg(Check) + "Aceitar") +
@@ -1451,14 +1813,17 @@ function render() {
       title("Ajuste o texto") +
       inputText("proposal", editor.proposal, "Sua experiência") +
       rememberText +
-      next("accept", "Aceitar minha versão");
+      next("accept", "Aceitar minha versão") +
+      btn("original", "Usar meu texto original");
   } else if (editor.step === "profile") {
     s =
       top(2) +
       title("Como te apresentamos?") +
       field("name", "Seu nome", "Nome e sobrenome") +
       field("role", "Profissão ou área", "Escolha abaixo ou escreva") +
-      chips(profs, "role", [editor.data.role]) +
+      '<div class="careerOptions">' +
+      careers(editor.data, "role") +
+      "</div>" +
       btn(
         "photo",
         editor.data.photo
@@ -1478,56 +1843,71 @@ function render() {
       field("contact", "Telefone ou WhatsApp") +
       field("city", "Cidade") +
       field("bio", "Resumo", "Conte um pouco sobre você", true) +
-      field(
+      recordGroup(
+        editor.data,
         "experience",
-        "Experiência",
-        "Empresa, período e atividades",
-        true,
+        field(
+          "experience",
+          "Experiência",
+          "Empresa, período e atividades",
+          true,
+        ),
       ) +
-      btn("write", "Adicionar outra experiência") +
-      field("education", "Formação", "Curso, escola e ano", true) +
-      field("courses", "Cursos", "Um por linha", true) +
-      field("certificates", "Certificados", "Nome e ano", true) +
-      field("skills", "Habilidades", "Uma por linha. Ex.: Excel: 4/5", true) +
-      field("languages", "Idiomas") +
+      btn("write", "Escrever outra experiência") +
+      recordGroup(
+        editor.data,
+        "education",
+        field("education", "Formação", "Curso, escola e ano", true),
+      ) +
+      recordGroup(
+        editor.data,
+        "courses",
+        field("courses", "Cursos", "Um por linha", true),
+      ) +
+      recordGroup(
+        editor.data,
+        "certificates",
+        field("certificates", "Certificados", "Nome e ano", true),
+      ) +
+      recordGroup(
+        editor.data,
+        "skills",
+        field("skills", "Habilidades", "Uma por linha. Ex.: Excel: 4/5", true),
+      ) +
+      recordGroup(
+        editor.data,
+        "languages",
+        field("languages", "Idiomas", "Um por linha", true),
+      ) +
       field(
         "projects",
         "Projetos e trabalhos",
         "Descreva seus projetos",
         true,
       ) +
+      btn("import", svg(FileText) + "Atualizar com outro currículo") +
       btn("checkData", "Revisar informações") +
       next("social", "Conferir redes e área");
   } else if (editor.step === "pictures") {
     s +=
       title("Mostre seus trabalhos") +
-      '<p>Adicione até 12 fotos. Toque na lixeira para remover.</p><div class="chips photos">' +
-      editor.data.gallery
-        .map((x, i) =>
-          btn(
-            "delete:" + i,
-            '<img alt="Trabalho ' +
-              (i + 1) +
-              '" src="' +
-              x +
-              '">' +
-              svg(Trash2),
-          ),
-        )
-        .join("") +
-      "</div>" +
-      btn("gallery", svg(ImagePlus) + "Escolher fotos") +
-      btn("projectPDF", svg(FileText) + "Adicionar páginas de PDF") +
+      workManager(editor.data) +
+      (editor.data.gallery.length < 12
+        ? btn("gallery", svg(ImagePlus) + "Escolher fotos") +
+          btn("projectPDF", svg(FileText) + "Adicionar páginas de PDF")
+        : "<small>Você chegou a 12 fotos. Remova uma foto avulsa para liberar espaço.</small>") +
       '<p id="progress"></p>' +
       next(editor.history.at(-1) === "social" ? "back" : "profile");
   } else if (editor.step === "social") {
     s =
       top(2) +
       title("Qual é a sua área?") +
-      chips(areas, "area", [editor.data.area]) +
+      '<div class="careerOptions">' +
+      careers(editor.data, "area") +
+      "</div>" +
       field("linkedin", "LinkedIn", "linkedin.com/in/...") +
       "<h2>Onde te encontram?</h2>" +
-      chips(["Instagram", "WhatsApp", "TikTok", "Site"], "network", []) +
+      networks(editor.data) +
       field("networks", "Endereços, um por linha", "https://...", true) +
       btn(
         "pictures",
@@ -1535,8 +1915,9 @@ function render() {
       ) +
       next("models", "Ver modelos");
   } else if (editor.step === "models") {
-    const list = ordered(),
-      m = models[editor.model];
+    const list = editor.portfolio ? [] : ordered(),
+      m = cards[editor.model];
+    const favorites = new Set(lib.state().favorites);
     const original = selected();
     const displayName = (id, name) =>
       id === original.id &&
@@ -1545,8 +1926,32 @@ function render() {
         : name;
     s =
       top(3) +
-      title("Escolhe o visual") +
-      "<p>Toca num modelo e vê como fica com seus dados, na hora.</p>";
+      '<div class="liveTitle">' +
+      title("Prévia ao vivo") +
+      btn("customize", svg(Settings) + "Ajustes", "stageSettings") +
+      '</div><div class="liveBar">' +
+      '<div class="kindSwitch" role="group" aria-label="Tipo de documento">' +
+      ["Portfólio", "Currículo"]
+        .map((kind, i) => {
+          const current = editor.portfolio === (i === 0);
+          return (
+            '<button type="button" aria-pressed="' +
+            current +
+            '" ' +
+            (current
+              ? "disabled"
+              : 'data-action="convert" aria-label="Criar ' +
+                kind +
+                ' com estes dados"') +
+            ">" +
+            kind +
+            "</button>"
+          );
+        })
+        .join("") +
+      '</div><span class="liveBadge">' +
+      pose("aceno") +
+      "Atualiza na hora</span></div>";
     if (!editor.portfolio) {
       const styles = [...new Set(available().map((x) => x.subcategory))].sort(
         (a, b) => a.localeCompare(b, "pt-BR"),
@@ -1567,51 +1972,44 @@ function render() {
     }
     if (editor.portfolio)
       s +=
-        '<select id="chooseSite" aria-label="Escolher modelo de site">' +
-        themes
-          .map(
-            (name, i) =>
-              '<option value="' +
-              i +
-              '" ' +
-              (i === editor.theme ? "selected" : "") +
-              ">" +
-              (lib.shelf.getState().favorites.includes("site-" + i)
-                ? "♥ "
-                : "") +
-              esc(displayName(i, name)) +
-              "</option>",
-          )
-          .join("") +
-        '</select><div class="row buttons">' +
+        '<div class="row buttons siteMode">' +
         btn("webView", "Site", editor.pdfView ? "" : "chosen") +
         btn("pdfView", "PDF", editor.pdfView ? "chosen" : "") +
         "</div>";
+    const optionsList = editor.portfolio
+      ? themes.map((name, id) => ({ name, id }))
+      : list;
+    const select = editor.portfolio
+      ? '<select id="chooseSite" aria-label="Escolher modelo de site">'
+      : '<select id="cvName" aria-label="Escolher currículo">';
     s +=
-      '<div class="row"><b>' +
-      (editor.portfolio
-        ? esc(displayName(editor.theme, themes[editor.theme]))
-        : '<select id="cvName" aria-label="Escolher currículo">' +
-          list
-            .map(
-              (o) =>
-                '<option value="' +
-                o.id +
-                '" ' +
-                (o.id === editor.model ? "selected" : "") +
-                ">" +
-                (lib.shelf.getState().favorites.includes("cv-" + o.id)
-                  ? "♥ "
-                  : "") +
-                esc(displayName(o.id, o.name)) +
-                "</option>",
-            )
-            .join("") +
-          "</select>") +
-      "</b>" +
-      btn("zoom", "Ampliar") +
+      '<div class="paperStage"><div class="currentDesign">' +
       btn("favorite", svg(Heart), "heart") +
-      '</div><div id="preview">Preparando a prévia…</div><div class="rail">' +
+      '<label class="modelLabel"><span>Modelo atual: <b aria-live="polite">' +
+      esc(displayName(original.id, original.name)) +
+      "</b></span>" +
+      svg(ChevronDown) +
+      select +
+      optionsList
+        .map(
+          ({ name, id }) =>
+            '<option value="' +
+            id +
+            '" ' +
+            (id === original.id ? "selected" : "") +
+            ">" +
+            (favorites.has((editor.portfolio ? "site-" : "cv-") + id)
+              ? "♥ "
+              : "") +
+            esc(displayName(id, name)) +
+            "</option>",
+        )
+        .join("") +
+      '</select></label></div><div class="stageBody"><div id="preview" aria-busy="true"></div>' +
+      loadingCard() +
+      "</div>" +
+      btn("zoom", svg(Maximize2) + "Ampliar visualização", "expandPreview") +
+      '</div><div class="stripHeading"><b>Modelos disponíveis</b><small>Deslize para ver mais. Toque para experimentar.</small></div><div class="rail" aria-label="Modelos disponíveis">' +
       (editor.portfolio
         ? around(
             catalog.filter((x) => x.portfolio),
@@ -1639,7 +2037,6 @@ function render() {
                     "%,white 0)"
                   : "white") +
                 '"></span>' +
-                (o.id === editor.model ? "✓ " : "") +
                 esc(displayName(o.id, o.name)),
               "choice " + (o.id === editor.model ? "active" : ""),
             ),
@@ -1647,7 +2044,6 @@ function render() {
       ).join("") +
       "</div>" +
       '<div class="row buttons modelOptions">' +
-      btn("customize", svg(SlidersHorizontal) + "Personalizar") +
       btn("recommend", svg(Sparkles) + "Sugestões") +
       "</div>" +
       btn("reviewPrint", svg(FileCheck2) + "Conferir o PDF") +
@@ -1658,67 +2054,12 @@ function render() {
       '<div class="sticky">' +
       next("export", "Usar este modelo") +
       "</div>";
-  } else if (editor.step === "export") {
-    s =
-      top(4) +
-      title("Pronto pra mostrar!") +
-      '<div style="margin:auto">' +
-      art(3, 124) +
-      "</div>" +
-      (editor.portfolio
-        ? opt(
-            "html",
-            Globe,
-            "Salvar meu site",
-            "Arquivo HTML com seus trabalhos.",
-          ) +
-          opt(
-            "publish",
-            Link,
-            PUBLISH_URL ? "Publicar meu site" : "Compartilhar meu site",
-            PUBLISH_URL
-              ? "Criar link e QR code"
-              : "Gerar QR code de um link existente",
-          )
-        : "") +
-      opt(
-        "pdf",
-        Download,
-        "Baixar PDF",
-        editor.portfolio
-          ? "Versão impressa sem animações"
-          : "Currículo em folha A4",
-      ) +
-      opt(
-        "share",
-        Share2,
-        "Enviar no WhatsApp",
-        "Escolha WhatsApp ao compartilhar o PDF.",
-      ) +
-      btn("home", "Voltar ao início");
-  } else if (editor.step === "publish") {
-    s =
-      top(4) +
-      title("Seu site na internet") +
-      (editor.link
-        ? '<div class="panel">' +
-          esc(editor.link) +
-          '</div><img id="qr" alt="QR code" style="width:220px;margin:auto">' +
-          next("copy", "Copiar link do meu site") +
-          btn("wa", "Enviar no WhatsApp") +
-          (editor.deleteToken
-            ? btn("unpublish", "Retirar do ar")
-            : btn("resetLink", "Trocar endereço"))
-        : PUBLISH_URL
-          ? "<p>Qualquer pessoa com o link poderá ver os dados e imagens da prévia. O link expira em 30 dias. Guarde o endereço para remoção.</p>" +
-            next("confirm", "Publicar agora")
-          : "<p>O serviço de publicação ainda não foi conectado. Você já pode salvar o site completo para hospedar.</p>" +
-            next("html", "Salvar meu site") +
-            '<label>Já publicou seu site? Cole o endereço<input type="url" id="address" maxlength="900" placeholder="https://meusite.com"></label>' +
-            btn("existing", "Gerar QR code"));
   }
   if (editorSteps.includes(editor.step)) {
     checkpoint();
+    if (editor.step === "export") s = finishScreen({ editor, svg, btn });
+    if (editor.step === "publish")
+      s = top(4) + linkScreen({ editor, svg, btn, canPublish: !!PUBLISH_URL });
     if (!["choose", "export", "publish"].includes(editor.step))
       s +=
         '<div class="row buttons travel">' +
@@ -1738,6 +2079,11 @@ function render() {
     !editor.step.startsWith("intro")
   )
     s += '<small id="saveStatus" role="status"></small>';
+  if (editorSteps.includes(editor.step))
+    s +=
+      '<button type="button" data-action="rescue" hidden>' +
+      svg(FileKey) +
+      "Salvar uma cópia de emergência</button>";
   if (canSpeak(editor.step))
     s = s.replace(
       "</header>",
@@ -1745,29 +2091,42 @@ function render() {
     );
   if (canSpeak(editor.step) && !s.includes('data-action="listen"'))
     s += btn("listen", "Ouvir orientações");
+  if (["home", "documents", "help"].includes(editor.step))
+    s += tabs(editor.step, svg);
   root.innerHTML = s;
   updateTravel();
   localStatus();
   root.dataset.screen = editor.step;
   if (editor.step === "cloud") identity.bind();
+  if (editor.step === "social" && !editor.portfolio) {
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 75));
+    idle(() => {
+      if (rev === revision) {
+        warmPrint();
+        warmReader().catch(() => {});
+      }
+    });
+  }
   if (editor.step === "models") {
-    if (editor.portfolio)
-      root
-        .querySelector("button[data-action=zoom]")
-        .previousElementSibling.replaceWith(root.querySelector("#chooseSite"));
     const rail = document.querySelector(".rail"),
       active = rail.querySelector(".active");
     rail.scrollLeft =
       active.offsetLeft - rail.offsetLeft - rail.clientWidth / 2 + 64;
     syncHeart();
-    if (editor.portfolio) active.setAttribute("aria-current", "true");
-    preview(rev);
-    miniatures(rail, rev);
+    active.setAttribute("aria-current", "true");
+    const primary = preview(rev);
+    miniatures(rail, rev, primary);
   }
   if (editor.step === "publish" && editor.link) {
-    QR.toDataURL(editor.link).then((x) => {
-      if (rev === revision) document.querySelector("#qr").src = x;
-    });
+    if (!editor.outdated)
+      QR.toDataURL(editor.link, { width: 560, margin: 4 })
+        .then((x) => {
+          if (rev === revision) document.querySelector("#qr").src = x;
+        })
+        .catch(() => {
+          if (rev === revision)
+            notice("Não foi possível gerar o QR code. Copie o link.");
+        });
     if (!editor.deleteToken) return;
     const field = document.createElement("textarea");
     field.readOnly = true;
@@ -1789,7 +2148,7 @@ function makePrint() {
     visibleData(),
     editor.portfolio ? printable() : printModel(),
     editor.portfolio,
-    editor.custom,
+    formatFor(editor.custom, activeStyle()),
   );
 }
 async function checkPrint(exporting = false) {
@@ -1900,34 +2259,71 @@ function recommend() {
   document.body.append(dialog);
   dialog.showModal();
 }
+function loadingCard() {
+  return (
+    '<div class="previewLoad" role="status">' +
+    pose("aceno") +
+    logo +
+    "<strong>Montando sua prévia…</strong></div>"
+  );
+}
 async function preview(rev) {
+  disposePreview?.();
+  disposePreview = undefined;
   const el = document.querySelector("#preview");
+  const actions = root.querySelectorAll(
+    '[data-action="zoom"],[data-action="export"]',
+  );
+  el.setAttribute("aria-busy", "true");
+  for (const button of actions) button.disabled = true;
+  const ready = () => {
+    if (rev !== revision) return;
+    el.setAttribute("aria-busy", "false");
+    const shown = el.querySelector("canvas,iframe");
+    for (const button of actions) button.disabled = !shown;
+  };
   try {
     if (editor.portfolio && !editor.pdfView) {
       const f = document.createElement("iframe");
       f.title = "Prévia de " + themes[editor.theme];
       f.setAttribute("sandbox", "allow-scripts");
-      f.srcdoc = previewPage(currentSite());
+      const html = await currentSite();
+      if (rev !== revision) return;
+      const page = previewPage(html);
+      // Avoid copying multi-megabyte attributes through the browser's srcdoc
+      // path. The native WebView allowlist accepts srcdoc, not blob navigation.
+      if (!native && page.length >= 512 * 1024) {
+        const handle = URL.createObjectURL(
+          new Blob([page], { type: "text/html;charset=utf-8" }),
+        );
+        f.src = handle;
+        disposePreview = () => URL.revokeObjectURL(handle);
+      } else f.srcdoc = page;
+      f.addEventListener("load", ready, { once: true });
       el.replaceChildren(f);
       return;
     }
     editor.fileBytes = null;
-    let bytes = await makePrint();
+    if (!editor.portfolio && !cache.get(editor.model)?.bytes) {
+      // Let the paper and status paint before starting a cold renderer.
+      await new Promise((done) =>
+        requestAnimationFrame(() => setTimeout(done, 0)),
+      );
+      if (rev !== revision) return;
+    }
+    const bytes = await (editor.portfolio ? makePrint() : pdfFor(editor.model));
     if (rev !== revision) return;
     editor.fileBytes = bytes;
-    const doc = await openPDF(bytes.slice());
-    try {
-      for (let n = 1; n <= doc.numPages && rev === revision; n++) {
-        const c = await raster(doc, n, 1.6);
-        if (n === 1) el.replaceChildren();
-        el.append(c);
-      }
-    } finally {
-      await doc.destroy();
-    }
+    await new Promise((resolve) => {
+      disposePreview = mountPages(el, bytes, false, () => {
+        ready();
+        resolve();
+      });
+    });
   } catch (e) {
     if (rev !== revision) return;
     console.error(e);
+    ready();
     el.textContent =
       "Não consegui gerar a prévia. Confira os dados ou tente outro modelo.";
   }
@@ -1953,7 +2349,7 @@ async function files(kind) {
         let p = document.querySelector("#progress");
         if (p)
           p.innerHTML = t
-            ? art(4, 72) +
+            ? pose("escrever") +
               esc(t) +
               (kind === "read" && reading?.pdf
                 ? btn("pauseRead", "Pausar após esta página")
@@ -1973,7 +2369,12 @@ async function files(kind) {
         const retain = !!keep?.checked;
         if (keep) keep.disabled = true;
         progress("Lendo arquivo…");
+        let info = null;
         const value = await read(file, progress, {
+          preview: (source) => checkPhoto(source, editor.portfolio),
+          review: (report) => {
+            info = report;
+          },
           saved: editor.importJob,
           stop: () => revision !== rev || job.paused,
           page: async (state) => {
@@ -1984,6 +2385,10 @@ async function files(kind) {
           },
         });
         if (revision !== rev) return;
+        if (value === null) {
+          progress("");
+          return;
+        }
         if (!value.trim())
           throw Error("Não encontrei texto. Tente outra foto.");
         if (retain && !(await archiveFile(file)))
@@ -1991,11 +2396,18 @@ async function files(kind) {
         if (revision !== rev) return;
         editor.importJob = null;
         editor.imported = value;
+        editor.readingInfo = info;
       } else if (kind === "photo") {
         pending.push(await jpeg(file, true));
       } else if (kind === "gallery") {
+        if (picker.files.length > 12 - editor.data.gallery.length)
+          return notice(
+            "Escolha até " +
+              (12 - editor.data.gallery.length) +
+              " fotos desta vez.",
+          );
         for (const f of picker.files) {
-          if (editor.data.gallery.length + pending.length >= 12) break;
+          if (rev !== revision) return;
           pending.push(await jpeg(f));
         }
       } else {
@@ -2028,7 +2440,13 @@ async function files(kind) {
         if (!pending.length) return notice("Você já adicionou 12 imagens.");
         const ok = await ask(
           "Usar estas imagens?",
-          '<p>Confira a seleção antes de adicionar ao perfil.</p><div class="photos">' +
+          "<p>" +
+            (kind === "photo"
+              ? "Confira a foto de perfil."
+              : editor.data.workGroups
+                ? "As fotos avulsas ficam fora da prévia até você incluí-las em um projeto."
+                : "As imagens ficarão na galeria simples e entrarão na prévia.") +
+            '</p><div class="photos">' +
             pending
               .map((src) => '<img alt="Prévia" src="' + src + '">')
               .join("") +
@@ -2037,9 +2455,15 @@ async function files(kind) {
         );
         if (!ok || revision !== rev) return;
         if (kind === "photo") editor.data.photo = pending[0];
-        else editor.data.gallery.push(...pending);
+        else editor.data.gallery = [...editor.data.gallery, ...pending];
+        editor.fileBytes = null;
+        cache.clear();
       }
       render();
+      if (kind === "read")
+        root
+          .querySelector(".readOrder,.readCheck,#original")
+          ?.scrollIntoView({ block: "start" });
     } catch (e) {
       if (rev !== revision) return;
       progress("");
@@ -2061,36 +2485,86 @@ async function files(kind) {
 }
 async function save(type, sharing = false) {
   const isPdf = type === "pdf";
-  const content = isPdf
-    ? editor.fileBytes
-      ? editor.fileBytes
-      : await makePrint()
-    : currentSite();
-  if (native) {
-    let value = content;
-    if (isPdf) {
-      let bin = "";
-      for (let i = 0; i < content.length; i += 8192)
-        bin += String.fromCharCode(...content.subarray(i, i + 8192));
-      value = btoa(bin);
+  const rev = revision;
+  const feedback = root.querySelector("#fileFeedback");
+  const reportFile = (text) => {
+    if (!feedback || revision !== rev) return;
+    feedback.hidden = false;
+    feedback.textContent = text;
+    feedback.scrollIntoView({ block: "nearest" });
+  };
+  if (root.hasAttribute("data-saving")) return;
+  root.dataset.saving = String(rev);
+  try {
+    if (isPdf && !(await checkPrint(true))) return;
+    if (rev !== revision) return;
+    reportFile(isPdf ? "Preparando seu PDF…" : "Preparando seu site…");
+    const content = isPdf ? editor.fileBytes : await currentSite();
+    if (rev !== revision) return;
+    if (native) {
+      let value = content;
+      if (isPdf) {
+        let bin = "";
+        for (let i = 0; i < content.length; i += 8192)
+          bin += String.fromCharCode(...content.subarray(i, i + 8192));
+        value = btoa(bin);
+      }
+      reportFile(
+        sharing
+          ? "Escolha WhatsApp e confirme na conversa."
+          : isPdf
+            ? "Escolha onde guardar o PDF."
+            : "Escolha onde salvar o arquivo HTML.",
+      );
+      send(isPdf && !sharing ? "savePdf" : type, value);
+    } else {
+      const file = new File([content], "Dobli." + type, {
+        type: isPdf ? "application/pdf" : "text/html",
+      });
+      if (
+        sharing &&
+        navigator.share &&
+        navigator.canShare?.({ files: [file] })
+      ) {
+        reportFile("Escolha WhatsApp e confirme na conversa.");
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") throw e;
+        }
+      }
+      if (rev !== revision) return;
+      if (
+        sharing &&
+        !(await ask(
+          "Enviar o PDF pelo WhatsApp",
+          "<p>Este navegador não conseguiu abrir a lista de aplicativos. Baixe o PDF e anexe o arquivo na conversa do WhatsApp.</p>",
+          "Baixar PDF",
+        ))
+      ) {
+        if (feedback) feedback.hidden = true;
+        return;
+      }
+      if (rev === revision) downloadFile(file, feedback, sharing);
     }
-    send(type, value);
-  } else {
-    const file = new File([content], "Dobli." + type, {
-      type: isPdf ? "application/pdf" : "text/html",
-    });
-    if (sharing && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] });
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(file);
-    a.download = file.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch (e) {
+    reportFile(
+      e.name === "AbortError"
+        ? "Compartilhamento cancelado."
+        : "Não consegui preparar o arquivo. Tente de novo ou abra o Dobli no navegador.",
+    );
+  } finally {
+    if (root.dataset.saving === String(rev)) delete root.dataset.saving;
   }
 }
 root.oninput = (e) => {
+  if ((e.target.dataset.person || e.target.dataset.field) === "experience") {
+    const organize = e.target
+      .closest(".recordGroup")
+      ?.querySelector("[data-organize]");
+    if (organize) organize.hidden = !e.target.value.trim();
+  }
   if (e.target.dataset.person)
     return editPerson(e.target.dataset.person, e.target.value);
   if (e.target.id === "raw") editor.raw = e.target.value;
@@ -2098,7 +2572,8 @@ root.oninput = (e) => {
   else if (e.target.id === "proposal") editor.proposal = e.target.value;
   else if (!e.target.dataset.field) return;
   if (e.target.dataset.field) {
-    editor.data[e.target.dataset.field] = e.target.value;
+    if (e.target.dataset.field === "role") changeRole(e.target.value);
+    else editor.data[e.target.dataset.field] = e.target.value;
     editor.fileBytes = null;
   }
   checkpoint(e.target.dataset.field || e.target.id);
@@ -2111,6 +2586,7 @@ function updateTravel() {
   }
 }
 root.onchange = (e) => {
+  if (e.target.id === "activityArea") return refreshPicks();
   if (e.target.id === "chooseSite") return act("theme:" + e.target.value);
   if (e.target.id === "cvName") return act("model:" + e.target.value);
   if (["filter", "subfilter"].includes(e.target.id)) {
@@ -2125,7 +2601,7 @@ root.onchange = (e) => {
 };
 async function act(action) {
   const [a, v] = action.split(":");
-  if (switching) return;
+  if (switching || publishing) return;
   if (a === "catalogUpdate") return updateCatalog(notice);
   if (a === "sync" && account)
     return syncPanel(decodeRemote, () => {
@@ -2174,6 +2650,33 @@ async function act(action) {
   }
   if (reading?.rev === revision && a !== "back")
     return notice("Aguarde ou pause a leitura.");
+  if (a === "order" && editor.readingInfo?.other) {
+    const info = editor.readingInfo;
+    const sourceOrder = v === "source";
+    if (sourceOrder === info.sourceOrder) return;
+    if (!editor.imported.trim())
+      return notice("Use Desfazer para recuperar o texto apagado.");
+    editor.readingInfo = { ...info, sourceOrder, other: editor.imported };
+    editor.imported = info.other;
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+    root
+      .querySelector(".readOrder [aria-pressed=true]")
+      ?.focus({ preventScroll: true });
+    return;
+  }
+  if (a === "locate") {
+    const input = root.querySelector("#original");
+    const term = editor.readingInfo?.uncertain?.[Number(v)];
+    if (!term || !input) return;
+    const index = input.value.indexOf(term);
+    if (index < 0) return notice("Você já alterou esse trecho.");
+    input.focus();
+    input.setSelectionRange(index, index + term.length);
+    input.scrollIntoView({ block: "center" });
+    return;
+  }
   if (a === "discardJob") {
     if (
       await ask(
@@ -2195,6 +2698,14 @@ async function act(action) {
     if (editor.step === prior) scrollTo(0, y);
     return;
   }
+  if (a === "tab") {
+    if (v === editor.step || !["home", "documents", "help"].includes(v)) return;
+    if (v === "home") return home();
+    editor.portfolio = false;
+    editor.history = ["home"];
+    editor.step = v;
+    return render();
+  }
   if (a === "hub") {
     editor.portfolio = false;
     return go("hub");
@@ -2210,17 +2721,82 @@ async function act(action) {
       active: () => rev === revision,
     });
   }
-  if (a === "checkData") {
-    const hints = review(editor.data);
-    await ask(
-      "Confira antes de continuar",
-      hints.length
-        ? hints.map((t) => "<p>" + esc(t) + "</p>").join("")
-        : "<p>Nenhum aviso nos campos conferidos. Revise os dados antes de enviar.</p>",
-      "Entendi",
+  if (a === "work") {
+    const profile = editor.step === "personal";
+    if (!profile && editor.step !== "pictures") return;
+    const data = profile ? profileDraft() : editor.data,
+      rev = revision;
+    const result = await editWork(
+      data,
+      action,
+      profile,
+      lib.state().sync[profile ? "profile" : editor.current]?.enabled,
+      !profile && editor.portfolio,
     );
+    if (!result || rev !== revision) return;
+    Object.assign(data, result);
+    if (!profile) {
+      editor.fileBytes = null;
+      cache.clear();
+    }
+    const folds = [...root.querySelectorAll("details.fold")].map((f) => f.open),
+      y = scrollY;
+    render();
+    root
+      .querySelectorAll("details.fold")
+      .forEach((f, i) => (f.open = folds[i]));
+    scrollTo(0, y);
+    const target =
+      v === "new"
+        ? root.querySelector(".workCard:last-of-type")
+        : root.querySelector(".workManager");
+    target?.scrollIntoView({ block: "nearest" });
     return;
   }
+  if (a === "record") {
+    const [, key, op, index] = action.split(":");
+    const profile = editor.step === "personal";
+    if (!["details", "personal", "write"].includes(editor.step)) return;
+    const data = profile ? profileDraft() : editor.data;
+    const rev = revision;
+    const rows = await changeRecord(
+      data,
+      key,
+      op,
+      +index,
+      editor.portfolio,
+      profile,
+      op === "start" ? editor.raw : "",
+    );
+    if (!rows || rev !== revision) return;
+    setRecords(data, key, rows);
+    if (!profile) {
+      editor.fileBytes = null;
+      cache.clear();
+    }
+    if (op === "start") {
+      editor.raw = editor.proposal = "";
+      editor.picked = [];
+      delete editor.data.place;
+      delete editor.data.duration;
+      if (editor.history.at(-1) === "details") return window.goBack();
+      editor.step = "profile";
+      return render();
+    }
+    const folds = [...root.querySelectorAll("details.fold")].map((d) => d.open);
+    const y = scrollY;
+    render();
+    root
+      .querySelectorAll("details.fold")
+      .forEach((d, i) => (d.open = folds[i]));
+    scrollTo(0, y);
+    const group = root.querySelector('[data-list="' + key + '"]');
+    const target =
+      op === "new" ? group.querySelector("article:last-of-type") : group;
+    (target || group).scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (a === "checkData") return dataReview();
   if (a === "useText") {
     editor.proposal = editor.raw = lib.find(v).text;
     editor.step = "edit";
@@ -2287,7 +2863,9 @@ async function act(action) {
           source = pendingTransfer = null;
           home();
         },
-        importText: (text) => {
+        scanPreview: (source) => checkPhoto(source, editor.portfolio),
+        importText: (text, info) => {
+          editor.readingInfo = info;
           editor.imported = text;
           window.goBack();
         },
@@ -2316,7 +2894,7 @@ async function act(action) {
     return;
   }
   if (
-    "rememberLogin profileBackup removeAccount version archive new library reuse source open clone applyParts rename forget cloud refresh backup erase recover logout favorite"
+    "rememberLogin profileBackup removeAccount version archive new library reuse source open clone applyParts rename forget trash reinstate purge importLocal exportLocal rescue cloud refresh backup erase recover logout favorite"
       .split(" ")
       .includes(a)
   )
@@ -2327,7 +2905,8 @@ async function act(action) {
     editor.fileBytes = null;
     editor.portfolio = a === "portfolio";
     activate();
-    if (lib.all().length || lib.state().profile) editor.step = "desk";
+    if (lib.all().length || lib.state().profile || lib.state().trash.length)
+      editor.step = "desk";
     render();
     return;
   }
@@ -2349,7 +2928,9 @@ async function act(action) {
   }
   if (a === "delete") {
     if (!(await ask("Remover esta imagem?", "", "Remover"))) return;
-    editor.data.gallery.splice(+v, 1);
+    removeWorkPhoto(editor.data, +v);
+    editor.fileBytes = null;
+    cache.clear();
     return render();
   }
   if (a === "removePhoto") {
@@ -2359,69 +2940,121 @@ async function act(action) {
   }
   if (a === "extract") {
     editor.imported = document.querySelector("#original").value;
-    const proposed = extract(editor.imported);
-    const labels = {
-      name: "Nome",
-      email: "E-mail",
-      contact: "Telefone",
-      experience: "Experiência",
-      bio: "Resumo",
-      education: "Formação",
-      skills: "Habilidades",
-      languages: "Idiomas",
-      projects: "Projetos",
-    };
+    const skipped = [];
+    const proposed = extract(editor.imported, skipped);
     if (!Object.keys(proposed).length)
-      return notice("Escreva ou envie um texto.");
-    const approved = await ask(
-      "Confira antes de usar",
-      "<p>Edite os campos abaixo. Só estes dados serão substituídos.</p>" +
-        Object.entries(proposed)
-          .map(
-            ([k, v]) =>
-              "<label>" +
-              labels[k] +
-              '<textarea name="' +
-              k +
-              '">' +
-              esc(v) +
-              "</textarea></label>",
-          )
-          .join(""),
-      "Aceitar dados revisados",
+      return notice(
+        skipped.length
+          ? "Encontrei apenas dados pessoais que não entram na sugestão."
+          : "Escreva ou envie um texto.",
+      );
+    const rev = revision;
+    const approved = await reviewImport(
+      proposed,
+      editor.data,
+      editor.portfolio,
+      lib.state().sync[editor.current]?.enabled,
+      skipped.length,
     );
-    if (!approved) return;
-    Object.assign(editor.data, approved);
+    if (!approved || rev !== revision) return;
+    editor.fileBytes = null;
+    cache.clear();
+    for (const [key, value] of Object.entries(approved))
+      if (key === "role") changeRole(value);
+      else setText(editor.data, key, value);
     editor.imported = "";
+    editor.readingInfo = null;
+    if (editor.history.at(-1) === "details" && !approved.name && !approved.role)
+      return window.goBack();
     return go("profile");
   }
   if (a === "example") {
+    const rev = revision;
+    if (
+      editor.raw.trim() &&
+      editor.raw !== example &&
+      !(await ask(
+        "Testar com o exemplo?",
+        "<p>O exemplo vai substituir o texto que você digitou.</p>",
+        "Usar exemplo",
+      ))
+    )
+      return;
+    if (revision !== rev) return;
     editor.raw = document.querySelector("#raw").value = example;
     checkpoint();
     return;
   }
+  if (a === "guideWork") {
+    const rev = revision;
+    if (
+      editor.raw.trim() &&
+      !(await ask(
+        "Responder tocando?",
+        "<p>Ao pedir a sugestão, as atividades escolhidas vão substituir o texto que você digitou.</p>",
+        "Escolher atividades",
+      ))
+    )
+      return;
+    if (revision === rev) go("tap");
+    return;
+  }
   if (a === "pick") {
+    if (!activityGroups.some((g) => g.items.includes(v))) return;
     editor.picked = editor.picked.includes(v)
       ? editor.picked.filter((x) => x !== v)
       : [...editor.picked, v];
-    return render();
+    refreshPicks(action);
+    checkpoint();
+    updateTravel();
+    return;
   }
   if (a === "suggest") {
-    editor.raw =
-      editor.step === "tap"
-        ? [editor.data.place, editor.picked.join(", "), editor.data.duration]
-            .filter(Boolean)
-            .join(" — ")
-        : document.querySelector("#raw").value.trim();
-    if (!editor.raw) return notice("Conte uma atividade para continuar.");
-    editor.proposal = suggest(editor.raw);
+    if (editor.step === "tap") {
+      const pick = guidedText();
+      if (!pick) {
+        const count = root.querySelector("#pickedCount");
+        count.textContent = "Marque pelo menos uma atividade.";
+        count.scrollIntoView({ block: "center" });
+        return;
+      }
+      editor.raw = pick.original;
+      editor.proposal = pick.sentence;
+    } else {
+      editor.raw = document.querySelector("#raw").value.trim();
+      if (!editor.raw) return notice("Conte uma atividade para continuar.");
+      editor.proposal = suggest(editor.raw);
+    }
     return go("suggest");
+  }
+  if (a === "wording") {
+    const choices = variations();
+    if (
+      !choices?.list ||
+      !["sentence", "list"].includes(v) ||
+      editor.proposal === choices[v]
+    )
+      return;
+    editor.proposal = choices[v];
+    const card = root.querySelector(".panel.suggest");
+    card.replaceChildren(
+      card.querySelector("b"),
+      document.createTextNode(editor.proposal),
+    );
+    for (const button of root.querySelectorAll(".writingModes button"))
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.action === action),
+      );
+    checkpoint();
+    updateTravel();
+    return;
   }
   if (["accept", "original"].includes(a)) {
     if (editor.step === "edit")
       editor.proposal = document.querySelector("#proposal").value.trim();
-    if (!editor.proposal) return notice("Escreva sua experiência.");
     const text = a === "original" ? editor.raw : editor.proposal;
+    if (!text?.trim()) return notice("Escreva sua experiência.");
     if (
       root.querySelector("#rememberText")?.checked &&
       !lib.state().texts.some((x) => x.text === text)
@@ -2431,38 +3064,44 @@ async function act(action) {
         return notice("Não consegui guardar o texto.");
       if (revision !== rev) return;
     }
-    if (!(editor.data.experience || "").includes(text))
-      editor.data.experience = [editor.data.experience, text]
-        .filter(Boolean)
-        .join("\n");
+    const previous = editor.data.experience || "";
+    if (!("\n" + previous + "\n").includes("\n" + text + "\n"))
+      setText(
+        editor.data,
+        "experience",
+        [editor.data.experience, text].filter(Boolean).join("\n"),
+      );
     celebrate(svg(Check));
-    editor.raw = "";
-    return go("profile");
+    editor.raw = editor.proposal = "";
+    editor.picked = [];
+    delete editor.data.place;
+    delete editor.data.duration;
+    editor.fileBytes = null;
+    // The accepted suggestion is no longer pending. Undo can still recover it.
+    while (
+      ["suggest", "edit", "tap", "write", "picktext"].includes(
+        editor.history.at(-1),
+      )
+    )
+      editor.history.pop();
+    editor.step = "profile";
+    return render();
   }
   if (a === "role") {
-    editor.data.role = v;
-    editor.data.area = areas[[3, 1, 1, 5, 3, 5, 6, 0, 4, 2][profs.indexOf(v)]];
-    return render();
-  }
-  if (a === "area") {
-    editor.data.area = v;
-    return render();
-  }
-  if (a === "network") {
-    const el = root.querySelector('[data-field="networks"]');
-    el.value +=
-      (el.value ? "\n" : "") +
-      {
-        Instagram: "https://instagram.com/",
-        TikTok: "https://www.tiktok.com/@",
-        WhatsApp: "https://wa.me/55",
-        Site: "https://",
-      }[v];
-    editor.data.networks = el.value;
-    el.focus();
+    const value = foldText(editor.data.role) === foldText(v) ? "" : v;
+    root.querySelector('[data-field="role"]').value = value;
+    changeRole(value, true);
     checkpoint();
+    updateTravel();
     return;
   }
+  if (a === "area") {
+    editor.data.area = editor.data.area === v ? "" : v;
+    editor.areaFromRole = false;
+    editor.fileBytes = null;
+    return render();
+  }
+  if (a === "network") return networkField(root, v);
   if (
     a === "details" &&
     (!editor.data.name?.trim() ||
@@ -2475,15 +3114,14 @@ async function act(action) {
     const f = await studio({
       data: visibleData(),
       model: editor.portfolio ? printable() : printModel(),
-      style: selected(),
+      style: activeStyle(),
       portfolio: editor.portfolio,
       pdf: editor.pdfView,
-      format: editor.custom,
+      format: formatFor(editor.custom, activeStyle()),
       quiet: lib.state().quiet,
     });
     if (!f || revision !== rev) return;
-    editor.custom = f.format;
-    if (f.photo) editor.data.photo = f.photo;
+    editor.custom = saveFormat(editor.custom, activeStyle(), f.format);
     editor.fileBytes = null;
     cache.clear();
     render();
@@ -2500,6 +3138,7 @@ async function act(action) {
     const keys = Object.keys(visibleKeys).filter(
       (k) =>
         editor.data[k]?.length ||
+        (k === "projects" && editor.data.workGroups?.length) ||
         (k === "education" &&
           (editor.data.courses || editor.data.certificates)),
     );
@@ -2513,6 +3152,10 @@ async function act(action) {
             paperCheck({
               name: k,
               title: visibleKeys[k],
+              detail:
+                k === "projects" && editor.data.workGroups?.length
+                  ? "Desmarcar oculta também as fotos desses projetos."
+                  : undefined,
               checked: !editor.hidden.includes(k),
               coral: true,
             }),
@@ -2548,6 +3191,14 @@ async function act(action) {
       editor.theme =
         {
           Tecnologia: 6,
+          Educação: 8,
+          "Pesquisa e Marketing": 10,
+          "Engenharia e Construção": 10,
+          Alimentação: 3,
+          "Logística e Produção": 4,
+          Administração: 1,
+          "Finanças e Contabilidade": 1,
+          Direito: 1,
           Beleza: 0,
           "Criativo e Design": 7,
           Serviços: 4,
@@ -2557,6 +3208,30 @@ async function act(action) {
         }[editor.data.area] ?? 2;
       editor.chosen = true;
     }
+  }
+  if (a === "convert" && editor.step === "models") {
+    const rev = revision;
+    const target = !editor.portfolio;
+    const record = lib.find(editor.current);
+    if (
+      !record ||
+      record.kind ||
+      ["error", "conflict"].includes(lib.state().status)
+    )
+      return notice("Guarde uma cópia do original antes de continuar.");
+    if (
+      !(await ask(
+        target ? "Criar um portfólio?" : "Criar um currículo?",
+        "<p>Escolha quais informações quer aproveitar. O original ficará em Meus documentos. Nada será publicado.</p>",
+        "Escolher informações",
+      )) ||
+      revision !== rev
+    )
+      return;
+    if (["error", "conflict"].includes(lib.state().status))
+      return notice("Guarde uma cópia do original antes de continuar.");
+    source = { record, data: editor.data, target };
+    return go("parts");
   }
   if (a === "pdfView" || a === "webView") {
     editor.pdfView = a === "pdfView";
@@ -2588,7 +3263,10 @@ async function act(action) {
     updateTravel();
     syncHeart();
     editor.fileBytes = null;
-    if (editor.pdfView) el.textContent = "Preparando a prévia…";
+    root.querySelector(".modelLabel b").textContent = root
+      .querySelector("#chooseSite")
+      .selectedOptions[0].textContent.replace(/^♥ /, "");
+    if (editor.pdfView) el.replaceChildren();
     el.scrollTop = 0;
     preview(++revision);
     const r = rail.getBoundingClientRect(),
@@ -2607,14 +3285,20 @@ async function act(action) {
     return;
   }
   if (a === "model") {
+    if (editor.model === +v) return;
     editor.fileBytes = null;
-    const y = 0;
+    const y = scrollY;
     editor.model = +v;
     lib.remember(selected().key);
     render();
     window.scrollTo(
       0,
-      Math.min(y, document.querySelector("#preview").offsetTop - 32),
+      Math.min(
+        y,
+        document.querySelector(".paperStage").getBoundingClientRect().top +
+          scrollY -
+          12,
+      ),
     );
     return;
   }
@@ -2635,7 +3319,11 @@ async function act(action) {
         frame.setAttribute("sandbox", "allow-scripts");
         frame.title = style.name;
         frame.srcdoc = previewPage(
-          formattedSite(visibleData(), style, editor.custom),
+          await renderSite(
+            visibleData(),
+            style,
+            formatFor(editor.custom, style),
+          ),
         );
         pane.append(frame);
       } else {
@@ -2645,7 +3333,7 @@ async function act(action) {
             ? { ...style.print, photo: "circle" }
             : style.print,
           editor.portfolio,
-          editor.custom,
+          formatFor(editor.custom, style),
         );
         const doc = await openPDF(bytes);
         try {
@@ -2658,6 +3346,8 @@ async function act(action) {
     return;
   }
   if (a === "zoom") {
+    if (root.querySelector('#preview[aria-busy="true"]'))
+      return notice("Aguarde a prévia.");
     if ((!editor.portfolio || editor.pdfView) && !root.querySelector("canvas"))
       return notice("Aguarde a prévia.");
     let el = document.querySelector("#preview");
@@ -2668,19 +3358,30 @@ async function act(action) {
       '<button>Fechar</button><div style="overflow:auto"></div>';
     document.body.append(dialog);
     const holder = dialog.lastChild;
+    let dispose;
     if (editor.portfolio && !editor.pdfView) {
-      let f = el.querySelector("iframe").cloneNode();
+      const frame = el.querySelector("iframe");
+      if (!frame) {
+        dialog.remove();
+        return notice("Aguarde a prévia.");
+      }
+      const f = frame.cloneNode();
       f.style.height = "78vh";
       holder.append(f);
-    } else
-      el.querySelectorAll("canvas").forEach((c) => {
-        const img = new Image();
-        img.src = c.toDataURL();
-        img.style = "width:850px;display:block;margin:10px auto";
-        holder.append(img);
-      });
+    } else {
+      holder.className = "zoomSheets";
+      dialog.className = "zoomPreview";
+      holder.insertAdjacentHTML("afterend", loadingCard());
+      const loading = dialog.lastElementChild;
+      dispose = mountPages(holder, editor.fileBytes, true, () =>
+        loading.remove(),
+      );
+    }
     dialog.firstChild.onclick = () => dialog.close();
-    dialog.onclose = () => dialog.remove();
+    dialog.onclose = () => {
+      dispose?.();
+      dialog.remove();
+    };
     dialog.showModal();
     return;
   }
@@ -2690,31 +3391,63 @@ async function act(action) {
     !editor.fileBytes
   )
     return notice("Aguarde a prévia do PDF.");
-  if (a === "export") lib.remember(selected().key);
-  if (["pdf", "share"].includes(a) && !(await checkPrint(true))) return;
+  if (a === "export") {
+    if (editor.step !== "models") return;
+    lib.remember(selected().key);
+    if (
+      !lib.state().quiet &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      if (native) send("haptic");
+      else if (navigator.vibrate) navigator.vibrate(12);
+    }
+  }
+  if (a === "share" && editor.link && !editor.outdated) {
+    const rev = revision;
+    const choice = await chooseShare(editor.portfolio);
+    if (!choice || rev !== revision) return;
+    if (choice === "link") return act("wa");
+  }
   if (["pdf", "html", "share"].includes(a))
     return save(a === "share" ? "pdf" : a, a === "share");
+  if (a === "online" && !editor.portfolio) return go("publish");
   if (a === "existing") {
-    const address = url(document.querySelector("#address").value.trim());
-    if (!address.startsWith("https://") || address.length > 1400)
-      return notice("Confira o endereço. Use um link com https.");
+    const input = root.querySelector("#address");
+    const address = publicAddress(input.value);
+    if (!address) {
+      input.focus();
+      return notice(
+        "Use um link HTTPS já publicado. A prévia do Dobli ainda não abre um documento.",
+      );
+    }
     editor.link = address;
-    editor.deleteToken = "";
-    editor.published = currentSite();
+    editor.published = editor.deleteToken = "";
     return render();
   }
-  if (a === "resetLink") {
+  if (a === "resetLink" && !editor.deleteToken) {
     editor.link = "";
-    return render();
+    render();
+    return notice(
+      "Link removido deste rascunho. O endereço original continua disponível.",
+    );
   }
-  if (a === "publish" && editor.link && editor.published !== currentSite()) {
-    if (editor.deleteToken)
-      notice("O link anterior continua ativo. Guarde o endereço de remoção.");
-    editor.link = "";
+  const requestRev = revision;
+  if (a === "export" && editor.link && editor.deleteToken) {
+    const snapshot = await currentSite();
+    if (requestRev !== revision) return;
+    editor.outdated = editor.published !== snapshot;
   }
+  if (requestRev !== revision) return;
   if (a === "confirm") {
-    if (!PUBLISH_URL || editor.link || editor.step !== "publish") return;
-    const snapshot = currentSite();
+    if (
+      !editor.portfolio ||
+      !PUBLISH_URL ||
+      editor.link ||
+      editor.step !== "publish"
+    )
+      return;
+    const snapshot = await currentSite();
+    if (requestRev !== revision) return;
     const ok = await ask(
       "Publicar este site?",
       '<p>Confira o que ficará público por 30 dias, incluindo fotos, contatos e experiências. Qualquer pessoa com o link poderá compartilhar o site.</p><iframe sandbox="" title="Site a publicar" srcdoc="' +
@@ -2722,22 +3455,41 @@ async function act(action) {
         '"></iframe>',
       "Confirmar publicação",
     );
-    if (!ok || editor.step !== "publish" || snapshot !== currentSite()) return;
+    if (
+      !ok ||
+      editor.step !== "publish" ||
+      snapshot !== (await currentSite()) ||
+      requestRev !== revision
+    )
+      return;
     const confirm = root.querySelector("[data-action=confirm]");
     if (!confirm || confirm.disabled) return;
     confirm.disabled = true;
+    const stop = new AbortController();
+    const timeout = setTimeout(() => stop.abort(), 30000);
+    publishing = true;
     try {
       const res = await fetch(PUBLISH_URL + "/sites", {
         method: "POST",
+        signal: stop.signal,
         body: snapshot,
       });
       if (!res.ok) throw Error("publicação");
       const info = await res.json();
+      editor.outdated = false;
       editor.published = snapshot;
       editor.link = PUBLISH_URL + "/s/" + info.id;
       editor.deleteToken = info.token;
-      celebrate(art(5, 96), true);
+      celebrate(svg(Send), true);
+    } catch (e) {
+      if (e.name === "AbortError")
+        return notice(
+          "O servidor não respondeu. Não conseguimos confirmar a publicação.",
+        );
+      throw e;
     } finally {
+      clearTimeout(timeout);
+      publishing = false;
       confirm.disabled = false;
     }
     render();
@@ -2757,15 +3509,36 @@ async function act(action) {
       headers: { Authorization: "Bearer " + editor.deleteToken },
     });
     if (!res.ok) throw Error("remoção");
-    editor.link = "";
+    if (requestRev !== revision) return;
+    editor.outdated = false;
+    editor.link = editor.deleteToken = editor.published = "";
     return home();
   }
   if (a === "copy") {
-    if (native) send("copy", editor.link);
-    else await navigator.clipboard.writeText(editor.link);
-    return notice("Link copiado.");
+    const preview = !editor.link || editor.outdated;
+    const text = preview
+      ? "Prévia não publicada · " + proposal(editor.data.name, editor.portfolio)
+      : editor.link;
+    if (
+      preview &&
+      !(await ask(
+        "Copiar a prévia?",
+        "<p>Este endereço ainda não abre seu documento. A cópia vai incluir o aviso de prévia. Para compartilhar agora, envie o PDF ou informe um link publicado.</p>",
+        "Copiar prévia",
+      ))
+    )
+      return;
+    if (requestRev !== revision) return;
+    const ok = await copyText(
+      text,
+      native ? (value) => send("copy", value) : null,
+    );
+    if (ok && requestRev === revision)
+      notice(preview ? "Prévia copiada com o aviso." : "Link copiado.");
+    return;
   }
   if (a === "wa") {
+    if (!editor.link || editor.outdated) return;
     const u = "https://wa.me/?text=" + encodeURIComponent(editor.link);
     if (native) send("link", u);
     else window.open(u, "_blank", "noopener");
@@ -2774,8 +3547,9 @@ async function act(action) {
   go(a);
 }
 root.onclick = (e) => {
-  const a = e.target.closest("button")?.dataset.action;
-  if (a)
+  const button = e.target.closest("button");
+  const a = button?.dataset.action;
+  if (a && !button.disabled)
     act(a).catch((err) => {
       if (err.name !== "AbortError") {
         report("action").catch(() => {});
@@ -2818,7 +3592,6 @@ async function boot() {
     root.querySelector("button").onclick = () => location.reload();
     return;
   }
-  if (owner) editor.step = "home";
   render();
   if (problem) notice("Conta não retomada. Você está no modo visitante.");
 }

@@ -1,3 +1,4 @@
+import { projectSite } from "./work-site";
 import { site, esc } from "./site";
 const { entries, sites } = CATALOG_DATA;
 const registry = new Map(),
@@ -71,31 +72,48 @@ export const models = new Proxy(cards, {
 });
 export function website(data, style) {
   if ((style.engine || 1) !== 1) throw Error("Versão indisponível");
-  let html = site(data, style.layout ?? style.id);
+  let html = (data.works?.length ? projectSite : site)(
+    data,
+    style.layout ?? style.id,
+  );
   if (style.motion === "none") html = still(html);
   return html;
 }
 export function still(html) {
   return html
     .replace(
+      "<script data-dobli-motion=",
+      '<script data-paused="true" data-dobli-motion=',
+    )
+    .replace(
       "</style>",
-      "*{animation:none!important;transition:none!important;scroll-behavior:auto!important}</style>",
+      "*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}</style>",
     )
     .replace(
       "const reduce=matchMedia('(prefers-reduced-motion: reduce)')",
       "const reduce={matches:true}",
     );
 }
+const normalize = (v) =>
+  v
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+const terms = new WeakMap();
+function matchesText(item, wanted) {
+  if (!wanted) return true;
+  if (!terms.has(item))
+    terms.set(
+      item,
+      normalize([item.name, item.category, item.subcategory].join(" ")),
+    );
+  return terms.get(item).includes(wanted);
+}
 export function searchDesigns(
   kind,
   { text = "", group = "", category = "", photo = "" },
   state,
 ) {
-  const normalize = (v) =>
-    v
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
   const wanted = normalize(text.trim());
   const keys =
     group === "recent"
@@ -103,16 +121,17 @@ export function searchDesigns(
       : group === "favorites"
         ? state.favorites
         : null;
+  const positions = keys && new Map(keys.map((key, i) => [key, i]));
   const matches = catalog.filter(
     (x) =>
       x.portfolio === kind &&
-      (!keys || keys.includes(x.key)) &&
+      (!positions || positions.has(x.key)) &&
       (!category || x.category === category) &&
       (!photo || cards[x.id]?.photo === photo) &&
-      normalize([x.name, x.category, x.subcategory].join(" ")).includes(wanted),
+      matchesText(x, wanted),
   );
   return keys
-    ? matches.sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key))
+    ? matches.sort((a, b) => positions.get(a.key) - positions.get(b.key))
     : matches;
 }
 export function browse(kind, state, select) {

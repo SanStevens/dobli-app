@@ -1,0 +1,215 @@
+.workDeck,
+.workStory,
+.workMedia,
+.workShots {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.workDeck {
+  margin-block: 24px;
+  gap: 32px;
+  container-type: inline-size;
+}
+.workStory {
+  align-content: start;
+  white-space: normal;
+}
+.workCopy {
+  min-width: 0;
+  align-self: center;
+}
+.workCopy small {
+  color: #0b7a4e;
+  font:
+    700 13px/1.5 Inter,
+    I,
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+.workCopy h3 {
+  margin: 5px 0;
+  font-size: clamp(22px, 3vw, 36px);
+  line-height: 1.15;
+}
+.workCopy p {
+  white-space: pre-line;
+  margin: 10px 0 0;
+}
+.workShots {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.workShots:empty {
+  display: none;
+}
+.workShots button.workZoom {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: #fff;
+  display: block;
+  width: 100%;
+}
+.workShots button:first-child:nth-last-child(odd) {
+  grid-column: 1/-1;
+}
+.workShots .workZoom img {
+  width: 100%;
+  max-height: 70vh;
+  display: block;
+  object-fit: contain;
+}
+.workShots .workZoom:not(:only-child) img {
+  height: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+}
+.workDeck.reel .workShots {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.workDeck.reel .workShots button {
+  flex: none;
+  width: 86%;
+  scroll-snap-align: center;
+}
+.workDeck.mosaic {
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 24px;
+}
+.workDeck.mosaic .workStory {
+  padding: 16px;
+  border: 1px solid #12211b22;
+  border-radius: 24px;
+  background: #fff;
+}
+@container (min-width:620px) {
+  .editorial .workStory:has(.workMedia) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 6%;
+  }
+  .editorial .workStory:nth-child(even):has(.workMedia) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .editorial .workStory:nth-child(even) .workMedia {
+    grid-row: 1;
+    grid-column: 1;
+  }
+}
+.splitView {
+  --cut: 50%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+  background: #fff;
+  border-radius: 20px;
+  width: 100%;
+  min-width: 0;
+  touch-action: pan-y;
+}
+.splitView > img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.splitView > img:nth-child(2) {
+  clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+}
+.splitView > div {
+  position: absolute;
+  inset: 12px 12px auto;
+  display: flex;
+  justify-content: space-between;
+}
+.splitView > div b {
+  border-radius: 99px;
+  padding: 6px 10px;
+  background: #fff8ecf2;
+  color: #12211b;
+  font-size: 13px;
+}
+.splitView > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cut);
+  width: 3px;
+  margin-left: -1.5px;
+  background: white;
+  box-shadow: 0 0 6px #12211b55;
+}
+.splitView > i:before {
+  content: "";
+  position: absolute;
+  left: -19px;
+  top: calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff8ec;
+  box-shadow: 0 2px 10px #12211b40;
+}
+.splitView > i:after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 7px);
+  left: -2px;
+  width: 4px;
+  height: 14px;
+  border-inline: 2px solid #12211b;
+}
+.splitView > input[type="range"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  margin: 0;
+  padding: 0;
+  touch-action: pan-y;
+}
+.splitView:focus-within {
+  outline: 3px solid #0fa36b;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .workZoom img {
+    transition: scale 0.34s ease-out;
+  }
+  .workZoom:hover img {
+    scale: 1.04;
+  }
+}
+@media print {
+  .splitView {
+    display: flex;
+    aspect-ratio: auto;
+  }
+  .splitView > img {
+    position: static;
+    width: 50%;
+    clip-path: none !important;
+  }
+  .splitView > img:nth-child(2) {
+    order: -1;
+  }
+  .splitView > i,
+  .splitView > input {
+    display: none;
+  }
+}

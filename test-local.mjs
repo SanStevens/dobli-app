@@ -74,6 +74,7 @@ const restart = async (type = "cv") => {
   await saved();
   await p.close();
   await launch();
+  await p.getByRole("button", { name: "Pular", exact: true }).click();
   await hit(type);
   await hit("open:");
 };

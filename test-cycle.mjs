@@ -190,7 +190,29 @@ try {
   await b.p.locator('[data-action^="open:"]').first().click();
   assert.equal(await b.p.inputValue("#raw"), "Um documento fictício");
   console.log("Documento transferido e aberto em outro navegador OK");
+  const beforeTrash = writes;
   await hit("back");
+  await hit("library");
+  await p.click('[data-action^="forget:"]');
+  await yes();
+  await hit("cloud");
+  await hit("sync");
+  await p.waitForSelector(
+    ".sync section:not([data-id=profile]) [data-op=copy]",
+  );
+  assert.equal(await p.locator(".sync [data-op=receive]").count(), 0);
+  await a.op("close");
+  await hit("back");
+  await hit("trash");
+  await p.click('[data-action^="reinstate:"]');
+  await yes();
+  await p.click('[data-action^="open:"]');
+  await p.fill("#raw", "Rascunho restaurado apenas aqui");
+  await p.waitForTimeout(2250);
+  assert.equal(writes, beforeTrash);
+  assert.equal(store.get(first.item_key).payload.raw, "Um documento fictício");
+  console.log("Restauração preserva a nuvem e mantém o envio desligado");
+  await hit("desk");
   await hit("back");
   await hit("hub");
   await hit("privacy");
@@ -286,6 +308,7 @@ try {
       "Salvo neste aparelho",
   );
   await p.reload();
+  await p.getByRole("button", { name: "Pular", exact: true }).click();
   await hit("hub");
   await hit("privacy");
   rows.push({
@@ -359,6 +382,13 @@ try {
   await c.fill("#name", "Teste privado");
   assert.ok(await c.isDisabled("#publish"));
   await c.click("#review");
+  await c.waitForSelector("#steps li:nth-child(2).done");
+  assert.ok(await c.isDisabled("#publish"));
+  await c.click("#mode");
+  await c.waitForSelector("#stage canvas");
+  await c.click("#mobileReview");
+  await c.waitForSelector("#steps li:nth-child(3).done");
+  await c.click("#mobileReview");
   await c.click("#publish");
   await c.click("dialog button:last-child");
   assert.equal(published.length, 0);

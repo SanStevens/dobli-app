@@ -17,6 +17,7 @@ async function use(run, address = url) {
     const p = await browser.newPage();
     p.setDefaultTimeout(8000);
     await p.goto(address);
+    await p.getByRole("button", { name: "Pular", exact: true }).click();
     await run(p);
   } finally {
     await browser.close();
@@ -31,7 +32,6 @@ const saved = (p) =>
 try {
   await use(
     async (p) => {
-      await p.click("[data-action=home]");
       await p.click("[data-action=cv]");
       await p.click("[data-action=write]");
       await p.locator("#raw").pressSequentially("Atendimento e vendas");
@@ -48,6 +48,7 @@ try {
     await saved(p);
     const tab = await p.context().newPage();
     await tab.goto(url);
+    await tab.getByRole("button", { name: "Pular", exact: true }).click();
     await tab.click("[data-action=cv]");
     await tab.click('[data-action^="open:"]');
     await tab.fill("#raw", "Nova versão");

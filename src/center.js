@@ -1,3 +1,7 @@
+import { workManager } from "./work-editor";
+import { readWorks, removeWorkPhoto } from "./works.mjs";
+import { recordGroup } from "./record-editor";
+import { copyRecords, setText } from "./records.mjs";
 import { paperCheck } from "./paper-check";
 import * as lib from "./library";
 import { createStore } from "zustand/vanilla";
@@ -11,6 +15,7 @@ import {
   Activity,
   RefreshCw,
   LockKeyhole,
+  FileKey2,
   Settings,
   Heart,
   BookOpen,
@@ -123,7 +128,9 @@ function subset(data) {
   const values = { gallery: [...(data.gallery || [])] };
   for (const k of [...Object.keys(fields), "photo"])
     if (data[k]) values[k] = data[k];
-  return values;
+  if (data.workGroups !== undefined)
+    values.workGroups = readWorks(data.workGroups, values.gallery.length);
+  return copyRecords(values, data);
 }
 export function center({
   btn,
@@ -215,7 +222,21 @@ export function center({
               lib.sorted(!!i).length + " neste aparelho",
             ),
           )
-          .join("")
+          .join("") +
+        item(
+          "importLocal",
+          FileKey2,
+          "Abrir uma cópia",
+          "Recupere um arquivo .dobli com sua senha.",
+        ) +
+        item(
+          "trash",
+          Trash2,
+          "Ver lixeira",
+          lib.state().trash.length
+            ? "Recupere seus documentos."
+            : "A lixeira está vazia.",
+        )
       );
     if (page === "personal")
       return (
@@ -246,53 +267,44 @@ export function center({
               label +
               "</summary>" +
               keys
-                .map(
-                  (k) =>
+                .map((k) =>
+                  recordGroup(
+                    draft,
+                    k,
                     "<label>" +
-                    fields[k] +
-                    ([
-                      "bio",
-                      "experience",
-                      "projects",
-                      "education",
-                      "courses",
-                      "certificates",
-                      "skills",
-                      "networks",
-                    ].includes(k)
-                      ? '<textarea rows="3" data-person="' +
-                        k +
-                        '">' +
-                        esc(draft[k]) +
-                        "</textarea>"
-                      : '<input data-person="' +
-                        k +
-                        '" value="' +
-                        esc(draft[k]) +
-                        '">') +
-                    "</label>",
+                      fields[k] +
+                      ([
+                        "bio",
+                        "experience",
+                        "projects",
+                        "education",
+                        "courses",
+                        "certificates",
+                        "skills",
+                        "languages",
+                        "networks",
+                      ].includes(k)
+                        ? '<textarea rows="3" data-person="' +
+                          k +
+                          '">' +
+                          esc(draft[k]) +
+                          "</textarea>"
+                        : '<input data-person="' +
+                          k +
+                          '" value="' +
+                          esc(draft[k]) +
+                          '">') +
+                      "</label>",
+                  ),
                 )
                 .join("") +
               "</details>",
           )
           .join("") +
-        '<section class="draft"><h2>Fotos de trabalhos</h2><div class="photos">' +
-        draft.gallery
-          .map((src, i) =>
-            button(
-              "dropWork:" + i,
-              '<img src="' +
-                src +
-                '" alt="Remover trabalho ' +
-                (i + 1) +
-                '">' +
-                svg(Trash2),
-            ),
-          )
-          .join("") +
-        "</div>" +
-        button("profileWork", "Adicionar fotos", ImagePlus) +
-        "</section>" +
+        workManager(draft, true) +
+        (draft.gallery.length < 12
+          ? button("profileWork", "Adicionar fotos avulsas", ImagePlus)
+          : "<small>Você chegou a 12 fotos. Remova uma foto avulsa para liberar espaço.</small>") +
         button("saveProfile", "Salvar meu perfil", Check, "primary") +
         (profile ? button("deleteLocal:profile", "Excluir perfil", Trash2) : "")
       );
@@ -314,7 +326,7 @@ export function center({
     if (page === "updates")
       return (
         title("Atualizar documentos?") +
-        "<p>Confira as alterações. Escolha onde aplicar. Sites publicados e cópias na nuvem não mudam.</p>" +
+        "<p>Confira as alterações. Escolha onde aplicar. Os sites publicados e as cópias manuais continuam como estão.</p>" +
         Object.entries(changes)
           .map(
             ([k, { next, old }]) =>
@@ -332,9 +344,13 @@ export function center({
             paperCheck({
               value: x.id,
               title: docName(x),
-              detail: matching(x)
-                .map((k) => fields[k])
-                .join(", "),
+              detail:
+                matching(x)
+                  .map((k) => fields[k])
+                  .join(", ") +
+                (lib.state().sync[x.id]?.enabled
+                  ? " · Sincronização ativa"
+                  : ""),
               coral: x.portfolio,
             }),
           )
@@ -451,6 +467,7 @@ export function center({
         "</h2>" +
         [
           ["Documentos", usage.docs],
+          ["Lixeira", usage.trash],
           ["Originais", usage.files],
           ["Perfil e textos", usage.profile],
         ]
@@ -466,6 +483,7 @@ export function center({
         "<small>A estimativa pode excluir imagens de versões anteriores e dados técnicos do banco.</small></section>" +
         button("vault", "Gerenciar arquivos", FolderOpen) +
         button("documents", "Gerenciar documentos", FileText) +
+        button("trash", "Ver lixeira", Trash2) +
         button("wipe", "Apagar dados deste espaço", Trash2)
       );
     if (page === "collection") {
@@ -592,7 +610,10 @@ export function center({
       if (
         !(await ask(
           "Atualizar " + ids.length + " documento(s)?",
-          "<p>Apenas os campos iguais aos valores anteriores serão alterados.</p>",
+          "<p>Apenas os campos iguais aos valores anteriores serão alterados.</p>" +
+            (ids.some((id) => lib.state().sync[id]?.enabled)
+              ? "<p>Os documentos com sincronização ativa também serão atualizados na sua conta.</p>"
+              : ""),
           "Aplicar alterações",
         ))
       )
@@ -600,7 +621,8 @@ export function center({
       let count = 0;
       for (const x of matches().filter((x) => ids.includes(x.id))) {
         const updated = { ...x.fields };
-        for (const key of matching(x)) updated[key] = changes[key].next;
+        for (const key of matching(x)) setText(updated, key, changes[key].next);
+        copyRecords(updated, profile.fields, matching(x));
         const {
           fields,
           raw,
@@ -690,11 +712,21 @@ export function center({
           if (image) {
             if (a === "profilePhoto")
               draft.photo = await jpeg(picker.files[0], true);
-            else
+            else {
+              if (picker.files.length > 12 - draft.gallery.length)
+                return notice(
+                  "Escolha até " +
+                    (12 - draft.gallery.length) +
+                    " fotos desta vez.",
+                );
+              const additions = [];
               for (const file of picker.files) {
-                if (draft.gallery.length >= 12) break;
-                draft.gallery.push(await jpeg(file));
+                if (!ctx.active() || token !== lib.generation()) return;
+                additions.push(await jpeg(file));
               }
+              if (!ctx.active() || token !== lib.generation()) return;
+              draft.gallery = [...draft.gallery, ...additions];
+            }
           } else if (!(await archiveFile(picker.files[0], a === "archiveCert")))
             throw Error();
           if (ctx.active()) render();
@@ -708,7 +740,7 @@ export function center({
     if (a === "dropPhoto" || a === "dropWork") {
       if (await ask("Retirar da edição?", "", "Retirar")) {
         if (a === "dropPhoto") delete draft.photo;
-        else draft.gallery.splice(+v, 1);
+        else removeWorkPhoto(draft, +v);
         render();
       }
       return;
@@ -734,8 +766,19 @@ export function center({
         ))
       )
         return;
-      const text = await read(await original(v), () => {});
-      if (ctx.active()) ctx.importText(text);
+      let info = null;
+      const text = await read(await original(v), () => {}, {
+        preview: ctx.scanPreview,
+        stop: () => !ctx.active(),
+        review: (result) => {
+          info = result;
+        },
+      });
+      if (ctx.active() && text !== null) {
+        if (!text.trim())
+          return notice("Não encontrei texto. Tente outro arquivo.");
+        ctx.importText(text, info);
+      }
       return;
     }
     if (a === "getFile") return ctx.download(await original(v));
@@ -751,7 +794,7 @@ export function center({
       if (
         !(await ask(
           "Apagar dados locais?",
-          "<p>Isso exclui documentos, arquivos, perfil, textos e preferências de " +
+          "<p>Isso exclui documentos, lixeira, arquivos, perfil, textos e preferências de " +
             who +
             " neste aparelho. Não há como desfazer. Cópias na nuvem e outros espaços ficam intactos.</p>",
           "Apagar dados deste espaço",
@@ -769,6 +812,7 @@ export function center({
   }
   return { view, run };
 }
+export const profileDraft = () => ui.getState().draft;
 export function editPerson(k, value) {
   if (ui.getState().draft) ui.getState().draft[k] = value;
 }

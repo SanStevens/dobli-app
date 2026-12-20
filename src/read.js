@@ -1,9 +1,18 @@
-import * as reader from "pdfjs-dist/legacy/build/pdf.mjs";
-import * as worker from "pdfjs-dist/legacy/build/pdf.worker.mjs";
-import { createWorker } from "tesseract.js";
-import por from "@tesseract.js-data/por/4.0.0_best_int/por.traineddata.gz";
-globalThis.pdfjsWorker = worker;
-export function openPDF(bytes) {
+import { contactLink } from "./import-links.mjs";
+import { suspectEmail } from "./text.mjs";
+import { scanCanvas } from "./scan";
+import { columnText, pdfBoxes, ocrBoxes } from "./reading-order.mjs";
+// Bundled into the offline HTML, initialized only on first use.
+export async function warmReader() {
+  const [reader, worker] = await Promise.all([
+    import("pdfjs-dist/legacy/build/pdf.mjs"),
+    import("pdfjs-dist/legacy/build/pdf.worker.mjs"),
+  ]);
+  globalThis.pdfjsWorker = worker;
+  return reader;
+}
+export async function openPDF(bytes) {
+  const reader = await warmReader();
   return reader.getDocument({
     data: bytes,
     isEvalSupported: false,
@@ -46,8 +55,11 @@ export async function jpeg(file, square = false) {
       c.width,
       c.height,
     );
-    return compress(c, square ? 180000 : 420000);
+    const result = compress(c, square ? 180000 : 420000);
+    c.width = c.height = 0;
+    return result;
   } finally {
+    img.removeAttribute("src");
     URL.revokeObjectURL(url);
   }
 }
@@ -94,9 +106,56 @@ export async function cropPhoto(src, zoom, x, y) {
 export async function read(file, progress, job = {}) {
   if (file.size > 16 * 1024 * 1024) throw Error("Use um arquivo de até 16 MB.");
   let ocr, workerPath, doc;
+  const notes = [
+    ...(job.saved?.notes ||
+      new Array(job.saved?.pages?.length || 0).fill(null)),
+  ];
+  function result(pages) {
+    const text = pages.join("\n");
+    const other = pages.map((part, i) => notes[i]?.original ?? part).join("\n");
+    const ocrPages = notes.filter((item) => item?.ocr);
+    const uncertain = [
+      ...new Set(ocrPages.flatMap((item) => item.uncertain)),
+    ].slice(0, 6);
+    job.review?.({
+      other: other !== text ? other : "",
+      sourceOrder: false,
+      ocr: ocrPages.length > 0,
+      uncertain,
+    });
+    return text;
+  }
+  function arrange(original, boxes, width, scan = false) {
+    const arranged = columnText(boxes, width);
+    const uncertain = scan
+      ? boxes
+          .filter(
+            (b) =>
+              (b.confidence < 65 || suspectEmail(b.text)) &&
+              /[\p{L}\d]/u.test(b.text),
+          )
+          .sort(
+            (a, b) =>
+              Number(suspectEmail(b.text)) - Number(suspectEmail(a.text)) ||
+              a.confidence - b.confidence,
+          )
+          .map((b) => b.text.slice(0, 45))
+          .slice(0, 6)
+      : [];
+    notes.push({
+      original: arranged && arranged !== original ? original : undefined,
+      ocr: scan,
+      uncertain,
+    });
+    return arranged || original;
+  }
   async function recognize(source) {
     progress("Lendo a imagem no seu aparelho…");
     if (!ocr) {
+      const [{ createWorker }, { default: por }] = await Promise.all([
+        import("tesseract.js"),
+        import("@tesseract.js-data/por/4.0.0_best_int/por.traineddata.gz"),
+      ]);
       workerPath = URL.createObjectURL(
         new Blob(
           [
@@ -113,10 +172,27 @@ export async function read(file, progress, job = {}) {
         errorHandler: console.warn,
       });
     }
-    return (await ocr.recognize(source)).data.text;
+    if (job.stop?.()) throw Error("Pausa solicitada.");
+    const { data } = await ocr.recognize(
+      source,
+      { rotateAuto: true },
+      { text: true, tsv: true },
+    );
+    return arrange(
+      data.text.trim(),
+      ocrBoxes(data.tsv || ""),
+      source.width,
+      true,
+    );
   }
   try {
-    if (file.type.startsWith("image/")) return await recognize(file);
+    if (file.type.startsWith("image/") || /\.(png|jpe?g)$/i.test(file.name)) {
+      const prepared = await scanCanvas(file);
+      if (job.stop?.()) return null;
+      const source = job.preview ? await job.preview(prepared) : prepared;
+      if (!source || job.stop?.()) return null;
+      return result([await recognize(source)]);
+    }
     if (file.name.toLowerCase().endsWith(".txt")) return await file.text();
     const buffer = await file.arrayBuffer();
     const fingerprint = job.page
@@ -132,31 +208,62 @@ export async function read(file, progress, job = {}) {
     for (let n = pages.length + 1; n <= doc.numPages; n++) {
       if (job.stop?.()) throw Error("Pausa solicitada.");
       progress("Lendo página " + n + " de " + doc.numPages);
-      let page = await doc.getPage(n);
-      const content = (await page.getTextContent()).items
-        .map((x) => (x.str || "") + (x.hasEOL ? "\n" : " "))
+      const page = await doc.getPage(n);
+      const view = page.getViewport({ scale: 1 });
+      const { items } = await page.getTextContent();
+      const content = items
+        .map((item) => (item.str || "") + (item.hasEOL ? "\n" : " "))
         .join("")
+        .split("\n")
+        .map((line) => line.trim().replace(/[ \t]+/g, " "))
+        .join("\n")
         .trim();
-      pages.push(
-        content ||
-          (await recognize(
+      if (content)
+        pages.push(arrange(content, pdfBoxes(items, view), view.width));
+      else
+        pages.push(
+          await recognize(
             await raster(
               doc,
               n,
-              Math.min(2, 2000 / Math.max(...page.view.map(Math.abs))),
+              Math.min(3, 2200 / Math.max(view.height, view.width)),
             ),
-          )),
-      );
+          ),
+        );
+      // A PDF can display a short label instead of its URL. Read annotation
+      // targets locally, without following them. Keep both reading orders intact.
+      const annotations = await page
+        .getAnnotations({ intent: "display" })
+        .catch(() => []);
+      const links = [
+        ...new Set(
+          annotations
+            .filter(
+              (a) =>
+                a.subtype === "Link" &&
+                /^https?:\/\//i.test(a.url) &&
+                contactLink(a.url),
+            )
+            .map((a) => a.url),
+        ),
+      ].slice(0, 30);
+      if (links.length) {
+        const suffix = "\n" + links.join("\n");
+        pages[pages.length - 1] += suffix;
+        const note = notes.at(-1);
+        if (note?.original) note.original += suffix;
+      }
       if (job.page)
         await job.page({
           name: file.name,
           fingerprint,
           total: doc.numPages,
           pages: [...pages],
+          notes: [...notes],
         });
       if (job.stop?.()) throw Error("Pausa solicitada.");
     }
-    return pages.join("\n");
+    return result(pages);
   } finally {
     await doc?.destroy();
     await ocr?.terminate();

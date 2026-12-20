@@ -1,0 +1,209 @@
+/* Opted-in sites only. The viewer also works without transitions. */
+body[data-motion] .viewer .screen {
+  touch-action: pinch-zoom;
+  overflow: hidden;
+  border-radius: 16px;
+  position: relative;
+  user-select: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+body[data-motion] .viewer .screen img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+body[data-motion] .viewer .screen:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  inset-inline: 0;
+  pointer-events: none;
+  background: #0fa36b;
+  transform-origin: left;
+  transform: scaleX(var(--seen, 0));
+}
+body[data-motion] .viewer .screen:has(img:not(:only-child)) {
+  isolation: isolate;
+}
+body[data-motion] .viewer-bar button {
+  font-family: inherit;
+}
+body[data-motion] .viewer-bar [data-prev],
+body[data-motion] .viewer-bar [data-next] {
+  width: 56px;
+  flex: none;
+}
+body[data-motion] .viewer-bar b {
+  min-width: 0;
+}
+body[data-motion] .viewer .screen img[aria-hidden="true"] {
+  position: absolute;
+  inset: 0;
+}
+body[data-motion] .window > header {
+  z-index: 2;
+}
+body[data-motion] main .workStory {
+  overflow-wrap: anywhere;
+}
+body[data-motion] .workShots .workZoom,
+body[data-motion] .grid .zoom {
+  position: relative;
+  isolation: isolate;
+}
+body[data-motion] .workShots .workZoom::after,
+body[data-motion] .grid .zoom::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    #fff8ec4a 46%,
+    transparent 66%
+  );
+  translate: -105% 0;
+}
+body[data-motion] .workZoom,
+body[data-motion] .grid .zoom {
+  overflow: hidden;
+}
+body[data-motion] main .workDeck.reel .workShots {
+  overscroll-behavior-x: contain;
+}
+body[data-motion] .viewer[open],
+body[data-motion]
+  main
+  :is(
+    .hero > div,
+    .spotlight,
+    .grid article,
+    section h2,
+    .workCopy,
+    .pane,
+    .window,
+    .strip
+  ),
+body[data-motion="soft"] main .gallery img,
+body[data-motion] main > header,
+body[data-motion] main > h1,
+body[data-motion] main section {
+  animation: none !important;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  body[data-motion="cinema"] .viewer .screen:after {
+    transition: transform 0.34s cubic-bezier(0.22, 0.7, 0.2, 1);
+  }
+  body[data-motion="cinema"]
+    :is(.workZoom, .grid .zoom):is(:focus-visible, :hover)::after {
+    translate: 105% 0;
+    transition: translate 0.65s ease;
+  }
+  body[data-motion="cinema"] .workZoom img {
+    transition: scale 0.48s cubic-bezier(0.2, 0.85, 0.2, 1);
+  }
+  body[data-motion="cinema"] .workStory .workCopy small {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+  body[data-motion="cinema"] .workStory .workCopy small:before {
+    content: "";
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: currentColor;
+    transform-origin: left;
+    transition: scale 0.28s ease;
+  }
+  body[data-motion="cinema"]
+    .workStory:is(:hover, :focus-within)
+    .workCopy
+    small:before {
+    scale: 0.55 1;
+  }
+  body[data-motion="cinema"] :is(.workZoom, .grid .zoom):focus-visible img {
+    scale: 1.045;
+  }
+  @media (hover: hover) {
+    body[data-motion="cinema"] .workZoom:hover img {
+      scale: 1.055;
+    }
+    body[data-motion="cinema"] img.spotlight:hover {
+      scale: 1.025;
+      box-shadow:
+        0 0 0 7px #0fa36b,
+        0 24px 40px -14px #12211b5c;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    body[data-motion="cinema"]
+      :is(.workMedia, .gallery img, .grid .zoom):not(:has(.splitView)) {
+      animation: depthPass linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    body[data-motion="cinema"] .hero .sky,
+    body[data-motion="cinema"] .hero .fold,
+    body[data-motion="cinema"] main > header:has(.spotlight)::before {
+      animation: paperDrift linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+@keyframes depthPass {
+  from {
+    translate: 0 5px;
+  }
+  to {
+    translate: 0 -5px;
+  }
+}
+@keyframes paperDrift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -14px;
+  }
+}
+body[data-motion="light"] *,
+body[data-motion="off"] *,
+body[data-motion="light"]::before,
+body[data-motion="off"]::before,
+body[data-motion="light"] *::after,
+body[data-motion="off"] *::after,
+body[data-motion="off"] *::before,
+body[data-motion="light"] *::before,
+body:is([data-motion="off"], [data-motion="light"]) dialog::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+}
+body:is([data-motion="off"], [data-motion="light"])
+  :is(.spotlight, .workZoom img, .gallery img, main) {
+  scale: 1 !important;
+}
+html:has(body:is([data-motion="off"], [data-motion="light"])) {
+  scroll-behavior: auto !important;
+}
+@media print {
+  body[data-motion] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+body[data-motion="cinema"] .workZoom {
+  transition: rotate 0.21s ease-out;
+}
+body[data-motion] .hero .fold {
+  animation-iteration-count: 1;
+}
+body[data-motion="off"] *:is(a, button, article, .zoom, .zoom img):hover {
+  transform: none !important;
+}

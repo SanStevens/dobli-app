@@ -1,9 +1,9 @@
+import { withMovement } from "./site-motion";
 import regularLora from "../assets/lora400.ttf";
 import boldLora from "../assets/lora700.ttf";
-import { colors, generate } from "./pdf";
-import { generateCustom } from "./pdf-custom";
+import { colors, generate } from "./print-engine";
 import { website, still } from "./catalog";
-import { openPDF } from "./read";
+import { openPDF, cropPhoto } from "./read";
 let faces;
 function loraFaces() {
   const face = (font, weight) => {
@@ -25,7 +25,17 @@ export const sections = {
   experience: "Experiência",
   education: "Formação e cursos",
   projects: "Projetos",
+  contact: "Contato",
+  skills: "Habilidades",
+  languages: "Idiomas",
 };
+const main = ["bio", "experience", "education", "projects"];
+export const secondary = ["contact", "skills", "languages"];
+const full = [...main, ...secondary];
+const isOrder = (order, keys) =>
+  order.length === keys.length && keys.every((k) => order.includes(k));
+export const minSize = 9.5,
+  maxSize = 13;
 export const palette = {
   green: "Verde",
   peach: "Terracota",
@@ -42,19 +52,89 @@ export function cleanFormat(value) {
     safe.photo = value.photo;
   if (["compact", "airy", "fit"].includes(value.density))
     safe.density = value.density;
+  if (["soft", "cinema"].includes(value.movement))
+    safe.movement = value.movement;
   if (value.still === true) safe.still = true;
   if (
     Array.isArray(value.order) &&
-    value.order.length === 4 &&
-    Object.keys(sections).every((k) => value.order.includes(k))
+    (isOrder(value.order, main) || isOrder(value.order, full))
   )
     safe.order = value.order;
+  if (
+    typeof value.points === "number" &&
+    Number.isInteger(value.points * 2) &&
+    value.points >= minSize &&
+    value.points <= maxSize
+  )
+    safe.points = value.points;
+  const crop = value.crop;
+  if (
+    crop &&
+    [crop.scale, crop.x, crop.y].every(Number.isInteger) &&
+    crop.scale > 100 &&
+    crop.scale <= 250 &&
+    Math.min(crop.x, crop.y) >= 0 &&
+    Math.max(crop.x, crop.y) <= 100
+  )
+    safe.crop = { scale: crop.scale, x: crop.x, y: crop.y };
   return safe;
+}
+// Legacy documents used a single format. Retain that baseline, including on
+// older pinned editions, until the user explicitly edits an individual model.
+const edition = (style) => style.key + "@" + style.version;
+export function cleanFormats(value) {
+  const safe = cleanFormat(value);
+  if (
+    value?.byModel &&
+    typeof value.byModel === "object" &&
+    !Array.isArray(value.byModel)
+  ) {
+    safe.byModel = {};
+    for (const [key, prefs] of Object.entries(value.byModel)) {
+      if (/^(cv|site)-\d{1,9}@[1-9]\d{0,8}$/.test(key))
+        safe.byModel[key] = cleanFormat(prefs);
+    }
+  }
+  return safe;
+}
+export function formatFor(value, style) {
+  return cleanFormat(value?.byModel?.[edition(style)] ?? value);
+}
+export function saveFormat(value, style, format) {
+  return {
+    ...cleanFormat(value),
+    byModel: { ...value?.byModel, [edition(style)]: cleanFormat(format) },
+  };
 }
 export function defaultOrder(m) {
   return m.category === "Primeiro Emprego"
     ? ["bio", "education", "experience", "projects"]
-    : Object.keys(sections);
+    : [...main];
+}
+export const splitLayout = (m) => !!m.side || m.style === "grid";
+export function layoutOrder(m, order = defaultOrder(m)) {
+  if (order.length === full.length)
+    return splitLayout(m)
+      ? [
+          ...order.filter((k) => main.includes(k)),
+          ...order.filter((k) => secondary.includes(k)),
+        ]
+      : [...order];
+  return splitLayout(m)
+    ? [...order, ...secondary]
+    : ["contact", ...order, "skills", "languages"];
+}
+// Persist coordinates only, never a separate copy of the portrait per model.
+async function withCrop(data, format) {
+  const { crop, photo } = cleanFormat(format);
+  if (!data.photo || !crop || photo === "none") return data;
+  return {
+    ...data,
+    photo: await cropPhoto(data.photo, crop.scale / 100, crop.x, crop.y),
+  };
+}
+export async function renderSite(data, style, format) {
+  return formattedSite(await withCrop(data, format), style, format);
 }
 export function formattedSite(data, style, format) {
   const f = cleanFormat({ ...style.defaults, ...format });
@@ -103,22 +183,29 @@ export function formattedSite(data, style, format) {
       )
     : html;
   const result = painted.replace("</style>", "\n" + css + "</style>");
-  return f.still ? still(result) : result;
+  return f.still ? still(result) : withMovement(result, style, f.movement);
 }
 export async function printBytes(data, model, portfolio, format) {
   const f = cleanFormat({ ...model.defaults, ...format });
-  if (!Object.keys(f).some((k) => k !== "still"))
+  delete f.movement;
+  if (f.crop) {
+    data = await withCrop(data, f);
+    delete f.crop;
+  }
+  if (!data.works && !Object.keys(f).some((k) => k !== "still"))
     return generate(data, model, portfolio);
+  const { generateCustom } = await import("./pdf-custom");
   const m = {
     ...model,
     color: f.color || model.color,
     photo: f.photo || model.photo,
   };
-  const prefs = { ...f, order: f.order || defaultOrder(model) };
+  const prefs = { ...f, order: layoutOrder(model, f.order) };
+  const points = f.points ?? m.size;
   const render = (spacing, size) =>
     generateCustom(data, { ...m, size }, portfolio, { ...prefs, spacing });
   if (f.density === "fit") {
-    const regular = await render(1, m.size);
+    const regular = await render(1, points);
     const pages = async (bytes) => {
       const doc = await openPDF(bytes.slice());
       try {
@@ -131,13 +218,13 @@ export async function printBytes(data, model, portfolio, format) {
     if (count < 2) return regular;
     const shorter = await render(
       0.92,
-      Math.min(m.size, Math.max(9.5, m.size - 0.5)),
+      f.points ?? Math.min(m.size, Math.max(minSize, m.size - 0.5)),
     );
     return (await pages(shorter)) < count ? shorter : regular;
   }
   return render(
     f.density === "airy" ? 1.13 : f.density === "compact" ? 0.92 : 1,
-    m.size,
+    points,
   );
 }
 export async function inspectPDF(doc) {

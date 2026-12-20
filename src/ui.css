@@ -1802,3 +1802,1051 @@ html.contrast :focus-visible,
   color: #12211b;
   font-weight: 650;
 }
+
+.codeHeading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 0;
+}
+.codeHeading small {
+  color: #096343;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+.paperBuddy {
+  flex: none;
+  width: 59.5px;
+  height: 66px;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  mix-blend-mode: multiply;
+}
+.authBox.codePanel #otp {
+  font:
+    800 clamp(19px, 5vw, 23px) Jakarta,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.13em;
+  padding-inline: 6px;
+  min-height: 62px;
+  border: 1.5px solid #87cbb0;
+  border-radius: 16px;
+}
+.authBox.codePanel #otp[aria-invalid="true"] {
+  border-color: #b63d25;
+}
+.codePanel label {
+  min-width: 0;
+}
+.codeHelp {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.codeHelp summary {
+  padding: 12px 4px;
+  font-weight: 650;
+  color: #086443;
+  cursor: pointer;
+}
+.codeHelp p {
+  padding: 2px 4px 12px;
+}
+.codePanel button[data-action="auth:resend"] {
+  background: #e3f5ec;
+  color: #095c41;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .codePanel .paperBuddy {
+    animation: paperHello 0.46s ease-out;
+  }
+  @keyframes paperHello {
+    0% {
+      transform: translateY(4px);
+    }
+    55% {
+      transform: translateY(-3px);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+}
+
+.writingModes {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  background: #f2eee4;
+  border-radius: 22px;
+}
+.writingModes button {
+  flex: 1;
+  padding: 8px;
+  background: transparent;
+  font-size: 15px;
+}
+.writingModes button[aria-pressed="true"] {
+  background: white;
+  color: #095c41;
+  box-shadow: 0 3px 9px #12211b13;
+}
+main[data-screen="suggest"] .panel {
+  border-radius: 24px;
+}
+main[data-screen="suggest"] .suggest {
+  background: var(--t);
+}
+main[data-screen="suggest"] .suggest b {
+  color: #086443;
+}
+#pickedCount {
+  margin: 0;
+  color: #095c41;
+  font-weight: 650;
+}
+.activityChoices button {
+  display: inline-flex;
+  gap: 6px;
+  min-height: 56px;
+  padding: 10px 14px;
+}
+.activityChoices button[aria-pressed="true"] {
+  background: var(--t);
+  border-color: var(--a);
+  color: #095c41;
+}
+.activityChoices svg {
+  width: 18px;
+  height: 18px;
+}
+main.p :is(.activityChoices, .writingModes) button[aria-pressed="true"],
+main.p[data-screen="suggest"] .suggest b,
+main.p #pickedCount {
+  color: #91331d;
+}
+.dataGuide button[data-tip] {
+  text-align: left;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  font:
+    500 15px/1.5 Inter,
+    sans-serif;
+}
+.dataGuide button[data-tip] small {
+  font:
+    800 14px Jakarta,
+    sans-serif;
+  color: #086443;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .activityChoices [aria-pressed="true"] svg,
+  html:not(.quiet) .writingModes [aria-pressed="true"] {
+    animation: writingPick 0.23s cubic-bezier(0.23, 0.73, 0.3, 1.3);
+  }
+  @keyframes writingPick {
+    from {
+      transform: translateY(2px) scale(0.95);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+/* Revisão local do currículo */
+.importReview {
+  overscroll-behavior: contain;
+  padding: 0;
+}
+.importReview[open] {
+  display: flex;
+  flex-direction: column;
+}
+.importFields {
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 20px;
+  min-height: 0;
+}
+.importFields > * + * {
+  margin-top: 14px;
+}
+.importReview .importFields {
+  margin-bottom: 0;
+}
+.importActions {
+  display: flex;
+  padding: 14px 20px;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+.importActions button {
+  padding-inline: 9px;
+  font-size: 15px;
+  min-width: 0;
+}
+.importActions button[data-dismiss]:not(:only-child) {
+  width: auto;
+  flex: none;
+}
+@media (max-height: 400px) {
+  .importReview[open] {
+    display: block;
+  }
+}
+.importReview h2:focus {
+  outline: none;
+}
+.importReview section {
+  border-radius: 24px;
+  padding: 12px;
+  background: white;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  box-shadow: 0 4px 16px #12211b09;
+}
+.importReview .existing {
+  padding: 0 6px;
+  font-size: 15px;
+}
+.importReview .existing p {
+  white-space: pre-wrap;
+  max-height: 9em;
+  overflow: auto;
+  margin-top: 4px;
+  color: var(--ink);
+}
+.importReview textarea {
+  display: block;
+  min-height: 56px;
+  max-height: 12em;
+  field-sizing: content;
+}
+.importReview :is(textarea, select):focus {
+  outline: 2px solid var(--a);
+}
+.importReview small[role="status"] {
+  margin: 0;
+  padding: 12px;
+  background: var(--cream);
+  border-radius: 14px;
+  color: var(--ink);
+}
+.importReview small:empty,
+.importReview [hidden] {
+  display: none;
+}
+.importReview > :last-child {
+  margin: 0;
+}
+.importReview .primary {
+  color: var(--ink);
+}
+
+.importReview .primary:disabled {
+  opacity: 1;
+  background: var(--t);
+  color: var(--muted);
+  box-shadow: none;
+}
+.importReview select {
+  padding-inline: 8px;
+}
+
+.checkPhoto canvas {
+  display: block;
+  width: 100%;
+  height: min(32dvh, 305px);
+  object-fit: contain;
+  border-radius: 24px;
+  background: white;
+}
+.checkPhoto button:last-child {
+  margin: 0;
+}
+.readOrder,
+.readCheck {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 16px;
+  background: white;
+  border-radius: 24px;
+  scroll-margin-top: 20px;
+}
+.readOrder .writingModes button {
+  min-width: 0;
+}
+.readCheck .chips button {
+  max-width: 100%;
+  background: var(--t);
+  text-align: left;
+  min-width: 0;
+}
+.readCheck .chips svg {
+  width: 18px;
+}
+#original {
+  scroll-margin-block: 16px;
+}
+
+.studio[open] {
+  padding-inline: 20px;
+}
+.studio h2 small {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.studio .printTools {
+  display: grid;
+  gap: 8px;
+  border-radius: 24px;
+  background: white;
+  padding: 10px 12px;
+}
+.studio [hidden],
+.studio .fitNote:empty {
+  display: none;
+}
+.studio .fontScale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 65px 56px;
+  gap: 4px;
+  align-items: center;
+}
+.studio .fontScale b {
+  padding-left: 3px;
+  font-size: 15px;
+}
+.studio .fontScale output {
+  text-align: center;
+  font: 800 16px Jakarta;
+  font-variant-numeric: tabular-nums;
+}
+.studio .fontScale button,
+.studio .leafNav button {
+  width: 56px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--t);
+}
+.studio [data-fit] {
+  background: var(--t);
+  color: var(--ink);
+}
+.studio .fitNote {
+  margin: 0 5px 6px;
+}
+.studio .leafNav:not([hidden]) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0 0;
+  font: 800 15px Jakarta;
+}
+.studio .leafNav span {
+  min-width: 76px;
+  text-align: center;
+}
+.studio .leafNav button {
+  background: white;
+}
+.studio .studioPane:has(.leafNav:not([hidden])) .stage {
+  height: clamp(130px, 26dvh, 265px);
+}
+.studio .magnify {
+  top: 14px;
+  bottom: auto;
+  right: 8px;
+}
+.studio .sequence .groupLabel {
+  margin-block: 14px 6px;
+  font-weight: 700;
+}
+.studio .sequence b small {
+  margin: 0;
+}
+.studio .sequence button {
+  width: 56px;
+  min-height: 56px;
+}
+.studio summary {
+  min-height: 56px;
+  padding-block: 16px;
+}
+.studio .sequence b {
+  min-width: 0;
+}
+@media (max-width: 365px) {
+  .studio .fontScale {
+    grid-template-columns: 56px 1fr 56px;
+  }
+  .studio .fontScale b {
+    grid-column: 1/-1;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .studio .stage:not(.expanded) canvas {
+    animation: studioSheet 0.2s ease-out;
+    transform-origin: top left;
+  }
+}
+@keyframes studioSheet {
+  from {
+    opacity: 0.7;
+    transform: perspective(720px) rotateY(-7deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.studio .leafNav[hidden],
+.studio [role="status"]:empty {
+  display: none;
+}
+.studio header h2 {
+  min-width: 0;
+}
+.studio header button {
+  flex: none;
+}
+.studio .fontScale output {
+  font-size: 15px;
+}
+.studio .leafNav span::before {
+  content: "A4 · ";
+  font-weight: 500;
+}
+
+/* Perfil e editor compartilham os mesmos registros. */
+.recordGroup,
+.recordPick,
+.recordCard,
+.recordFields,
+.recordSuggestion {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.recordGroup {
+  scroll-margin-block: 20px;
+}
+.recordPick {
+  gap: 12px;
+}
+.recordPick .paperLabel small {
+  white-space: pre-line;
+}
+.recordGroup .recordAdd,
+.recordForm [data-suggest],
+.recordSuggestion [data-accept] {
+  background: var(--t);
+  color: var(--ink);
+}
+.recordHeading,
+.recordActions,
+.recordCard > button,
+.recordSuggestion > div,
+.levelChoices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.recordHeading {
+  justify-content: space-between;
+}
+.recordHeading > span {
+  font: 800 14px Jakarta;
+  min-width: 32px;
+  padding: 5px 9px;
+  text-align: center;
+  background: var(--t);
+  border-radius: 18px;
+}
+.recordCard {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: white;
+  gap: 0;
+}
+.recordCard > button {
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 6px;
+  width: 100%;
+}
+.recordCard > button > span {
+  min-width: 0;
+}
+.recordCard > button small {
+  white-space: pre-wrap;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.recordCard svg,
+.recordAdd svg,
+.recordForm svg {
+  width: 20px;
+  height: 20px;
+}
+.recordActions {
+  border-top: 1px solid var(--line);
+  gap: 0;
+}
+.recordActions button {
+  width: 56px;
+  padding-inline: 6px;
+}
+.recordActions button:last-child {
+  margin-left: auto;
+  width: auto;
+  font-size: 14px;
+}
+.fold .recordGroup {
+  margin-bottom: 16px;
+}
+.fold .recordGroup label {
+  margin-bottom: 0;
+}
+.fold .recordCard {
+  padding-inline: 8px;
+}
+.fold .recordActions button:not(:last-child) {
+  width: 44px;
+}
+.recordForm[open] {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 480px);
+  max-height: 94dvh;
+}
+.recordForm header {
+  padding: 18px 20px 10px;
+  margin: 0;
+  flex: none;
+}
+.recordForm header h2 {
+  font-size: 21px;
+}
+.recordForm header button {
+  width: 56px;
+  flex: none;
+}
+.recordForm form {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.recordFields {
+  padding: 8px 20px 16px;
+  gap: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+.recordDates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.recordDates + small {
+  margin-top: -8px;
+}
+.recordForm [hidden],
+.recordForm [role="alert"]:empty {
+  display: none;
+}
+.recordForm footer {
+  background: var(--cream);
+  padding: 12px 20px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.recordForm footer small {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.recordForm .primary {
+  color: var(--ink);
+}
+.recordForm textarea {
+  margin-bottom: 0;
+  display: block;
+  field-sizing: content;
+  max-height: 35dvh;
+}
+.recordForm :is(input, textarea):focus-visible {
+  outline-color: var(--a);
+}
+.recordForm fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.recordForm legend {
+  font-weight: 650;
+  font-size: 15px;
+  padding: 0 0 8px;
+}
+.levelChoices {
+  gap: 6px;
+}
+.levelChoices button {
+  padding-inline: 0;
+  min-width: 0;
+}
+.levelChoices [aria-pressed="true"] {
+  background: var(--t);
+  box-shadow: inset 0 0 0 2px var(--a);
+}
+.recordExample,
+.recordSuggestion {
+  padding: 16px;
+  border-radius: 24px;
+  background: white;
+}
+.recordExample p {
+  white-space: pre-wrap;
+  margin-top: 6px;
+  color: var(--ink);
+}
+.recordSuggestion {
+  background: var(--t);
+}
+.recordSuggestion [data-accept] {
+  background: var(--a);
+}
+.recordSuggestion [data-original] {
+  background: transparent;
+}
+.recordSuggestion > div {
+  flex-wrap: wrap;
+}
+.recordSuggestion > div button {
+  flex: 1;
+  padding-inline: 8px;
+}
+@media (max-width: 355px) {
+  .recordActions button:not(:last-child) {
+    width: 48px;
+  }
+  .recordForm .recordDates input {
+    padding-inline: 8px;
+  }
+  .recordSuggestion > div button {
+    font-size: 14px;
+  }
+}
+@media (max-height: 450px) {
+  .recordForm[open],
+  .recordForm form {
+    display: block;
+  }
+  .recordFields {
+    overflow: visible;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .levelChoices [aria-pressed="true"] {
+    animation: levelChoice 0.23s ease-out;
+  }
+}
+@keyframes levelChoice {
+  50% {
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
+/* Galeria de trabalhos */
+.workManager,
+.workCard,
+.workPool {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.workManager {
+  scroll-margin: 20px;
+}
+.workManager svg,
+.projectForm svg {
+  width: 21px;
+  height: 21px;
+}
+.workAdd,
+.projectForm .workAdd {
+  background: var(--t);
+  color: var(--ink);
+}
+.workCard {
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  background: white;
+  gap: 8px;
+}
+.workCard > button {
+  padding: 0;
+  text-align: left;
+  justify-content: space-between;
+}
+.workCard > button span {
+  flex: 1;
+  min-width: 0;
+}
+.workCard img {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+.workCard > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.workCard > div button {
+  padding: 0;
+  min-width: 40px;
+  flex: 1;
+  font-size: 14px;
+  gap: 6px;
+}
+.workCard > div button:first-child {
+  flex: 3;
+  min-width: 0;
+  background: var(--cream);
+}
+.workCard > div button[aria-pressed="true"] {
+  background: var(--t);
+}
+.workCard > div button:last-child {
+  margin-left: auto;
+}
+.workOrder,
+.workPool > div {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+}
+.workOrder:empty,
+.workPool:empty,
+.projectForm [hidden] {
+  display: none;
+}
+.workOrder > div,
+.workPool button {
+  position: relative;
+  background: white;
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 0;
+}
+.workOrder img,
+.workPool img {
+  display: block;
+  width: 100%;
+  height: 138px;
+  object-fit: contain;
+}
+.workOrder b,
+.workPool svg {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: var(--cream);
+  padding: 4px 10px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+.workPool svg {
+  padding: 6px;
+  width: 32px;
+  height: 32px;
+}
+.workOrder > div > div {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+}
+.workOrder button {
+  padding: 0;
+  flex: 1;
+}
+.workPool > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.workPool img {
+  height: 84px;
+  object-fit: cover;
+}
+.projectForm .paperCheck {
+  margin: 0;
+}
+.projectForm [data-preview] {
+  scroll-margin-block: 14px;
+}
+.projectForm .recordFields {
+  padding-bottom: 24px;
+}
+@media (max-width: 380px) {
+  .workCard > div button:first-child {
+    flex-direction: column;
+    font-size: 12px;
+  }
+  .workOrder img {
+    height: 150px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .workCard [aria-pressed="true"] svg,
+  html:not(.quiet) .workPool button:active svg {
+    animation: levelChoice 0.22s ease-out;
+  }
+}
+.projectForm .recordFields {
+  grid-auto-rows: max-content;
+}
+.projectForm .paperMark svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* Movimento do portfólio */
+.studio .motionOptions {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  background: white;
+  border-radius: 24px;
+  min-width: 0;
+}
+.studio .motionOptions[hidden] {
+  display: none;
+}
+.motionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.studio .motionHeading button {
+  font-size: 14px;
+  width: auto;
+  padding: 8px;
+  color: #96331f;
+  gap: 6px;
+}
+.motionHeading svg {
+  width: 18px;
+  height: 18px;
+}
+.motionButtons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.motionButtons button {
+  padding: 10px 2px;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.motionButtons button svg {
+  width: 22px;
+  height: 22px;
+}
+.motionButtons button[aria-pressed="true"] {
+  background: var(--t);
+  box-shadow: inset 0 0 0 2px var(--a);
+}
+.motionButtons button[aria-pressed="true"] svg {
+  color: #a13621;
+}
+.motionOptions [data-motion-help] {
+  margin: 0;
+}
+.motionOptions label.part.paperCheck {
+  padding: 12px;
+  gap: 10px;
+}
+.motionOptions .paperLabel {
+  font-size: 14px;
+}
+.motionOptions .paperMark svg {
+  width: 24px;
+  height: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .motionButtons [aria-pressed="true"] svg {
+    animation: levelChoice 0.25s ease-out;
+  }
+  html:not(.quiet) [data-replay]:active svg {
+    rotate: -70deg;
+    transition: rotate 0.16s ease;
+  }
+}
+
+/* Cópias locais e recuperação de rascunhos */
+[data-action="rescue"][hidden] {
+  display: none;
+}
+main[data-screen="trash"] {
+  --a: #0fa36b;
+  --t: #e3f5ec;
+}
+.discardInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.discardInfo small {
+  margin: 0;
+}
+.discardInfo i,
+.copyIcon,
+.emptyTrash i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  flex: none;
+  background: #e3f5ec;
+  color: #076e4a;
+}
+.emptyTrash {
+  text-align: center;
+  justify-items: center;
+  padding-block: 32px;
+}
+.discarded h2 + small {
+  margin-top: -6px;
+}
+.draft button.danger,
+.draft button.discardAction {
+  background: transparent;
+  color: #99361e;
+}
+.localCopy .copyPick {
+  position: relative;
+  display: grid;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  border: 1.5px dashed #0a8057;
+  border-radius: 18px;
+  background: white;
+  min-height: 68px;
+  padding: 12px;
+  color: #076e4a;
+  font: 800 16px Jakarta;
+}
+.localCopy .copyPick:focus-within {
+  outline: 3px solid #0fa36b;
+}
+.copyPick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.copyPick span {
+  pointer-events: none;
+  min-width: 0;
+}
+.localCopy input[type="password"] {
+  min-height: 56px;
+}
+.localCopy [role="status"] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.localCopy button:last-child {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) :is(.discarded, .emptyTrash, .localCopy[open] .copyIcon) {
+    animation: recoverPaper 0.28s cubic-bezier(0.19, 0.78, 0.22, 1);
+  }
+}
+@keyframes recoverPaper {
+  from {
+    opacity: 0.35;
+    transform: translateY(8px) rotate(-1deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Keep page positions stable when sheets enter and leave the preview. */
+#preview .pageSlot {
+  width: min(100%, calc(clamp(240px, 100dvh - 510px, 520px) * 0.7071));
+}
+.models.p #preview .pageSlot {
+  width: min(100%, calc(clamp(250px, 100dvh - 520px, 520px) * 0.7071));
+}
+.pageSlot {
+  aspect-ratio: 953 / 1348;
+  position: relative;
+  background: white;
+  box-shadow: 0 6px 18px #12211b22;
+}
+.pageSlot::before {
+  content: attr(data-page);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+#preview .pageSlot canvas,
+.zoomSheets .pageSlot canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  box-shadow: none;
+}
+.zoomSheets {
+  max-height: 78dvh;
+  overscroll-behavior: contain;
+}
+.zoomSheets > .pageSlot,
+.zoomSheets > canvas {
+  width: 850px;
+  max-width: none;
+  margin: 10px auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .models #preview > .pageSlot:first-child {
+    animation: paper-in 0.28s cubic-bezier(0.2, 0.76, 0.25, 1);
+    transform-origin: left center;
+  }
+}

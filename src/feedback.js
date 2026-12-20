@@ -29,7 +29,7 @@ export function ask(title, body, label) {
 const reduced = () =>
   document.documentElement.classList.contains("quiet") ||
   matchMedia("(prefers-reduced-motion: reduce)").matches;
-export function celebrate(icon, flight = false) {
+export function celebrate(icon, flight = false, container = document.body) {
   const el = document.createElement("div");
   el.className = "celebrate" + (flight ? " fly" : "");
   el.innerHTML = icon;
@@ -39,7 +39,7 @@ export function celebrate(icon, flight = false) {
       paper.style.setProperty("--angle", (i * 360) / 14 + "deg");
       el.append(paper);
     }
-  document.body.append(el);
+  container.append(el);
   setTimeout(() => el.remove(), 820);
 }
 document.addEventListener("pointerdown", (e) => {
@@ -49,6 +49,6 @@ document.addEventListener("pointerdown", (e) => {
   ring.className = "ring";
   ring.style.left = e.clientX + "px";
   ring.style.top = e.clientY + "px";
-  document.body.append(ring);
+  (btn.closest("dialog") || document.body).append(ring);
   setTimeout(() => ring.remove(), 400);
 });

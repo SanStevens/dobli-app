@@ -1,0 +1,158 @@
+import { build } from "esbuild";
+import { packedCatalog } from "./catalog-build.mjs";
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const out = await build({
+  stdin: {
+    contents: `
+import {website,design} from "./src/catalog";
+import {site} from "./src/site";
+import {printBytes,inspectPDF} from "./src/format";
+import {openPDF} from "./src/read";
+window.api={site,website,design,printBytes,openPDF,inspectPDF}
+`,
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  write: false,
+  minify: true,
+  loader: {
+    ".gz": "binary",
+    ".woff2": "dataurl",
+    ".png": "dataurl",
+    ".ttf": "binary",
+    ".css": "text",
+  },
+  define: {
+    CATALOG_DATA: JSON.stringify(packedCatalog()),
+    TEST_MODE: "false",
+    OCR_WORKER: '""',
+    PUBLISH_URL: '""',
+  },
+});
+const b = await chromium.launch({
+  executablePath: process.env.CHROMIUM,
+  args: ["--no-sandbox"],
+});
+try {
+  const engine = await b.newPage({ offline: true }),
+    p = await b.newPage({
+      offline: true,
+      viewport: { width: 360, height: 760 },
+      reducedMotion: "reduce",
+    });
+  const problems = [];
+  p.on("pageerror", (e) => problems.push(e.message));
+  p.setDefaultTimeout(4400);
+  await engine.addScriptTag({ content: out.outputFiles[0].text });
+  await engine.evaluate(() => {
+    const gallery = ["#ff6b4a", "#0fa36b", "#12211b", "#fff8ec"].map(
+      (clr, i) => {
+        const c = document.createElement("canvas");
+        c.width = i === 0 ? 400 : 240;
+        c.height = 300;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = clr;
+        ctx.fillRect(0, 0, c.width, 300);
+        return c.toDataURL("image/jpeg");
+      },
+    );
+    window.sample = {
+      name: "Lia Duarte",
+      role: "Design",
+      gallery,
+      bio: "Design de interiores e estampas",
+      works: [
+        {
+          title: "Jardim",
+          description: "Padrão floral e formas",
+          count: 3,
+          compare: true,
+        },
+        {
+          title: "Estúdio",
+          description: "Teste da galeria",
+          count: 1,
+          compare: false,
+        },
+      ],
+    };
+  });
+  let pages = 0;
+  for (let id = 0; id < 26; id++) {
+    const result = await engine.evaluate(async (id) => {
+      const { website, site, design, printBytes, openPDF, inspectPDF } =
+        window.api;
+      const style = design(true, id),
+        { works, ...legacy } = window.sample;
+      if (website(legacy, style) !== site(legacy, style.layout))
+        throw Error("Modelo anterior alterado");
+      const html = website(
+        { ...window.sample, projects: id % 2 ? "Texto anterior" : "" },
+        style,
+      );
+      const doc = await openPDF(
+        await printBytes(
+          window.sample,
+          style.print,
+          true,
+          id % 2 ? { font: "lora", points: 11 } : {},
+        ),
+      );
+      try {
+        const checks = await inspectPDF(doc);
+        let text = "";
+        for (let j = 1; j <= doc.numPages; j++)
+          text += (await (await doc.getPage(j)).getTextContent()).items
+            .map((i) => i.str)
+            .join(" ");
+        return { html, checks, text };
+      } finally {
+        await doc.destroy();
+      }
+    }, id);
+    if (result.checks.warnings.length)
+      problems.push([id, result.checks.warnings]);
+    for (const term of ["Antes", "Depois", "Jardim", "Estúdio"])
+      assert.ok(result.text.includes(term), id + " " + term);
+    pages += result.checks.pages;
+    await p.goto("about:blank");
+    await p.setContent(result.html);
+    if (id === 5) await p.click('.desk [data-open="fotos"]');
+    if (id === 11) await p.click('[data-panel="fotos"]');
+    assert.equal(await p.locator(".workStory").count(), 2);
+    const input = p.locator(".splitView input");
+    await input.press("ArrowLeft");
+    assert.equal(
+      await p
+        .locator(".splitView")
+        .evaluate((n) => n.style.getPropertyValue("--cut")),
+      "49%",
+    );
+    for (const width of [360, 1200]) {
+      await p.setViewportSize({ width, height: 780 });
+      const status = await p.evaluate(() =>
+        [
+          document.documentElement,
+          ...document.querySelectorAll(
+            ".workStory,.workDeck,.splitView,.workMedia",
+          ),
+        ]
+          .filter((n) => !n.clientWidth || n.scrollWidth > n.clientWidth + 3)
+          .map((n) => [n.className, n.clientWidth, n.scrollWidth]),
+      );
+      if (status.length) problems.push([id, width, status]);
+    }
+    await p.setViewportSize({ width: 360, height: 760 });
+    if (id % 5 === 0) console.log(id);
+  }
+  console.log(
+    "26 sites, 26 PDFs,",
+    pages,
+    "páginas",
+    JSON.stringify(problems).slice(0, 1500),
+  );
+  assert.deepEqual(problems, []);
+} finally {
+  await b.close();
+}

@@ -1,0 +1,18 @@
+{
+  "confirmation": {
+    "subject": "Confirme seu e-mail no Dobli",
+    "label": "Cadastro",
+    "title": "Confirme seu e-mail",
+    "body": "Volte ao Dobli, digite o código abaixo e toque em <strong>Confirmar e entrar</strong>.",
+    "resume": "Confirmar meu cadastro",
+    "safety": "Se você não tentou criar uma conta, ignore esta mensagem."
+  },
+  "recovery": {
+    "subject": "Seu código para recuperar a senha do Dobli",
+    "label": "Recuperação de senha",
+    "title": "Escolha uma nova senha",
+    "body": "Volte ao Dobli, digite o código abaixo e toque em <strong>Verificar código</strong>. Depois, escolha uma nova senha.",
+    "resume": "Recuperar minha senha",
+    "safety": "Se você não pediu a troca, ignore esta mensagem. Sua senha continua a mesma."
+  }
+}

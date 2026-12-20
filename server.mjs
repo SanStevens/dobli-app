@@ -1,5 +1,20 @@
+import { motionScript } from "./src/motion-script.mjs";
 import { behavior } from "./src/interactive.mjs";
-const digest = createHash("sha256").update(behavior).digest("base64");
+import { workBehavior } from "./src/work-interaction.mjs";
+const scripts = [behavior, workBehavior]
+  .flatMap((code) => [
+    code,
+    code.replace(
+      "const reduce=matchMedia('(prefers-reduced-motion: reduce)')",
+      "const reduce={matches:true}",
+    ),
+  ])
+  .concat(motionScript)
+  .map(
+    (code) =>
+      "'sha256-" + createHash("sha256").update(code).digest("base64") + "'",
+  )
+  .join(" ");
 // Optional local publishing service. Serve from a dedicated origin behind HTTPS.
 import http from "node:http";
 import fs from "node:fs/promises";
@@ -30,7 +45,7 @@ const server = http.createServer(async (req, res) => {
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
-      "Content-Security-Policy": `script-src 'sha256-${digest}'; default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox`,
+      "Content-Security-Policy": `script-src ${scripts}; default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox`,
     });
     res.end(body);
   };

@@ -1,6 +1,25 @@
 import { packedCatalog } from "./catalog-build.mjs";
 import { build } from "esbuild";
 import fs from "node:fs";
+// Bundle the renderer once in the standalone HTML, without external scripts.
+const printBundle = await build({
+  stdin: {
+    contents:
+      'export {generate} from "./src/pdf";export {generateCustom} from "./src/pdf-custom";',
+    resolveDir: process.cwd(),
+  },
+  target: "es2020",
+  write: false,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  globalName: "printAPI",
+  loader: { ".ttf": "binary" },
+});
+const factory =
+  "function dobliPrintFactory(){" +
+  printBundle.outputFiles[0].text +
+  "\nreturn printAPI;}\n";
 for (const entry of ["app", "admin"]) {
   let out = await build({
     target: "es2020",
@@ -12,9 +31,39 @@ for (const entry of ["app", "admin"]) {
       ".gz": "binary",
       ".woff2": "dataurl",
       ".png": "dataurl",
+      ".webp": "dataurl",
       ".ttf": "binary",
       ".css": "text",
     },
+    banner: entry === "app" ? { js: factory } : {},
+    plugins:
+      entry === "app"
+        ? [
+            {
+              name: "offline-pdf",
+              setup(b) {
+                b.onResolve({ filter: /^\.\/pdf(-custom)?$/ }, (args) => ({
+                  path: args.path,
+                  namespace: "offline-pdf",
+                }));
+                b.onLoad({ filter: /.*/, namespace: "offline-pdf" }, (args) => {
+                  const method = args.path.endsWith("custom")
+                    ? "generateCustom"
+                    : "generate";
+                  return {
+                    contents:
+                      'import {requestPrint} from "./src/print-client";export const ' +
+                      method +
+                      '=(...args)=>requestPrint("' +
+                      method +
+                      '",args);',
+                    resolveDir: process.cwd(),
+                  };
+                });
+              },
+            },
+          ]
+        : [],
     define: {
       CATALOG_DATA: JSON.stringify(packedCatalog()),
       TEST_MODE: JSON.stringify(process.env.TEST_MODE === "1"),
@@ -33,7 +82,9 @@ for (const entry of ["app", "admin"]) {
     },
   });
   let html =
-    '<!DOCTYPE html><html lang="pt-BR"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dobli</title><body><main></main><script>' +
+    '<!DOCTYPE html><html lang="pt-BR"><meta charset=utf-8>' +
+    (entry === "app" ? '<meta name="color-scheme" content="only light">' : "") +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Dobli</title><body><main></main><script>' +
     out.outputFiles[0].text.replace(/<\/script/gi, "<\\/script") +
     "</script></body></html>";
   fs.mkdirSync("build", { recursive: true });

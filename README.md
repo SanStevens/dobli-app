@@ -9,9 +9,117 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Interface do ciclo 5.5
+
+A cada abertura, o logo dá lugar à primeira das três boas-vindas. **Continuar** avança uma etapa e **Pular** abre o início. O fluxo é o mesmo com sessão retomada, rascunhos ou redução de movimento. Use `npm run test:welcome` para verificar as pausas sem interação, os toques e a reabertura com um rascunho.
+
+A tela inicial mostra as duas ações de criação. O último rascunho aparece quando há um documento salvo no perfil atual. A barra inferior reúne **Início**, **Meus documentos** e **Ajuda**. Durante a edição, os controles da própria etapa ficam disponíveis.
+
+Na prévia, toque no outro tipo de documento para escolher quais informações aproveitar. A pessoa confirma a criação e seleciona os dados. O original continua na biblioteca. A tela **Pronto para mostrar!** reúne as opções de PDF e WhatsApp. No portfólio, **Salvar meu site** gera o HTML e **Compartilhar meu site** permite informar um endereço. No Android nativo, escolha a pasta de destino para salvar o site ou PDF. Ao abrir a versão HTML em um navegador, confira a pasta de downloads. Se o visualizador de arquivos bloquear o download, abra o Dobli no navegador.
+
+O endereço sugerido a partir do nome vem marcado como prévia. A cópia dessa sugestão exige confirmação e inclui um aviso. Para usar o QR code ou enviar o link pelo WhatsApp, a pessoa precisa informar um endereço HTTPS publicado ou confirmar uma publicação em uma instalação com o serviço configurado. O Dobli verifica o formato do endereço sem consultar o site externo. O endereço informado é guardado no rascunho local e desvinculado ao mudar o conteúdo ou modelo. Remover um endereço externo não apaga o site.
+
+Use `npm run test:finish` com `CHROMIUM` configurado para testar os arquivos gerados, a correspondência entre QR code, cópia e compartilhamento, a retomada do rascunho e a troca de modelo. O teste simula o compartilhamento sem enviar arquivos ou mensagens.
+
+As ilustrações de `assets/poses` vêm das referências fornecidas pelo projeto. O módulo `src/visual.js` usa as rotas do editor e o estado do perfil atual. Os estilos de `src/visual.css` ficam na interface. O ciclo não altera o modelo de armazenamento, o catálogo nem o conteúdo de arquivos exportados.
+
+Para verificar a interface, use Node 24 com `CHROMIUM` apontando para o executável do navegador e rode `npm run test:visual`. O teste percorre as telas sem rede, verifica 320, 360, 390 e 430 px e testa retomada, cancelamento, criação nos dois sentidos, preservação dos dados aprovados, QR code e redução de movimento. Para gerar capturas de revisão em `build/`, use `SHOTS=1 npm run test:visual`.
+
+## Importação e perfil na versão 5.5.3
+
+Ao atualizar um currículo, confira os campos antes de aceitar. O leitor usa os títulos, as datas e a descrição de cada entrada para separar formação, cursos e experiência. Em seções mistas, títulos ambíguos podem precisar de ajuste. Os endereços encontrados no texto e nos links clicáveis do PDF ficam desmarcados para revisão. O aplicativo não acessa esses endereços durante a leitura.
+
+As sugestões de profissão e área consideram o conteúdo aprovado. Digitar muda a marcação da profissão. Tocar de novo desmarca a opção. Se você escolher uma área manualmente, ela será mantida quando trocar de profissão. Abra **Ver mais profissões** ou **Ver mais áreas** para acessar as demais opções.
+
+Em **Prévia ao vivo**, toque em **Modelo atual** para abrir a lista ou escolha uma miniatura. Use **Ajustes** para personalizar o documento. O mascote aparece enquanto o aplicativo monta a prévia. O HTML inclui um gerador local de PDF que roda em segundo plano quando o navegador permite. Ao sair da tela, o aplicativo descarta o cache de miniaturas e de versões de teste dos modelos.
+
+Com `CHROMIUM` configurado, rode `npm run test:profile` para testar um PDF fictício desde a importação até o arquivo final. Use `NO_WORKER=1 npm run test:profile` para simular um navegador que bloqueia o processamento em segundo plano.
+
+## Desempenho das prévias
+
+As ferramentas de PDF e leitura de fotos são iniciadas sob demanda. Em documentos longos, o editor desenha as páginas próximas à tela e libera as demais. A galeria usa imagens menores nas miniaturas e mantém a resolução do documento na prévia principal e na exportação.
+
+Com Node 24 e `CHROMIUM` configurado, execute `npm run test:performance` para testar os 26 portfólios com 12 fotos e um currículo de cinco páginas. Veja [as medições e o roteiro de testes](docs/Dobli-Desempenho.md).
+
+## Recuperação de documentos
+
+Abra o ícone de perfil e toque em **Meus documentos**. Em **Currículos** ou **Portfólios**, use **Baixar cópia** para criar um arquivo editável com senha. Em outro aparelho, toque em **Abrir uma cópia**. O Dobli pede confirmação antes de salvar um documento novo.
+
+<p>
+<img src="docs/recuperar.png" width="215" alt="Meus documentos com as opções Abrir uma cópia e Ver lixeira">
+<img src="docs/copia-local.png" width="215" alt="Criação de uma cópia local com senha">
+<img src="docs/lixeira.png" width="215" alt="Restauração e exclusão definitiva de um currículo na lixeira">
+</p>
+
+A lixeira preserva as fotos e o histórico até a exclusão definitiva ou a limpeza do espaço. O [guia do editor](docs/Dobli-Editor.md) explica o que entra no arquivo e como salvar uma edição em conflito. Com Node 24 e `CHROMIUM` configurado, execute `npm run test:recovery` para validar o fluxo offline.
+
+## Movimento dos portfólios
+
+Nos 26 modelos, abra **Personalizar → Movimento do site** e experimente **Suave** ou **Cinema**. Use **Rever** para repetir a entrada. Só **Aplicar alterações** guarda a escolha para aquela versão do modelo no documento. **Original** preserva a experiência anterior. O PDF continua estático.
+
+<p>
+<img src="docs/movimento-site.png" width="215" alt="Editor com a opção Cinema selecionada e o botão Rever">
+<img src="docs/exemplo-cinema.png" width="215" alt="Site de demonstração com o projeto Flor da manhã">
+</p>
+
+O [guia do editor](docs/Dobli-Editor.md) explica os gestos e a redução de movimento. Use `npm run test:site-motion` para verificar a prévia, a exportação e a retomada.
+
+## Galeria de trabalhos
+
+Em **Gerar meu Portfólio → Adicionar fotos dos meus trabalhos → Criar projeto**, escolha fotos e marque **Incluir no documento** antes de salvar. O site permite arrastar o divisor do antes e depois. No PDF, as fotos aparecem lado a lado. Confira o [guia da galeria](docs/Dobli-Editor.md) e use `npm run test:works` para validar a edição e os 26 modelos.
+
+<p>
+<img src="docs/projetos.png" width="215" alt="Seleção e ordem dos projetos">
+<img src="docs/comparacao-fotos.png" width="215" alt="Configuração da comparação de fotos">
+<img src="docs/projetos-site.png" width="215" alt="Exemplo no site exportado">
+</p>
+
+## Experiências e Meu Perfil Dobli
+
+Abra **Gerar meu Currículo → Escrever simples → Informar empresa e cargo**. Cadastre cada emprego separadamente. Ao criar o portfólio, use **Escolher informações** para levar só os itens desejados do perfil. Veja o [guia do editor](docs/Dobli-Editor.md) para testar a revisão, a ordenação e a recuperação dos dados.
+
+<p>
+<img src="docs/experiencia.png" width="215" alt="Cadastro de uma experiência em andamento">
+<img src="docs/experiencias.png" width="215" alt="Lista de experiências com edição e ordenação">
+<img src="docs/escolha-perfil.png" width="215" alt="Escolha de um emprego para o portfólio">
+</p>
+
+## Assistente de escrita
+
+Escolha **Responder tocando** para montar uma experiência com 60 atividades de nove áreas. Compare a versão em frase e em tópicos, edite ou mantenha seu texto. O assistente usa regras no aparelho e funciona sem conexão. Veja o [roteiro da etapa 07](docs/Dobli-Roadmap.md) e rode `npm run test:writing` com `CHROMIUM` apontando para o navegador.
+
+<p>
+<img src="docs/atividades.png" width="215" alt="Seleção de atividades de beleza no currículo">
+<img src="docs/escrita-portfolio.png" width="215" alt="Comparação do texto original com dois tópicos para o portfólio">
+</p>
+
+## Atualização de currículo
+
+Em **Confira seus dados**, toque em **Atualizar com outro currículo**. Compare o texto do arquivo com o que já está no rascunho. Marque os campos que quer usar e revise os avisos. A pessoa pode acrescentar experiências ao final ou substituir o texto atual. O arquivo original só vai para a biblioteca se a pessoa marcar essa opção.
+
+<p>
+<img src="docs/comparar-dados.png" width="215" alt="Comparação de um telefone e uma experiência com dados do arquivo">
+<img src="docs/acrescentar.png" width="215" alt="Experiência selecionada para acrescentar sem substituir a atual">
+</p>
+
+### Leitura de fotos e colunas
+
+Em **Tenho um currículo antigo**, autorize a leitura e escolha uma foto. Confira a orientação, use **Girar foto** ou **Aumentar o contraste** se precisar e toque em **Ler foto**. Os ajustes só afetam a cópia usada na leitura. Toque nos trechos destacados para revisar o texto.
+
+Se o Dobli identificar duas colunas e a ordem mudar, compare **Por colunas** com **Ordem original**. Cada opção mantém suas edições em separado. Só a versão visível segue para **Organizar meus dados**. A revisão final permite conferir os campos antes de aceitar. O reconhecimento pode errar e os avisos não identificam todos os erros.
+
+<p>
+<img src="docs/foto-leitura.png" width="215" alt="Prévia de uma foto de exemplo com contraste ajustado">
+<img src="docs/ordem-leitura.png" width="215" alt="Escolha entre a ordem original e a leitura por colunas">
+</p>
+
+Execute `npm run test:reading` com `CHROMIUM` configurado. O teste usa apenas arquivos fictícios, com o navegador sem conexão.
+
 ## Sincronização, acessibilidade e painel
 
 Veja o [guia de conexões](docs/Dobli-Conexoes.md). O comando `node build.mjs` gera o editor em `build/index.html` e o painel independente em `build/admin.html`. Apenas o editor entra no aplicativo móvel. O envio de documentos e de diagnósticos começa desligado. Para testar com serviços simulados, execute `npm run test:cycle` com CHROMIUM configurado.
+
+O painel permite criar uma conta, confirmar o e-mail, consultar a permissão de publicação e revisar as mudanças de cada versão. Veja [como autorizar a primeira conta](docs/Dobli-Conexoes.md#primeira-conta-editorial). Use `npm run test:panel` para testar cadastro, revogação de acesso, conflitos e telas de 320 a 1280 px com serviços simulados.
 
 <img src="docs/painel.jpg" width="740" alt="Estúdio de modelos com prévia de um currículo fictício">
 
@@ -19,7 +127,14 @@ Veja o [guia de conexões](docs/Dobli-Conexoes.md). O comando `node build.mjs` g
 
 Veja o [guia do editor](docs/Dobli-Editor.md) antes de atualizar um aparelho com rascunhos. A nova versão usa criptografia local. Versões antigas do app não leem os registros após a migração.
 
-<img src="docs/personalizar.png" width="240" alt="Janela de personalização do currículo com prévia A4">
+<p>
+<img src="docs/personalizar.png" width="230" alt="Editor com tamanho de texto e navegação entre folhas">
+<img src="docs/ajuste-a4.png" width="230" alt="Exemplo de ajuste de três para duas páginas antes da aprovação">
+</p>
+
+Os ajustes são independentes por documento, modelo e versão. Em **Personalizar**, experimente o tamanho de texto e a ordem das sete seções do PDF. Se houver várias folhas, use as setas e **Testar ajuste A4**. Confirme a prévia com **Aplicar alterações** ou feche a janela para descartar.
+
+O comando `npm run test:studio` verifica os controles, a troca de modelo, o recorte da foto, a retomada e a exportação. O comando `npm run test:a4` verifica os currículos com textos fictícios extensos e dois tamanhos de fonte. Use `CHROMIUM` para indicar o executável do navegador.
 
 Na tela de modelos, experimente **Personalizar**, **Sugestões** e **Conferir o PDF**. Com Node 24 e CHROMIUM configurado, use `npm run test:editor` para validar o editor, a importação interrompida e o ciclo da conta com dados fictícios. Para testar os modelos personalizados, execute `DOBLI_CUSTOM=1 node test.mjs` em um shell compatível.
 
@@ -30,6 +145,8 @@ O ícone de pessoa na tela inicial abre **Meu Perfil Dobli**. Salve as informaç
 Consulte os [12 itens implementados e o roteiro de validação](docs/Dobli-Estrutura.md). Com Node 24 e `CHROMIUM` configurado, execute `npm run test:workspace`. A variável opcional `DOBLI_PREVIOUS` aponta para o HTML da versão anterior e ativa a verificação de atualização.
 
 <img src="docs/perfil.png" width="240" alt="Perfil, documentos, arquivos e preferências">
+
+Use **Já tenho um código** para concluir o cadastro ou recuperar a senha mesmo depois de fechar o Dobli. Gere as duas mensagens em português com `npm run build:mail` e confira [a prévia e o roteiro de teste](docs/Dobli-Contas.md#e-mails-de-cadastro-e-recuperação). A geração local não altera as mensagens do Supabase.
 
 Confira a [configuração de autenticação](docs/Dobli-Contas.md) antes de liberar login social e recuperação por código.
 

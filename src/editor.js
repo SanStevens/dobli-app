@@ -1,3 +1,5 @@
+import { publicAddress } from "./links";
+import { publicWorks } from "./works.mjs";
 import * as lib from "./library";
 import { design, models, themes } from "./catalog";
 export const editorSteps = [
@@ -32,6 +34,7 @@ export function createEditor(ordered, clearCache) {
     subfilter: "",
     pdfView: false,
     imported: "",
+    readingInfo: null,
     chosen: false,
     label: "",
     current: "",
@@ -45,6 +48,7 @@ export function createEditor(ordered, clearCache) {
     deleteToken: "",
     link: "",
     published: "",
+    outdated: false,
   };
   // Keep the opened edition when comparing alternatives in this session.
   let openedDesign = null;
@@ -66,8 +70,10 @@ export function createEditor(ordered, clearCache) {
         .filter(Boolean)
         .join("\n"),
     };
+    delete data.records;
     delete data.courses;
     delete data.certificates;
+    publicWorks(data, editor.portfolio ? editor.hidden : []);
     if (editor.portfolio)
       for (const k of editor.hidden) {
         if (k === "gallery") data.gallery = [];
@@ -87,7 +93,9 @@ export function createEditor(ordered, clearCache) {
     raw: editor.raw,
     proposal: editor.proposal,
     imported: editor.imported,
+    readingInfo: editor.readingInfo,
     picked: [...editor.picked],
+    areaFromRole: editor.areaFromRole,
     model: editor.model,
     theme: editor.theme,
     chosen: editor.chosen,
@@ -153,6 +161,20 @@ export function createEditor(ordered, clearCache) {
       if (editor.chosen && editor.pinned) editor.previousDesign = editor.pinned;
       editor.pinned = style;
     }
+    // Never carry an external address over to a changed document or a copy.
+    if (editor.link && !editor.deleteToken) {
+      const saved = lib.find(editor.current);
+      if (
+        changed ||
+        !saved ||
+        saved.pinned?.key !== style.key ||
+        saved.pinned?.version !== style.version ||
+        JSON.stringify(saved.fields) !== JSON.stringify(fields) ||
+        JSON.stringify(saved.custom) !== JSON.stringify(editor.custom) ||
+        JSON.stringify(saved.hidden) !== JSON.stringify(editor.hidden)
+      )
+        editor.link = "";
+    }
     const next = snapshot();
     if (last && !same(next, last)) {
       if (!field || field !== group || Date.now() - at > 800)
@@ -190,6 +212,9 @@ export function createEditor(ordered, clearCache) {
     }
     const data = {
       id: editor.current,
+      ...(editor.link && !editor.deleteToken
+        ? { externalAddress: editor.link }
+        : {}),
       hidden: editor.hidden,
       versions: editor.versions,
       custom: editor.custom,
@@ -199,8 +224,10 @@ export function createEditor(ordered, clearCache) {
       raw: editor.raw,
       proposal: editor.proposal,
       imported: editor.imported,
+      readingInfo: editor.readingInfo,
       importJob: editor.importJob,
       picked: [...editor.picked],
+      areaFromRole: editor.areaFromRole,
       step: editor.step,
       history: editor.history.filter((s) => editorSteps.includes(s)),
       model: editor.model,
@@ -258,8 +285,10 @@ export function createEditor(ordered, clearCache) {
     editor.raw = x.raw || "";
     editor.proposal = x.proposal || "";
     editor.imported = x.imported || "";
+    editor.readingInfo = x.readingInfo || null;
     editor.importJob = x.importJob || null;
     editor.picked = x.picked || [];
+    editor.areaFromRole = !!x.areaFromRole;
     editor.model = x.model ?? 0;
     editor.theme = x.theme ?? 0;
     editor.filter = x.filter || "";
@@ -277,7 +306,12 @@ export function createEditor(ordered, clearCache) {
     if (!themes[editor.theme]) editor.theme = 0;
     clearCache();
     editor.fileBytes = null;
-    editor.link = editor.deleteToken = editor.published = "";
+    editor.outdated = false;
+    editor.deleteToken = editor.published = "";
+    editor.link =
+      x.id && typeof x.externalAddress === "string"
+        ? publicAddress(x.externalAddress)
+        : "";
     editor.history = ["home", ...(x.history || [])];
     editor.step = x.step || "choose";
   }
