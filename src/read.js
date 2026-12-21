@@ -186,6 +186,17 @@ export async function read(file, progress, job = {}) {
     );
   }
   try {
+    if (
+      /\.docx$/i.test(file.name) ||
+      file.type ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ) {
+      progress("Lendo o texto do Word…");
+      const { readWord } = await import("./docx");
+      return await readWord(file, job.stop);
+    }
+    if (/\.doc$/i.test(file.name))
+      throw Error("Escolha um arquivo do Word salvo como DOCX ou PDF.");
     if (file.type.startsWith("image/") || /\.(png|jpe?g)$/i.test(file.name)) {
       const prepared = await scanCanvas(file);
       if (job.stop?.()) return null;

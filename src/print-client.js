@@ -22,6 +22,10 @@ function stop() {
   worker = null;
   clearTimeout(expiry);
 }
+export function releaseIdlePrint() {
+  if (!pending.size) stop();
+  inline = undefined;
+}
 function unavailable() {
   disabled = true;
   stop();

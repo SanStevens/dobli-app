@@ -9,6 +9,62 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Ciclo 10 · Evolução dos modelos · 5.10.1 em teste
+
+O catálogo local tem **113 currículos e 29 portfólios**. Em **Prévia ao vivo**, abra **Novas famílias**. Cada família inclui um currículo, um site e uma referência para o PDF do portfólio.
+
+| Família | Currículo | Portfólio |
+| --- | --- | --- |
+| Brotar | Formação antes da experiência e linha do tempo | Projetos em destaque e cartões de leitura |
+| Ateliê | Foto opcional à direita e títulos em etiquetas | Galeria de abertura e assinatura editorial |
+| Meridiano | Perfil em coluna lateral e seções separadas por linhas | Nome em destaque e seções numeradas |
+
+Em **Comparar modelos**, escolha uma alternativa ou retome a última opção vista. **Juntos** mostra os dois visuais. Toque em **A** ou **B** para ampliar. Role os documentos para conferir outras páginas. **Escolher A** troca a prévia. **Manter B** e fechar preservam o modelo atual. O botão **Usar este modelo** continua levando à tela de envio.
+
+As sugestões consideram o objetivo, a área, o volume de texto, as fotos e os favoritos. A busca mostra 12 opções por página. A faixa e a busca usam uma miniatura da primeira folha para os PDFs e uma versão reduzida do site para os portfólios. Confira todas as páginas na prévia antes de exportar.
+
+Para validar o catálogo em Chromium, use `npm run test:models`. Confira a [estrutura das famílias e os limites do teste](docs/Dobli-Roadmap.md).
+
+## Ciclo 09.1 · Revisão antes de compartilhar · 5.10.0
+
+Em **Pronto para mostrar**, toque em **Revisar**. O número ao lado indica quantos pontos do conteúdo vale conferir. A mesma revisão fica disponível em **Revisar informações** durante o preenchimento e em **Conferir o PDF** na prévia. Na prévia e na tela de envio, o Dobli também confere o PDF A4.
+
+Toque em um aviso para ir até o campo ou projeto. Use **Revisar de novo** para ver o resultado. Para experimentar a comparação, escreva “Excel, Word, Excel” em Habilidades. Toque em **Comparar versões** e escolha **Aceitar**, **Editar** ou **Manter original**. É possível desfazer uma correção aceita.
+
+Tudo funciona no aparelho. A revisão é opcional e pode deixar passar problemas. Confira também os dados visíveis e as imagens. Para testar, execute `npm run test:review`. Consulte o [roteiro de validação](docs/Dobli-Roadmap.md).
+
+## Escrita e resumo · 5.9.0
+
+Em **Gerar meu Currículo → Responder tocando**, escolha uma área ou procure uma atividade pelo jeito que você fala. Por exemplo, digite “marcava consultas”. A busca encontra **Agendamento de consultas**. Só as atividades que você marcar entram na sugestão. O portfólio oferece o mesmo recurso em **Escrever do meu jeito → Responder tocando**.
+
+Em **Confira seus dados → Montar meu resumo**, escreva uma frase ou escolha informações que já estão no documento. Veja a sugestão, edite ou mantenha o original. Ao aceitar, o texto substitui o resumo desse documento. Para voltar, use **Desfazer**. A janela descarta as edições pendentes ao fechar.
+
+O assistente funciona sem internet. Teste os dois fluxos com `npm run test:assistant` e `npm run test:writing`. Veja os [limites do resumo e do salvamento](docs/Dobli-Roadmap.md).
+
+## Sugestões por objetivo · 5.8.0
+
+Para criar seu primeiro currículo, toque em **Gerar meu Currículo → Buscar meu primeiro emprego**. Informe o nome e avance para as perguntas sobre estudos, projetos e habilidades. A área de interesse é opcional e o texto desse campo aparece junto ao nome.
+
+Em **Confira seus dados → O que quer destacar?**, escolha entre **Primeiro emprego**, **Mudar de área** e **Destacar experiência**. Toque de novo para desmarcar. Uma pergunta leva ao campo ou à opção de adicionar uma ficha. Você decide o que escrever.
+
+Na **Prévia ao vivo → Sugestões**, confira os três modelos e a cor sugerida para o modelo atual. Tocar no nome troca a prévia. Tocar em **Usar** junto da cor altera apenas o modelo atual. É possível desfazer. O objetivo fica no rascunho local e na cópia protegida. Ele fica fora do perfil compartilhado, do PDF, do site e do envio à nuvem.
+
+Execute `npm run test:personalization` com Node 24 e `CHROMIUM` configurado. Consulte o [roadmap](docs/Dobli-Roadmap.md) para ver os testes e as limitações.
+
+## Importação inteligente · 5.7.0 em teste
+
+Abra **Gerar meu Currículo → Tenho um currículo antigo** ou **Gerar meu Portfólio → Enviar meu currículo**. Autorize a leitura de um Word `.docx`, PDF, foto ou TXT. O texto fica no rascunho para conferência. Guardar o arquivo original na biblioteca do aparelho é opcional. Links e sugestões de profissão sem rótulo começam desmarcados.
+
+Em **Organizar meus dados**, confira as possíveis repetições. **Remover repetições** altera somente a proposta e permite desfazer. Quando o texto permite separar os registros, **Separar em fichas** mostra como vão ficar. Corrigir o texto reinicia essa escolha. O documento só recebe os campos marcados após **Aceitar**. Os detalhes e os limites estão no [guia do editor](docs/Dobli-Editor.md).
+
+Com Node 24 e a variável `CHROMIUM` configurada, execute `npm run test:import`. O teste inclui a reabertura offline e a leitura do PDF gerado para conferir o conteúdo aprovado.
+
+## Estabilidade · 5.6.0
+
+Se faltar espaço, mantenha o Dobli aberto, libere espaço sem limpar os dados do aplicativo e toque em **Tentar salvar de novo**. Aguarde **Salvo**. Em caso de conflito, use **Salvar uma cópia de emergência** para preservar a edição sem substituir a versão da outra aba.
+
+A cópia protegida pode incluir o progresso de uma leitura interrompida. Guarde o PDF original para retomar. As alterações ainda em memória podem ser perdidas se o sistema encerrar o processo antes da confirmação. Consulte o [roteiro de testes em celulares](docs/Dobli-Roadmap.md) e o [guia de recuperação](docs/Dobli-Editor.md).
+
 ## Interface do ciclo 5.5
 
 A cada abertura, o logo dá lugar à primeira das três boas-vindas. **Continuar** avança uma etapa e **Pular** abre o início. O fluxo é o mesmo com sessão retomada, rascunhos ou redução de movimento. Use `npm run test:welcome` para verificar as pausas sem interação, os toques e a reabertura com um rascunho.
@@ -55,7 +111,7 @@ A lixeira preserva as fotos e o histórico até a exclusão definitiva ou a limp
 
 ## Movimento dos portfólios
 
-Nos 26 modelos, abra **Personalizar → Movimento do site** e experimente **Suave** ou **Cinema**. Use **Rever** para repetir a entrada. Só **Aplicar alterações** guarda a escolha para aquela versão do modelo no documento. **Original** preserva a experiência anterior. O PDF continua estático.
+Nos 29 modelos, abra **Personalizar → Movimento do site** e experimente **Suave** ou **Cinema**. Use **Rever** para repetir a entrada. Só **Aplicar alterações** guarda a escolha para aquela versão do modelo no documento. **Original** preserva a experiência anterior. O PDF continua estático.
 
 <p>
 <img src="docs/movimento-site.png" width="215" alt="Editor com a opção Cinema selecionada e o botão Rever">
@@ -66,7 +122,7 @@ O [guia do editor](docs/Dobli-Editor.md) explica os gestos e a redução de movi
 
 ## Galeria de trabalhos
 
-Em **Gerar meu Portfólio → Adicionar fotos dos meus trabalhos → Criar projeto**, escolha fotos e marque **Incluir no documento** antes de salvar. O site permite arrastar o divisor do antes e depois. No PDF, as fotos aparecem lado a lado. Confira o [guia da galeria](docs/Dobli-Editor.md) e use `npm run test:works` para validar a edição e os 26 modelos.
+Em **Gerar meu Portfólio → Adicionar fotos dos meus trabalhos → Criar projeto**, escolha fotos e marque **Incluir no documento** antes de salvar. O site permite arrastar o divisor do antes e depois. No PDF, as fotos aparecem lado a lado. Confira o [guia da galeria](docs/Dobli-Editor.md) e use `npm run test:works` para validar a edição e os 29 modelos.
 
 <p>
 <img src="docs/projetos.png" width="215" alt="Seleção e ordem dos projetos">
@@ -86,7 +142,7 @@ Abra **Gerar meu Currículo → Escrever simples → Informar empresa e cargo**.
 
 ## Assistente de escrita
 
-Escolha **Responder tocando** para montar uma experiência com 60 atividades de nove áreas. Compare a versão em frase e em tópicos, edite ou mantenha seu texto. O assistente usa regras no aparelho e funciona sem conexão. Veja o [roteiro da etapa 07](docs/Dobli-Roadmap.md) e rode `npm run test:writing` com `CHROMIUM` apontando para o navegador.
+Escolha **Responder tocando** para montar uma experiência com 100 atividades de 15 áreas. Compare a versão em frase e em tópicos, edite ou mantenha seu texto. O assistente usa regras no aparelho e funciona sem conexão. Veja o [roteiro da etapa 07](docs/Dobli-Roadmap.md) e rode `npm run test:writing` com `CHROMIUM` apontando para o navegador.
 
 <p>
 <img src="docs/atividades.png" width="215" alt="Seleção de atividades de beleza no currículo">
@@ -181,11 +237,11 @@ O projeto usa Expo SDK 54, React Native e uma WebView com o editor incluído no 
 
 ## O que está implementado
 
-- PDF com texto, TXT e imagem do currículo. O Tesseract lê imagens e páginas sem texto em português no aparelho. O reconhecimento pode errar nomes e datas. Confira os campos antes de exportar. O limite de importação é de 16 MB e 20 páginas.
+- Word (.docx), PDF com texto, TXT e imagem do currículo. O Tesseract lê imagens e páginas sem texto em português no aparelho. O reconhecimento pode errar nomes e datas. Confira os campos antes de exportar. O limite de importação é de 16 MB. PDFs podem ter até 20 páginas.
 - Uma foto de perfil e até 12 imagens de trabalho, inclusive páginas de PDF. A leitura do LinkedIn usa um PDF fornecido pela pessoa. O link informado aparece no documento.
-- 110 currículos com prévia em A4. Filtre por categoria e estilo ou escolha pelo nome. A [seleção de 35 novidades e duas revisões](docs/curriculos.md) detalha as adaptações. Começo continua disponível para primeiro emprego. A configuração de cada modelo está em [src/models.json](src/models.json).
+- 113 currículos com prévia em A4. Filtre por categoria e estilo ou escolha pelo nome. A [seleção de 35 novidades e duas revisões](docs/curriculos.md) detalha as adaptações. Começo continua disponível para primeiro emprego. As configurações ficam em [src/models.json](src/models.json) e [src/collections](src/collections).
 - O [gerador original](src/pdf.js) continua preservado. O [gerador de personalização](src/pdf-custom.js) aplica os ajustes aprovados. A prévia usa PDF.js. A arquitetura é parametrizada e alguns modelos compartilham estruturas. As proporções são aproximações das imagens de referência. Falta validar a fidelidade individual e imprimir em aparelhos reais.
-- 26 temas em [src/site.js](src/site.js). O HTML é independente e os dados são escapados. O PDF de portfólio usa uma composição própria, sem animações. O compartilhamento no celular passa pelo menu do sistema.
+- 29 opções de portfólio, com 26 estruturas de base e três interpretações em [src/collections](src/collections). O HTML é independente e os dados são escapados. O PDF de portfólio usa uma composição própria, sem animações. O compartilhamento no celular passa pelo menu do sistema.
 - A pasta [docs](docs) reúne capturas do editor em uma janela de 390 × 844 pixels. O nome e os trabalhos são fictícios.
 
 ## Referências de portfólio
@@ -231,7 +287,7 @@ O mascote foi fornecido para o projeto Dobli. As licenças das fontes estão em 
 
 ## Modelos de portfólio
 
-Em **Gerar meu Portfólio**, preencha os dados e abra **Ver modelos**. O seletor mostra os 26 visuais pelo nome. A troca preserva as miniaturas e a posição de leitura. A prévia do site permite testar o menu. O PDF é uma versão estática em A4, sem os controles do site.
+Em **Gerar meu Portfólio**, preencha os dados e abra **Ver modelos**. O seletor mostra os 29 visuais locais pelo nome. A troca preserva as miniaturas e a posição de leitura. A prévia do site permite testar o menu. O PDF é uma versão estática em A4, sem os controles do site.
 
 Veja a [comparação individual](docs/portfolios.md) dos portfólios. Percurso e Órbita são interpretações parciais por falta de capturas do conteúdo carregado. As referências originais permanecem fora do repositório.
 
@@ -241,6 +297,6 @@ Para repetir a verificação, execute `node test-lote.mjs` após instalar o Chro
 
 ![Galeria de demonstração do Dobli](docs/galeria.jpg)
 
-Os 26 modelos de site permitem ampliar o retrato e abrir uma galeria sobre o portfólio. Toque nas setas, deslize horizontalmente ou use as teclas de direção. Para voltar ao conteúdo, use Fechar ou Esc. As transições respeitam a preferência de movimento reduzido. O PDF permanece estático.
+Os 29 modelos de site permitem ampliar o retrato e abrir uma galeria sobre o portfólio. Toque nas setas, deslize horizontalmente ou use as teclas de direção. Para voltar ao conteúdo, use Fechar ou Esc. As transições respeitam a preferência de movimento reduzido. O PDF permanece estático.
 
 Execute `node test-motion.mjs` para verificar os 26 modelos com dados fictícios, retratos, projetos, teclado e movimento reduzido em Chromium. As larguras verificadas são 320, 390, 768 e 1440 pixels. O arquivo de exemplos gerado em build/showroom.json é local.

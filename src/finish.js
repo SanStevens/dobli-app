@@ -17,7 +17,7 @@ import { finale } from "./visual";
 function whatsapp(svg) {
   return '<span class="waBubble" aria-hidden="true">' + svg(Phone) + "</span>";
 }
-export function finishScreen({ editor, svg, btn }) {
+export function finishScreen({ editor, svg, btn, report }) {
   const { portfolio, data, deleteToken } = editor;
   const link = editor.outdated ? "" : editor.link;
   const kind = portfolio ? "portfólio" : "currículo";
@@ -37,7 +37,8 @@ export function finishScreen({ editor, svg, btn }) {
   const manage = link ? "Ver link e QR code" : "Usar link publicado";
   return `<header class="finishHead">
     <button type="button" aria-label="Voltar à prévia" data-action="back">${svg(X)}</button>
-    <span>${svg(Check)} Pronto</span></header>
+    <span>${svg(Check)} Pronto</span>
+    ${btn("reviewPrint", "Revisar" + (report.count ? "<strong>" + report.count + "</strong>" : ""), "reviewBadge" + (report.count ? " hasWarnings" : ""))}</header>
     ${finale(portfolio)}
     <section class="linkBox" aria-labelledby="linkLabel">
       <h2 id="linkLabel">${svg(Link)} Link do seu ${kind} online</h2>

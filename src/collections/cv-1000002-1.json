@@ -1,0 +1,19 @@
+{
+  "kind": "cv",
+  "id": 1000002,
+  "version": 1,
+  "family": "Meridiano",
+  "name": "Meridiano",
+  "feature": "Perfil executivo com coluna lateral",
+  "category": "Profissional",
+  "subcategory": "Carreira executiva",
+  "side": 32,
+  "head": "solid",
+  "style": "rule",
+  "photo": "square",
+  "color": "ocean",
+  "size": 10,
+  "detail": "spine",
+  "goals": ["practice"],
+  "areas": ["Administração", "Finanças e Contabilidade", "Tecnologia"]
+}

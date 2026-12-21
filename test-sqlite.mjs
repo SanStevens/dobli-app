@@ -1,3 +1,4 @@
+import { storageError } from "./src/storage-error.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { sqliteAdapter } from "./src/sqlite.mjs";
 import assert from "node:assert/strict";
@@ -61,5 +62,34 @@ for (const scope of ["", "beta"]) {
     gallery: [scope],
   });
 }
+// Raise a disk error after replacing the row and the first media chunk.
+const full = sqliteAdapter(async (name) => {
+  const adapter = await open(name);
+  const run = adapter.runAsync;
+  adapter.runAsync = (sql, ...args) => {
+    if (sql.startsWith("INSERT INTO media") && args[1] === 256000)
+      throw Error("SQLITE_FULL: database or disk is full");
+    return run(sql, ...args);
+  };
+  return adapter;
+});
+await assert.rejects(
+  full({ id, op: "put", expected: 1, record: { id, version: 2 }, images }),
+  (error) => storageError(error) === "quota",
+);
+assert.deepEqual(await read({ op: "list" }), [{ id, version: 1, scope: "" }]);
+assert.deepEqual(await read({ op: "load", id, expected: 1 }), {
+  gallery: [""],
+});
+assert.equal(storageError(new Error("conflict")), "conflict");
+assert.equal(storageError(new Error("SQLITE_BUSY")), "error");
+let attempts = 0;
+const reopen = sqliteAdapter(async (name) => {
+  if (++attempts === 1) throw Error("SQLITE_FULL");
+  return open(name);
+});
+await assert.rejects(reopen({ op: "list" }), /SQLITE_FULL/);
+assert.equal((await reopen({ op: "list" })).length, 1);
+console.log("OK SQLite sem espaço durante mídia e reabertura após falha");
 for (const conn of databases.values()) conn.close();
 console.log("OK SQLite, mídia, versionamento, conflito e remoção");

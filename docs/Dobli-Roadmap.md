@@ -1,7 +1,7 @@
 # Dobli · Roadmap de desenvolvimento
 
-**20 de dezembro de 2026**
-Objetivo da versão atual — continuar um currículo ou portfólio no mesmo aparelho sem depender de conexão ou cadastro.
+**21 de dezembro de 2026**
+O Ciclo 10 amplia o catálogo, a comparação e a compatibilidade de documentos salvos. A edição local continua disponível sem conta ou conexão.
 
 Veja a [entrega dos 12 itens internos](Dobli-Estrutura.md) para conferir o perfil, os espaços locais, as versões de modelos e o roteiro de testes.
 
@@ -13,7 +13,7 @@ Veja a [entrega dos 12 itens internos](Dobli-Estrutura.md) para conferir o perfi
 | 02 · Salvamento | SQLite no aplicativo e IndexedDB no navegador | Após a indicação “Salvo”, fechar e reabrir mantém o conteúdo. A galeria só é regravada quando muda. |
 | 03 · Rascunhos | Retomada da etapa, seleção de modelo, filtros e versões | Uma sugestão pendente continua pendente. Uma edição concorrente em outra aba gera aviso. |
 | 04 · Perfil e documentos | Perfil independente, arquivos, certificados, textos aprovados e atualização seletiva de documentos | Nenhum campo é transferido até a pessoa escolher e confirmar. O original permanece separado. |
-| 05 · Modelos | 110 currículos e 26 portfólios com favoritos, recentes, filtros, comparação e preservação da primeira edição | A comparação mostra dois sites ou a primeira folha de cada PDF. A configuração de impressão fica no rascunho. |
+| 05 · Modelos | 113 currículos e 29 portfólios com favoritos, recentes, filtros, comparação e preservação da primeira edição | A comparação permite ampliar cada site e percorrer as páginas dos dois PDFs. A configuração de impressão fica no rascunho. |
 
 O [guia do editor](Dobli-Editor.md) cobre os itens 13 a 16 e 18 a 25. O histórico local preserva até três estados anteriores com fotos ao reabrir e editar um documento. Versões anteriores à atualização usam as fotos atuais. O [guia de conexões](Dobli-Conexoes.md) cobre os itens 17 e 26 a 29. O envio automático é opcional por item e o recebimento exige confirmação. Os testes entre aparelhos foram simulados.
 
@@ -45,11 +45,79 @@ O aplicativo inicializa as ferramentas de PDF e de leitura de imagem sob demanda
 
 Em três rodadas no Chromium, a mediana de abertura passou de 318 para 248 ms e a troca de portfólio com 12 fotos passou de 128 para 109 ms. Consulte [o método e os limites das medições](Dobli-Desempenho.md).
 
-A próxima prioridade proposta é testar interrupções, pouca memória, falta de espaço e retomada no celular. O seletor de arquivos, o compartilhamento e a recuperação ainda precisam de validação em Android e iPhone físicos. O painel administrativo continua em pausa.
+## Ciclo 06 · Estabilidade e recuperação em teste
+
+A versão de teste 5.6.0 mantém a gravação local a cada edição e agrupa mudanças consecutivas que ainda aguardam gravação. Em caso de erro no rascunho, é possível tentar salvar novamente ou baixar uma cópia com senha. O conflito com outra aba permite a cópia e impede sobrescrever a outra edição. Ao receber o aviso de segundo plano, o editor libera recursos temporários e pede a pausa da leitura de PDF. O aplicativo nativo oferece reabertura caso o sistema interrompa o processo de exibição.
+
+A validação local inclui falta de espaço simulada em IndexedDB e SQLite, falha na gravação de foto, conflito durante a nova tentativa, retomada com o mesmo PDF e restauração em outro perfil offline. O teste de atualização usa rascunhos da 5.5.3. Consulte o [guia do editor](Dobli-Editor.md) e execute `npm run test:stability` com Node 24 e `CHROMIUM` configurado.
+
+### Validação pendente em Android e iPhone físicos
+
+Usar apenas documentos fictícios e instalações de teste. Preservar uma cópia separada antes de trocar a versão.
+
+| Cenário | Resultado a conferir |
+|---|---|
+| Alternar de app, bloquear a tela e reabrir sem rede | Retomar o último rascunho confirmado, sem aceitar sugestões |
+| Interromper a leitura pelo seletor de arquivo ou pelo sistema | Retomar as páginas já salvas com o mesmo PDF, sem duplicar ou adicionar o original à biblioteca |
+| Pouco espaço ao gravar texto e fotos | Exibir aviso, conservar a última gravação completa e aceitar nova tentativa |
+| Pressão de memória com 12 fotos e PDF longo | Medir fluidez, memória e tempo de retorno. Reabrir o editor se o processo for encerrado |
+| Atualização da instalação e recuperação de cópia | Conferir campos, fotos, edição do modelo e abertura do PDF compartilhado |
+
+O sistema pode encerrar o aplicativo sem aviso. Só a indicação **Salvo** confirma que a gravação local terminou. A exportação dos pacotes Expo para as duas plataformas não substitui o teste de instalação. O painel administrativo continua em pausa.
+
+## Ciclo 07 · Importação inteligente 2.0 em teste
+
+A versão 5.7.0 acrescenta leitura local de Word, revisão de repetições, organização opcional de fichas de emprego, formação, cursos e certificados e alertas para datas de previsão ou validade já passadas. O [guia do editor](Dobli-Editor.md) descreve as escolhas e os limites.
+
+A verificação no Chromium cobre um currículo fictício com tabela, cabeçalho, rodapé, links, períodos por extenso, informações repetidas e atualização de rascunho. O teste compara o PDF com os dados aprovados e confere se o arquivo original baixado corresponde ao enviado. Ainda falta validar o seletor de DOCX, a reabertura e o compartilhamento em Android e iPhone físicos. Antes de ampliar as regras, comparar mais layouts de currículos com dados fictícios ou autorizados.
+
+## Ciclo 08 · Experiência profissional personalizada em teste
+
+Na 5.8.0, a pessoa escolhe o objetivo por documento ou segue sem marcar. O atalho de primeiro emprego permite começar pelo nome. As perguntas ficam na revisão existente e apontam para os campos do editor. Quem usa fichas pode adicionar outra sem apagar as antigas.
+
+A área escolhida manualmente tem prioridade. Quando a área está vazia, a sugestão pode vir da profissão ou do texto. **Outro** permite usar orientações gerais. O Dobli usa regras locais para 15 áreas e preserva o modelo já escolhido ao rever os dados. As sugestões consideram o objetivo, as fotos, os favoritos e o espaço para experiências. A cor só muda com um toque e é salva por edição do modelo.
+
+O teste `npm run test:personalization` verifica as combinações de objetivos e áreas. No navegador offline, percorre um currículo de primeiro emprego e um portfólio de mudança de área. Confere a reabertura, a troca de área, os atalhos, a aplicação e a reversão da cor e o texto exportado. A escolha de objetivo não faz parte da sincronização entre aparelhos.
+
+Ainda é preciso conferir em aparelhos físicos o teclado na navegação por perguntas e a abertura de arquivos locais pelo navegador. Antes de trocar de versão, faça uma cópia protegida do rascunho. O navegador pode separar o armazenamento por arquivo.
+
+## Ciclo 09 · Escrita e resumo em teste
+
+Na versão 5.9.0, **Responder tocando** cobre as 15 áreas do perfil. A busca local entende nomes de atividades e expressões cadastradas, inclusive sem acentos. O Dobli sugere uma área quando reconhece o perfil. Mudar o filtro mantém as escolhas e não altera a profissão. O rascunho guarda a área consultada e as atividades marcadas. A busca é temporária. Ao aceitar a experiência, as escolhas são limpas.
+
+**Montar meu resumo** permite escrever uma frase e escolher experiências, habilidades, projetos, formação e cursos. O objetivo muda a ordem das opções. As fichas aparecem separadamente e cada campo livre aparece como um único bloco para preservar o contexto. A sugestão organiza trechos, sem encurtar textos longos automaticamente. Revise a proposta completa, inclusive datas e nomes. Só **Aceitar** substitui o resumo. Cancelar, fechar a janela ou manter o original descarta a proposta pendente.
+
+Os campos ocultos do portfólio ficam fora da seleção. Ao aceitar, os trechos passam a fazer parte do resumo. Se decidir ocultar uma informação depois, revise também o resumo ou desmarque essa seção em **Escolher o que mostrar**. Nenhuma busca ou proposta pendente vai para o PDF, o site ou a sincronização.
+
+Para conferir offline, execute `npm run test:assistant`. O roteiro cobre as 100 atividades, a reabertura, a seleção em mais de uma área, o cancelamento e a exportação. Em celular físico, confira a posição do teclado, a rolagem de fichas longas e o botão de voltar.
+
+## Ciclo 09.1 · Revisão antes de compartilhar em teste
+
+Na versão 5.10.0, a revisão reúne avisos de privacidade, possíveis erros e ideias opcionais. As ideias consideram o objetivo e os dados preenchidos. Uma pessoa em busca do primeiro emprego pode receber uma sugestão de mostrar um projeto de estudo. Ideias opcionais ficam fora da contagem de alertas.
+
+A revisão procura contatos incompletos, endereços repetidos, datas em ordem inversa, previsões e validades passadas, textos de exemplo e possíveis repetições. As propostas de remoção cobrem fichas idênticas, itens repetidos em habilidades ou idiomas e blocos de texto duplicados por inteiro. Outras coincidências pedem conferência manual. **Editar** abre o campo original. **Aceitar** atualiza o documento aberto e permite desfazer. A pessoa volta pela prévia antes de enviar uma alteração feita a partir da tela final.
+
+O portfólio respeita a seleção de campos e projetos. Uma cópia do e-mail ou telefone oculto em outro texto visível pode gerar um alerta. Os títulos e descrições de projetos selecionados entram na conferência, mesmo se as fotos estiverem ocultas. O aviso indica onde conferir sem repetir o contato. A revisão usa regras locais, sem envio para IA. Ela não lê texto dentro de imagens, não testa os sites e pode deixar passar formatos de data ou dados pessoais. Confira manualmente o conteúdo final.
+
+A prévia e a tela de envio acrescentam o resultado da análise do PDF à contagem exibida na janela. A análise é reaproveitada enquanto o arquivo gerado for o mesmo. A revisão de conteúdo é opcional. O aviso de diagramação antes de enviar um PDF com problemas continua exigindo confirmação.
+
+Para validar, execute `npm run test:review` e `node test-works.mjs`. Os testes offline incluem fichas e textos livres, campos ocultos, edição de projeto, comparação, desfazer, retorno ao mesmo modelo, exportação e reabertura. Foram usadas larguras de 320, 390 e 768 pixels. Em Android e iOS físicos, ainda falta verificar teclado, foco, rolagem e abertura de arquivos. Preserve uma cópia protegida antes de trocar o HTML de teste.
+
+## Ciclo 10 · Evolução dos modelos em teste
+
+A versão 5.10.1 mantém a revisão da 5.10.0 e traz três famílias locais. Brotar destaca os estudos, Ateliê dá espaço à galeria e Meridiano organiza o perfil profissional. Cada uma oferece um currículo e um site. Os sites reutilizam estruturas existentes com estilos próprios. O PDF do portfólio tem configuração de impressão vinculada a uma edição específica. A tela inicial continua com duas ações.
+
+- **Escolha.** Em **Novas famílias**, veja as opções com os seus dados. Em **Sugestões**, confira os motivos da recomendação. A primeira escolha e os documentos abertos mantêm a lógica anterior. A pessoa decide quando trocar.
+- **Comparação.** O painel permite comparar com a opção anterior ou buscar outra. A alternativa ocupa A e o modelo atual ocupa B. Ampliar, rolar e fechar não substituem a seleção. As páginas de cada PDF são desenhadas conforme entram na área visível.
+- **Desempenho.** O HTML contém as definições necessárias para uso offline. A leitura das configurações de impressão e a geração de miniaturas ocorrem sob demanda. As opções da busca são paginadas de 12 em 12. Em listas com mais de 180 itens o seletor mostra até 33 nomes próximos e um atalho para buscar no catálogo completo. A faixa de modelos também tem tamanho limitado. A memória temporária guarda até 24 miniaturas de PDF por sessão da prévia. Miniaturas de sites usam o retrato e até duas fotos reduzidas. O arquivo exportado usa as imagens selecionadas no documento.
+- **Versões.** Cada item local em `src/collections` tem tipo, ID a partir de 1000000 e versão inteira. A faixa abaixo desse limite mantém os modelos originais e as edições do catálogo remoto. Para atualizar, acrescente arquivos com o mesmo ID e a próxima versão, mantendo os anteriores. O site aponta para `printId` e `printVersion`. O CSS pertence à versão do site. Registre os arquivos novos com o respectivo SHA-256 em `releases.json`, preservando os registros anteriores. Os ajustes do usuário também são separados por versão.
+- **Validação.** A montagem verifica os arquivos registrados, a sequência de edições, propriedades de layout, IDs repetidos e correspondência entre site e impressão. O comando `npm run test:models` percorre o catálogo no Chromium, testa os PDFs A4 e as galerias e exercita busca, comparação e reabertura. Para comparar com uma versão anterior, informe o arquivo HTML em `DOBLI_PREVIOUS`. A verificação de texto procura limites de página, sobreposições e trechos de controle. Uma página final com pouco texto gera orientação, sem reprovar a verificação de margens.
+- **Escala e compatibilidade.** O teste de navegador adicionou 1.500 opções simuladas de cada tipo. Conferiu a última opção da busca e a manutenção da versão anterior após uma atualização. A comparação com a 5.10.0 usou uma primeira folha renderizada e o HTML de um site de exemplo. Os 142 modelos reais do pacote são a referência para a contagem de opções disponíveis.
+- **Validação pendente.** Testar velocidade, toque, memória, fotos e impressão em Android e iOS físicos. Fazer uma cópia de segurança antes de trocar o HTML. Navegadores podem separar os rascunhos por arquivo. Nenhuma configuração remota foi alterada neste ciclo.
 
 ## Etapa 07 · Assistente de escrita
 
-O assistente de escrita funciona no aparelho com regras locais. A pessoa pode escrever livremente ou escolher entre 60 atividades em nove áreas, incluindo Educação e Obras e manutenção, e um atalho com as mais usadas. Local e período são opcionais. Com duas atividades reconhecidas, é possível comparar a frase e os tópicos antes de escolher. A pessoa pode aceitar, editar ou manter o texto original. Uma nova experiência começa sem as escolhas anteriores.
+O assistente de escrita funciona no aparelho com regras locais. A pessoa pode escrever livremente ou escolher entre 100 atividades em 15 áreas, incluindo Saúde, Direito e Pesquisa e marketing, e um atalho com as mais usadas. Local e período são opcionais. Com duas atividades reconhecidas, é possível comparar a frase e os tópicos antes de escolher. A pessoa pode aceitar, editar ou manter o texto original. Uma nova experiência começa sem as escolhas anteriores.
 
 Para testar, abra **Gerar meu Currículo → Responder tocando → Beleza**. Marque duas atividades, toque em **Ver sugestão** e escolha **Em tópicos**. Feche o editor depois de salvar. Reabra o rascunho e confira se a proposta ainda aguarda aprovação. No portfólio, entre pela opção de escrever e escolha **Responder tocando**.
 
@@ -76,7 +144,7 @@ Os ajustes por modelo e versão, a navegação entre folhas, o tamanho do texto 
 | Etapa | Estado e próxima decisão | Como validar |
 |---|---|---|
 | 06 · Conta e backup | Projeto Supabase ativo em São Paulo. Cadastro, login e cópias manuais implementados. Confirmação, recuperação por código e login social implementados no editor. Faltam homologação e configuração externa dos provedores. | Usar duas contas de teste e dois aparelhos. Confirmar isolamento, exclusão e restauração. Validar conflitos e retomada offline em aparelhos físicos. |
-| 07 · Assistente de escrita | Escrita guiada e revisão local disponíveis. Ampliação do vocabulário em andamento. IA externa fica para uma etapa futura, com controle de custo e consentimento por envio. | Testar profissões, datas e empresas ausentes. Rejeitar qualquer fato novo. Manter Aceitar e Editar. |
+| 07 · Assistente de escrita | Escrita guiada e revisão local disponíveis. A versão em teste inclui 100 atividades e um resumo com seleção de trechos. IA externa fica para uma etapa futura, com controle de custo e consentimento por envio. | Testar profissões, datas e empresas ausentes. Rejeitar qualquer fato novo. Manter Aceitar e Editar. |
 | 08 · Sites públicos | HTML, PDF, QR de endereço existente e servidor de teste disponíveis. Definir domínio e hospedagem. | Testar prévia, aprovação, publicação, remoção e expiração em ambiente separado. |
 | 09 · Catálogo contínuo | Painel com cadastro, consulta de permissão e revisão separada do site e do PDF. Primeira conta editorial autorizada. Comparar cada nova referência e registrar o que foi adaptado. Preservar os identificadores existentes. | Manter versões anteriores do renderizador quando houver mudanças incompatíveis. Validar textos extensos e impressão em A4. |
 | 10 · Qualidade e privacidade | Testes automatizados locais. Validar em Android e iPhone físicos. Sentry opcional no editor com evento de teste confirmado. Validar envio direto no celular e cobertura nativa. | Verificar falta de espaço, interrupções durante importação, leitores de tela e redução de movimento. Medir tempo para abrir, editar e trocar de modelo. |

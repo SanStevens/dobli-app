@@ -1,3 +1,4 @@
+import { validGoal } from "./guidance.mjs";
 import { evaluate } from "./password";
 import { backupFields } from "./records.mjs";
 import { ask } from "./feedback";
@@ -67,10 +68,9 @@ const safeSteps = [
   "models",
 ];
 function encodeDraft(doc, images) {
-  if (doc.importJob)
-    throw Error("Termine a leitura do arquivo antes de criar a cópia.");
   return {
     schema: 1,
+    importJob: doc.importJob || undefined,
     portfolio: doc.portfolio,
     fields: backupFields(doc.fields),
     images,
@@ -79,7 +79,9 @@ function encodeDraft(doc, images) {
     proposal: doc.proposal,
     imported: doc.imported,
     readingInfo: doc.readingInfo,
+    goal: validGoal(doc.goal),
     picked: doc.picked,
+    activityArea: doc.activityArea,
     custom: doc.custom,
     hidden: doc.hidden,
     key: doc.pinned?.key,
@@ -113,6 +115,8 @@ function decodeDraft(payload, decodeRemote) {
     imported: string(payload.imported),
     pdfView: payload.pdfView === true,
     chosen: payload.chosen === true,
+    goal: validGoal(payload.goal),
+    activityArea: string(payload.activityArea).slice(0, 60),
     picked: Array.isArray(payload.picked)
       ? payload.picked
           .filter((x) => typeof x === "string" && x.length <= 200)
@@ -124,6 +128,46 @@ function decodeDraft(payload, decodeRemote) {
     hasImages: !!(images.photo || images.gallery.length),
     versions: [],
   });
+  // A partial reading contains text only. Resuming still requires choosing
+  // the identical source PDF. Do not hydrate arbitrary job properties.
+  if (payload.importJob) {
+    const { name, fingerprint, total, pages, notes } = payload.importJob;
+    if (
+      typeof name !== "string" ||
+      typeof fingerprint !== "string" ||
+      !/^([0-9]{1,3}-){31}[0-9]{1,3}$/.test(fingerprint) ||
+      !Number.isInteger(total) ||
+      total < 1 ||
+      total > 20 ||
+      !Array.isArray(pages) ||
+      !pages.length ||
+      pages.length > total ||
+      !pages.every((page) => typeof page === "string") ||
+      !Array.isArray(notes) ||
+      notes.length !== pages.length
+    )
+      throw Error("schema");
+    snapshot.importJob = {
+      name: name.slice(0, 255),
+      fingerprint,
+      total,
+      pages,
+      notes: notes.map(
+        (note) =>
+          note && {
+            original: string(note.original),
+            ocr: note.ocr === true,
+            uncertain: Array.isArray(note.uncertain)
+              ? note.uncertain
+                  .filter(
+                    (word) => typeof word === "string" && word.length <= 45,
+                  )
+                  .slice(0, 6)
+              : [],
+          },
+      ),
+    };
+  }
   const info = payload.readingInfo;
   if (info && snapshot.imported) {
     snapshot.readingInfo = {
@@ -144,7 +188,7 @@ function decodeDraft(payload, decodeRemote) {
   return { snapshot, images };
 }
 
-function requestFile({ name, read, active, build, icon }) {
+function requestFile({ name, read, active, build, icon, partial }) {
   const dialog = document.createElement("dialog");
   dialog.className = "review localCopy";
   dialog.setAttribute("aria-labelledby", "copyHeading");
@@ -159,6 +203,9 @@ function requestFile({ name, read, active, build, icon }) {
       : "<p>A cópia de <b>" +
         esc(name) +
         "</b> inclui textos em edição, fotos e projetos, mesmo os ocultos. Originais da biblioteca e versões anteriores ficam de fora.</p>") +
+    (partial
+      ? "<p>Inclui o texto das páginas já lidas. Guarde o PDF original para continuar a leitura.</p>"
+      : "") +
     "<label>" +
     (read ? "Senha da cópia" : "Crie uma senha para a cópia") +
     '<input type="password" name="secret" maxlength="128" autocomplete="off" placeholder="' +
@@ -236,6 +283,7 @@ function requestFile({ name, read, active, build, icon }) {
 export async function exportLocal({ doc, name, load, active, icon, save }) {
   const file = await requestFile({
     name,
+    partial: !!doc.importJob,
     active,
     icon,
     build: async (password) => pack(encodeDraft(doc, await load()), password),
@@ -265,6 +313,9 @@ export async function importLocal({ decodeRemote, active, icon, space }) {
       " · " +
       count +
       (count === 1 ? " foto" : " fotos") +
+      (x.importJob
+        ? "</p><p>A leitura está pausada. Escolha o mesmo PDF para continuar."
+        : "") +
       "</p><p>Os textos e as fotos ficarão em " +
       esc(space) +
       " neste aparelho. Nenhum documento será substituído. O envio automático começa desligado.</p>",

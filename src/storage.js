@@ -23,7 +23,7 @@ function browserStorage(scope) {
         media = tx.objectStore("media");
       let result;
       tx.oncomplete = () => resolve(result);
-      tx.onabort = () => reject(Error("save"));
+      tx.onabort = () => reject(tx.error || Error("save"));
       if (op === "clear") {
         docs.clear();
         media.clear();
@@ -50,8 +50,14 @@ function browserStorage(scope) {
           media.delete(id);
           return;
         }
-        docs.put(record, id);
-        if (images) media.put(images, id);
+        try {
+          docs.put(record, id);
+          if (images) media.put(images, id);
+        } catch (error) {
+          // A synchronous media failure must not commit just the text.
+          reject(error);
+          tx.abort();
+        }
       };
     });
   };

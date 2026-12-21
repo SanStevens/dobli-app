@@ -19,7 +19,15 @@ export function sqliteAdapter(openDatabaseAsync) {
     images,
   }) {
     if (scope && !/^[a-zA-Z0-9_-]{1,80}$/.test(scope)) throw Error("scope");
-    if (!connections.has(scope)) connections.set(scope, init(scope));
+    if (!connections.has(scope)) {
+      connections.set(
+        scope,
+        init(scope).catch((error) => {
+          connections.delete(scope);
+          throw error;
+        }),
+      );
+    }
     const db = await connections.get(scope);
     if (op === "clear")
       return db.withExclusiveTransactionAsync(async (tx) => {

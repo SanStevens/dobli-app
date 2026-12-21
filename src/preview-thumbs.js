@@ -41,7 +41,10 @@ export function portfolioStrip(rail, visible, styleFor, custom) {
     return { ...data, photo: reduced[0], gallery: reduced.slice(1) };
   }
   async function show(target) {
-    const style = styleFor(true, Number(target.dataset.action.split(":")[1]));
+    const style = styleFor(
+      true,
+      Number(target.dataset.model ?? target.dataset.action.split(":")[1]),
+    );
     const data = await (images ??= source());
     if (!live(target)) return;
     const html = await renderSite(data, style, formatFor(custom, style));
@@ -60,7 +63,7 @@ export function portfolioStrip(rail, visible, styleFor, custom) {
         "*,*::before,*::after{animation:none!important;transition:none!important}</style>",
       );
     preview.append(frame);
-    target.prepend(preview);
+    (target.querySelector(".miniCover") || target).prepend(preview);
   }
   const observer = new IntersectionObserver(
     (entries) => {
@@ -77,7 +80,9 @@ export function portfolioStrip(rail, visible, styleFor, custom) {
     },
     { root: rail, rootMargin: "0px 60px" },
   );
-  rail.querySelectorAll(".choice").forEach((t) => observer.observe(t));
+  rail
+    .querySelectorAll(".choice,[data-model]")
+    .forEach((t) => observer.observe(t));
   return {
     disconnect() {
       stopped = true;

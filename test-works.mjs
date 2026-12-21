@@ -141,7 +141,7 @@ try {
   await p.fill("[name=title]", "Coleção Jardim");
   await p.fill(
     "[name=description]",
-    "Estudo de formas para uma estampa floral.",
+    "Estudo de formas para uma estampa floral. CPF 000.000.000-00",
   );
   await add(0, 1, 2);
   const urls = () =>
@@ -196,6 +196,22 @@ try {
   await p.fill("[data-field=name]", "Lia Duarte");
   await p.fill("[data-field=role]", "Designer de estampas");
   await hit("details");
+  await hit("checkData");
+  await click("dialog [data-key=workGroups]");
+  assert.equal(
+    await p.evaluate(() => document.activeElement.dataset.action),
+    "work:edit:0",
+  );
+  await hit("work:edit:0");
+  await p.fill(
+    "[name=description]",
+    "Estudo de formas para uma estampa floral.",
+  );
+  await yes();
+  await hit("returnReview");
+  await p.waitForSelector(".documentReview[open]");
+  assert.equal(await p.locator("dialog [data-key=workGroups]").count(), 0);
+  await click(".documentReview [data-close]");
   await hit("social");
   await hit("models");
   const preview = () => p.frameLocator("#preview iframe");
@@ -211,6 +227,7 @@ try {
   await preview().locator(".splitView").waitFor();
   await hit("export");
   const html = (await getFile("html")).toString();
+  assert.ok(!html.includes("000.000.000-00"));
   assert.ok(!html.includes("reservado") && !html.includes(secret));
   assert.ok(orig.every((url) => html.includes(url)));
   const w = await b.newPage({

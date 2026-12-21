@@ -1044,8 +1044,7 @@ header button,
   font-size: 13px;
 }
 #saveStatus.warning {
-  position: sticky;
-  bottom: 8px;
+  position: static;
   background: #fff;
   padding: 12px;
   border: 2px solid var(--a);
@@ -1129,6 +1128,7 @@ header .progress[data-saved] {
   overflow: visible;
 }
 header .progress[data-saved]::after {
+  white-space: nowrap;
   content: attr(data-saved);
   position: absolute;
   top: 10px;
@@ -2708,6 +2708,11 @@ main.p #pickedCount {
 }
 
 /* Cópias locais e recuperação de rascunhos */
+[data-action="retrySave"] {
+  color: white;
+  background: #08714c;
+}
+[data-action="retrySave"][hidden],
 [data-action="rescue"][hidden] {
   display: none;
 }
@@ -2849,4 +2854,249 @@ main[data-screen="trash"] {
     animation: paper-in 0.28s cubic-bezier(0.2, 0.76, 0.25, 1);
     transform-origin: left center;
   }
+}
+
+.importReview .entryReview {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--cream);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.importReview .entryReview[hidden] {display: none;}
+.importReview .entryReview p, .importReview .entryReview small {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.importReview .entryReview p {font-weight: 650;}
+.importReview .entryReview button {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 10px;
+  font-size: 14px;
+  min-height: 56px;
+  color: var(--ink);
+}
+.importReview .entryReview button[aria-pressed="true"] {
+  background: var(--t);
+  border-color: var(--a);
+}
+.importReview .entryList {max-height: 240px; overflow: auto;}
+.importReview .entryList > div {
+  margin-top: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: white;
+  white-space: pre-wrap;
+  border-inline-start: 3px solid var(--a);
+  border-radius: 4px 12px 12px 4px;
+}
+
+/* Optional guidance on the existing document review and preview. */
+.goalCard {
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: white;
+}
+.goalCard summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  cursor: pointer;
+  font: 800 16px Jakarta;
+  padding: 12px 0;
+}
+.goalCard summary::-webkit-details-marker {
+  display: none;
+}
+.goalCard summary > svg:first-child,
+.firstJob svg {
+  color: #087850;
+}
+.goalCard summary > svg:last-child {
+  margin-left: auto;
+}
+.goalCard[open] summary > svg:last-child {
+  transform: rotate(90deg);
+}
+.goalCard .chips button {
+  min-height: 56px;
+  flex: 1 1 auto;
+}
+.goalCard .chips button.chosen {
+  color: var(--ink);
+  border-color: var(--a);
+  background: var(--t);
+}
+.goalCard .chips svg {
+  width: 17px;
+}
+.goalCard > small {
+  margin: 12px 0 16px;
+}
+.goalPrompts {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--line);
+}
+.goalPrompts button {
+  background: var(--t);
+  font-size: 15px;
+  justify-content: space-between;
+  text-align: left;
+}
+.goalPrompts svg {
+  width: 18px;
+}
+#fieldHint,
+.workPrompt {
+  background: var(--t);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 12px;
+}
+.colorGuide {
+  display: grid;
+  gap: 8px;
+}
+.colorGuide i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.colorGuide button:disabled {
+  opacity: 1;
+}
+.suggestions .option {
+  min-height: 72px;
+}
+.suggestions .option small {
+  font-weight: 400;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .goalPrompts button svg {
+    transition: transform 0.2s;
+  }
+  html:not(.quiet) .goalPrompts button:is(:focus-visible, :hover) svg {
+    transform: translateX(4px);
+  }
+}
+
+.suggestions > * { margin-bottom: 10px; }
+.suggestions .option { padding-block: 12px; }
+.suggestions > button:last-child { margin-bottom: 0; }
+
+.activityFind {
+  position: relative;
+}
+.activityFind input {
+  padding-right: 58px;
+}
+.activityFind input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.activityFind button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 56px;
+  background: transparent;
+}
+#activities > small {
+  margin: 0 0 12px;
+}
+.buildSummary {
+  background: var(--t);
+  margin-top: -8px;
+}
+.summaryDraft [hidden] {
+  display: none;
+}
+.summaryDraft h2:focus {
+  outline: none;
+}
+.summaryPick,
+.summaryReview,
+.summaryActions {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.summaryPick #summaryIntro {
+  min-height: 84px;
+}
+.summaryPick .paperLabel small,
+.summaryReview p {
+  white-space: pre-line;
+}
+.summaryReview summary {
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+}
+.summaryReview summary::before {
+  content: "+";
+  margin-right: 8px;
+}
+.summaryReview details[open] summary::before {
+  content: "−";
+}
+.summaryReview textarea[readonly] {
+  background: var(--t);
+  border-color: transparent;
+}
+.summaryReview #summaryCount:empty {
+  display: none;
+}
+.summaryDraft .summaryActions {
+  margin: 0;
+}
+.summaryDraft .summaryActions .row button {
+  flex: 1 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+.summaryDraft .summaryActions .row {
+  flex-wrap: wrap;
+}
+.summaryDraft .summaryActions [data-summary="accept"] {
+  flex-grow: 2;
+}
+.summaryDraft .summaryActions .primary {
+  background: #08724f;
+}
+.summaryDraft.p .summaryActions .primary {
+  background: #ac3922;
+}
+.summaryDraft .summaryActions:has([data-summary="preview"]:not([hidden])) {
+  position: sticky;
+  bottom: -20px;
+  background: var(--cream);
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  margin-bottom: -12px;
+  z-index: 2;
+  gap: 2px;
+}
+.summaryDraft {
+  scroll-padding-bottom: 158px;
+}
+@media (max-height: 520px) {
+  .summaryDraft .summaryActions:has([data-summary="preview"]:not([hidden])) {
+    position: static;
+  }
+  .summaryDraft {
+    scroll-padding-bottom: 0;
+  }
+}
+.summaryDraft .summaryActions [data-summary="cancel"] {
+  background: transparent;
 }

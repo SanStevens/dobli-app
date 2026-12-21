@@ -1,6 +1,9 @@
-import { warmPrint } from "./print-client";
+import { warmPrint, releaseIdlePrint } from "./print-client";
 import { warmReader } from "./read";
+import { compareDesigns } from "./compare";
+import explorerStyle from "./model-explorer.css";
 import stageStyle from "./stage.css";
+import { goals, guidance, validGoal, designFeature } from "./guidance.mjs";
 import { roleArea, foldText } from "./career.mjs";
 import { careers, syncRoles, networkField, networks } from "./career-ui";
 import { mountPages } from "./preview-pages";
@@ -28,6 +31,7 @@ import { monitor, report } from "./diagnostics";
 import { canSpeak, stopSpeech, readScreen } from "./access";
 import { studio } from "./studio";
 import {
+  palette,
   cleanFormats,
   formatFor,
   saveFormat,
@@ -36,6 +40,7 @@ import {
   inspectPDF,
 } from "./format";
 import { Settings, Sparkles, FileCheck2 } from "lucide";
+import { reviewSummary } from "./summary-dialog";
 import { paperCheck } from "./paper-check";
 import { createEditor, editorSteps } from "./editor";
 import {
@@ -47,8 +52,17 @@ import {
   archiveFile,
   reviewProfile,
 } from "./center";
-import { extract, suggest, review, reviewItems } from "./text.mjs";
-import { groups as activityGroups, guided, formats } from "./writing.mjs";
+import { extract, suggest } from "./text.mjs";
+import { reportFor } from "./document-review.mjs";
+import { openReview } from "./review-dialog";
+import reviewStyle from "./document-review.css";
+import {
+  groups as activityGroups,
+  guided,
+  formats,
+  findActivities,
+  groupIndex,
+} from "./writing.mjs";
 import * as identity from "./account";
 import { finishPopup } from "./oauth";
 import * as lib from "./library";
@@ -57,8 +71,8 @@ import {
   catalog,
   design,
   models,
-  cards,
-  themes,
+  cardFor,
+  allCards,
   browse,
   website,
   still,
@@ -85,6 +99,7 @@ import {
   UserRound,
   ChevronRight,
   ChevronDown,
+  X,
   Link,
   PenLine,
   ImagePlus,
@@ -113,6 +128,8 @@ style.textContent =
   visualStyle +
   finishStyle +
   stageStyle +
+  reviewStyle +
+  explorerStyle +
   `main[data-screen=start],.previewLoad{--fold:url("${fold}")}`;
 document.head.append(style);
 const svg = (i) => createElement(i).outerHTML;
@@ -142,12 +159,18 @@ const opt = (k, i, t, h) =>
 let revision = 0,
   miniatureObserver,
   disposePreview,
+  samples = new Map(),
   cache = new Map(),
   thumbQueue = Promise.resolve(),
   timer;
+function clearPreviews() {
+  cache.clear();
+  samples.clear();
+}
 const {
   editor,
   selected,
+  editionFor,
   checkpoint,
   activate,
   visibleData,
@@ -155,7 +178,7 @@ const {
   canTravel,
 } = createEditor(
   () => ordered(),
-  () => cache.clear(),
+  () => clearPreviews(),
 );
 const native = window.ReactNativeWebView;
 const send = (action, data) =>
@@ -169,29 +192,10 @@ function changeRole(value, fromTap = false) {
   editor.fileBytes = null;
   syncRoles(root, value);
 }
-const category = () =>
-  ({
-    Tecnologia: "Moderno e Limpo",
-    Beleza: "Portfólio Visual",
-    Saúde: "Simples e Seguro",
-    "Comércio e Vendas": "Profissional",
-    "Criativo e Design": "Criativo",
-    Serviços: "Profissional",
-    Estudante: "Primeiro Emprego",
-    "Finanças e Contabilidade": "Simples e Seguro",
-    "Pesquisa e Marketing": "Moderno e Limpo",
-    Direito: "Elegante",
-    Educação: "Simples e Seguro",
-    Alimentação: "Portfólio Visual",
-    Outro: "Elegante",
-  })[editor.data.area] || "Profissional";
-const categories = [...new Set(cards.map((m) => m.category))];
-function score(m) {
-  const preferred =
-    editor.data.role === "Auxiliar administrativo" &&
-    editor.data.area === "Serviços"
-      ? "Simples e Seguro"
-      : category();
+const categories = [...new Set(allCards().map((m) => m.category))];
+function score(m, preferred) {
+  // Offer new families alongside existing choices without taking over the default.
+  if (m.family) return Number(m.category === preferred) * 100;
   return (
     Number(m.category === preferred) * 100 +
     Number(Boolean(m.detail)) * 10 +
@@ -200,11 +204,20 @@ function score(m) {
   );
 }
 function available() {
-  return cards.filter((m) => !editor.filter || m.category === editor.filter);
+  return allCards().filter(
+    (m) => !editor.filter || m.category === editor.filter,
+  );
 }
 function ordered() {
   const favorites = new Set(lib.state().favorites);
-  const rank = (m) => Number(favorites.has("cv-" + m.id)) * 100 + score(m);
+  const preferred =
+    !editor.goal &&
+    editor.data.role === "Auxiliar administrativo" &&
+    editor.data.area === "Serviços"
+      ? "Simples e Seguro"
+      : guidance(editor.data, editor.goal).cv;
+  const rank = (m) =>
+    Number(favorites.has("cv-" + m.id)) * 100 + score(m, preferred);
   const matches = available().filter(
     (m) => !editor.subfilter || m.subcategory === editor.subfilter,
   );
@@ -265,7 +278,21 @@ function home() {
   editor.step = "home";
   render();
 }
-window.goBack = () => {
+async function leaveDraft() {
+  const rev = revision,
+    id = editor.current;
+  if (!id || !editorSteps.includes(editor.step)) return true;
+  if (!(await lib.settled()) || revision !== rev) return false;
+  if (document.querySelector("dialog[open]")) return false;
+  if (!lib.failure(id)) return true;
+  const answer = await ask(
+    "Sair sem salvar as alterações?",
+    "<p>Se fechar o aplicativo, você pode perder o que mudou. Cancele para voltar ao documento e salvar uma cópia de emergência.</p>",
+    "Sair mesmo assim",
+  );
+  return !!answer && revision === rev;
+}
+window.goBack = async () => {
   if (switching || publishing) return;
   document.querySelector("#toast")?.remove();
   const modal = [...document.querySelectorAll("dialog[open]")].at(-1);
@@ -274,6 +301,12 @@ window.goBack = () => {
       modal.close();
     return;
   }
+  if (
+    editorSteps.includes(editor.step) &&
+    !editorSteps.includes(editor.history.at(-1)) &&
+    !(await leaveDraft())
+  )
+    return;
   if (editor.step === "start" || editor.step === "intro0") {
     if (native) send("exit");
     return;
@@ -285,8 +318,16 @@ window.goBack = () => {
   }
   if (editor.step === "desk") return home();
   if (editor.step === "home" && native) {
-    if (lib.shelf.getState().status === "saving")
-      return notice("Terminando de salvar. Tente sair em instantes.");
+    if (!(await lib.settled()) || editor.step !== "home") return;
+    if (
+      lib.hasUnsavedDraft() &&
+      !(await ask(
+        "Fechar o Dobli?",
+        "<p>Há alterações sem salvar. Se fechar agora, você pode perdê-las.</p>",
+        "Fechar mesmo assim",
+      ))
+    )
+      return;
     return send("exit");
   }
   if (editor.step === "parts") source = null;
@@ -371,6 +412,8 @@ const statusText = {
   ready: "Salvamento local ativo",
   saving: "Salvando…",
   saved: "Salvo neste aparelho",
+  quota:
+    "Faltou espaço. Mantenha o Dobli aberto, libere espaço sem apagar os dados do app e tente salvar de novo.",
   error:
     "Não foi possível salvar. Mantenha o app aberto e exporte seu trabalho.",
   conflict:
@@ -378,7 +421,12 @@ const statusText = {
 };
 const localStatus = () => {
   const el = document.querySelector("#saveStatus");
-  const { status } = lib.shelf.getState();
+  const draftError =
+    editorSteps.includes(editor.step) && lib.failure(editor.current);
+  const status = draftError || lib.state().status;
+  const warning = ["error", "quota", "conflict"].includes(status);
+  const retry = root.querySelector('[data-action="retrySave"]');
+  if (retry) retry.hidden = !lib.canRetry(editor.current);
   const bar = root.querySelector("header .progress");
   if (bar)
     bar.dataset.saved =
@@ -386,18 +434,32 @@ const localStatus = () => {
         saved: "Salvo",
         saving: "Salvando…",
         error: "Falhou",
+        quota: "Sem espaço",
         conflict: "Conflito",
       }[status] || "";
   const rescue = root.querySelector('[data-action="rescue"]');
-  if (rescue)
-    rescue.hidden = !["error", "conflict"].includes(status) || !editor.current;
+  if (rescue) rescue.hidden = !draftError || !editor.current;
   if (el) {
+    if (
+      draftError &&
+      el.dataset.failure !== draftError &&
+      !reading &&
+      !document.querySelector("dialog[open]")
+    )
+      notice(
+        status === "conflict"
+          ? "Conflito entre abas. Salve uma cópia no fim da tela."
+          : status === "quota"
+            ? "Sem espaço. Confira as opções no fim da tela."
+            : "Falha ao salvar. Confira as opções no fim da tela.",
+      );
+    el.dataset.failure = draftError || "";
     const enabled =
       editorSteps.includes(editor.step) &&
       lib.state().sync[editor.current]?.enabled;
     el.textContent =
       (statusText[status] || "") + (enabled ? " · Envio automático ativo" : "");
-    el.classList.toggle("warning", ["error", "conflict"].includes(status));
+    el.classList.toggle("warning", warning);
   }
 };
 lib.shelf.subscribe(localStatus);
@@ -518,7 +580,7 @@ function activeStyle() {
 function styleFor(portfolio, id) {
   return editor.pinned?.key === (portfolio ? "site-" : "cv-") + id
     ? editor.pinned
-    : design(portfolio, id);
+    : editionFor(portfolio, id);
 }
 function currentSite() {
   return renderSite(
@@ -1359,20 +1421,14 @@ function pdfFor(id) {
   );
   return work;
 }
-function miniatures(rail, rev, primary) {
-  if (editor.portfolio) {
-    miniatureObserver = portfolioStrip(
-      rail,
-      visibleData,
-      styleFor,
-      editor.custom,
-    );
-    return;
-  }
+function observeSamples(rail, rev = revision, primary = Promise.resolve()) {
+  const portfolio = editor.portfolio;
+  if (portfolio && !editor.pdfView)
+    return portfolioStrip(rail, visibleData, styleFor, editor.custom);
   const wanted = new Set();
   const observer = new IntersectionObserver(
     (entries) => {
-      if (revision !== rev) return;
+      if (rev !== revision) return;
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting) {
           wanted.delete(target);
@@ -1380,37 +1436,46 @@ function miniatures(rail, rev, primary) {
         }
         if (wanted.has(target)) continue;
         wanted.add(target);
-        const id = Number(target.dataset.action.split(":")[1]);
+        const id = Number(
+          target.dataset.model ?? target.dataset.action.split(":")[1],
+        );
         const live = () =>
           rev === revision && target.isConnected && wanted.has(target);
         thumbQueue = thumbQueue
           .then(async () => {
             if (!live() || !target.querySelector(".thumb")) return;
-            if (!cache.get(id)?.thumbnail) {
-              await primary;
-              if (!live()) return;
+            await primary;
+            if (!live()) return;
+            const style = styleFor(portfolio, id);
+            const key = style.key + "@" + style.version;
+            let src = samples.get(key);
+            if (!src) {
               const bytes =
-                id === editor.model && editor.fileBytes
+                id === activeStyle().id && editor.fileBytes
                   ? editor.fileBytes
-                  : await pdfFor(id);
+                  : portfolio
+                    ? await printStyle(style)
+                    : await pdfFor(id);
               if (!live()) return;
               const doc = await openPDF(bytes.slice());
               try {
                 if (!live()) return;
-                const canvas = await raster(doc, 1, 0.22);
-                const entry = cache.get(id);
-                if (live() && entry)
-                  entry.thumbnail = canvas.toDataURL("image/jpeg", 0.88);
+                const canvas = await raster(doc, 1, 0.36);
+                src = canvas.toDataURL("image/jpeg", 0.92);
                 canvas.width = canvas.height = 0;
+                if (!live()) return;
+                if (samples.size >= 24)
+                  samples.delete(samples.keys().next().value);
+                samples.set(key, src);
               } finally {
                 await doc.destroy();
               }
             }
-            if (!live() || !cache.get(id)?.thumbnail) return;
+            if (!live()) return;
             const img = new Image();
             img.alt = "";
             img.className = "sample";
-            img.src = cache.get(id).thumbnail;
+            img.src = src;
             target.querySelector(".thumb")?.replaceWith(img);
             wanted.delete(target);
             observer.unobserve(target);
@@ -1418,10 +1483,28 @@ function miniatures(rail, rev, primary) {
           .catch(() => wanted.delete(target));
       }
     },
-    { root: rail },
+    { root: rail, rootMargin: "40px 32px" },
   );
-  miniatureObserver = observer;
-  rail.querySelectorAll(".choice").forEach((t) => observer.observe(t));
+  rail
+    .querySelectorAll(".choice,[data-model]")
+    .forEach((t) => observer.observe(t));
+  return {
+    disconnect() {
+      wanted.clear();
+      observer.disconnect();
+    },
+  };
+}
+function printStyle(style) {
+  const data = visibleData();
+  return printBytes(
+    data,
+    editor.portfolio && data.photo
+      ? { ...style.print, photo: "circle" }
+      : style.print,
+    editor.portfolio,
+    formatFor(editor.custom, style),
+  );
 }
 function syncHeart() {
   const heart = root.querySelector(".heart");
@@ -1432,7 +1515,7 @@ function syncHeart() {
   );
   heart.setAttribute("aria-pressed", active);
   const compare = root.querySelector("[data-action=compare]");
-  compare.hidden = !editor.previousDesign;
+  compare.textContent = "Comparar modelos";
   if (editor.previousDesign)
     compare.textContent = "Comparar com " + editor.previousDesign.name;
 }
@@ -1480,15 +1563,26 @@ function formatChoices() {
     "</div>"
   );
 }
-function activityOptions(index) {
+function activityOptions(index, search = "") {
   // Keep previously selected tasks visible when changing categories.
-  const group = activityGroups[index] || activityGroups[0];
+  const searching = search.trim().length > 0;
+  const items = searching
+    ? findActivities(search)
+    : (activityGroups[index] || activityGroups[0]).items;
+  const total = items.length;
+  const caption = !total
+    ? "Não encontrei essa atividade. Tente outra palavra ou escreva do seu jeito."
+    : total === 1
+      ? "1 resultado em todas as áreas"
+      : total + " resultados em todas as áreas";
+
   return (
+    (searching ? '<small role="status">' + caption + "</small>" : "") +
     '<div class="chips activityChoices" role="group" aria-label="Atividades">' +
     [
       ...new Set([
-        ...editor.picked.filter((item) => !group.items.includes(item)),
-        ...group.items,
+        ...editor.picked.filter((item) => !items.includes(item)),
+        ...items,
       ]),
     ]
       .map(
@@ -1509,7 +1603,9 @@ function activityOptions(index) {
 function refreshPicks(focus) {
   const area = root.querySelector("#activityArea");
   const list = root.querySelector("#activities");
-  list.innerHTML = activityOptions(+area.value);
+  const search = root.querySelector("#activitySearch").value;
+  list.innerHTML = activityOptions(+area.value, search);
+  root.querySelector('[data-action="clearSearch"]').hidden = !search;
   root.querySelector("#pickedCount").textContent = pickCount();
   if (focus)
     [...list.querySelectorAll("button")]
@@ -1524,50 +1620,122 @@ function pickCount() {
       ? "1 atividade marcada"
       : n + " atividades marcadas";
 }
-function dataReview() {
-  const items = reviewItems(editor.data);
-  const d = document.createElement("dialog");
-  d.className = "review dataGuide";
-  d.setAttribute("aria-labelledby", "guideTitle");
-  d.innerHTML =
-    '<h2 id="guideTitle">Confira seus dados</h2>' +
-    (items.length
-      ? "<p>Toque em um aviso para ir ao campo. Você pode deixar informações em branco.</p>"
-      : "<p>Nenhum aviso nos campos conferidos. Revise os dados antes de enviar.</p>") +
-    items
-      .map(
-        ({ msg, action }, i) =>
-          '<button data-tip="' +
-          i +
-          '"><span>' +
-          esc(msg) +
-          "<small>" +
-          esc(action) +
-          "</small></span>" +
-          svg(ChevronRight) +
-          "</button>",
-      )
-      .join("") +
-    '<button class="primary">Concluir revisão</button>';
-  d.onclick = (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    const tip = items[b.dataset.tip];
-    d.close();
-    if (!tip) return;
-    if (tip.key === "role") {
-      if (editor.history.at(-1) === "profile") window.goBack();
-      else go("profile");
-    }
-    const input =
-      root.querySelector('[data-field="' + tip.key + '"]') ||
-      root.querySelector('[data-list="' + tip.key + '"] button');
-    input?.focus({ preventScroll: true });
-    input?.scrollIntoView({ block: "center" });
+let reviewJump;
+function returnFromFinish() {
+  // Every change from the final screen goes back through the real preview.
+  if (editor.step !== "export") return;
+  if (editor.history.at(-1) === "models") editor.history.pop();
+  editor.step = "models";
+}
+function reviewTarget() {
+  if (!reviewJump) return;
+  if (reviewJump.doc !== editor.current || editor.step !== reviewJump.step) {
+    reviewJump = null;
+    return;
+  }
+  const { key, index, msg } = reviewJump;
+  const project = key === "workGroups";
+  const group = root.querySelector(
+    project ? ".workManager" : '[data-list="' + key + '"]',
+  );
+  const field = root.querySelector('[data-field="' + key + '"]');
+  const row = group?.querySelectorAll(project ? ".workCard" : ".recordCard")[
+    index
+  ];
+  const target = field || (row || group)?.querySelector("button");
+  if (!target) return;
+  root.querySelector(".reviewJump")?.remove();
+  const hint = document.createElement("aside");
+  hint.className = "reviewJump";
+  hint.innerHTML =
+    "<span>" +
+    esc(msg) +
+    "</span>" +
+    btn("returnReview", svg(FileCheck2) + "Revisar de novo");
+  (field?.closest("label") || row || group).after(hint);
+  return target;
+}
+function jumpToTip({ key, msg, index }) {
+  returnFromFinish();
+  const step =
+    key === "workGroups"
+      ? "pictures"
+      : ["name", "role"].includes(key)
+        ? "profile"
+        : ["linkedin", "networks"].includes(key)
+          ? "social"
+          : "details";
+  reviewJump = {
+    key,
+    index,
+    msg,
+    step,
+    doc: editor.current,
+    origin: editor.step,
   };
-  d.onclose = () => d.remove();
-  document.body.append(d);
-  d.showModal();
+  go(step);
+  const input = reviewTarget();
+  input?.focus({ preventScroll: true });
+  input?.scrollIntoView({ block: "center" });
+}
+function validProfile() {
+  return (
+    editor.data.name?.trim() &&
+    editor.data.name.length <= 160 &&
+    (editor.data.role || "").length <= 160
+  );
+}
+function validSites() {
+  return [
+    editor.data.linkedin,
+    ...(editor.data.networks || "").split("\n"),
+  ].every((x) => !x?.trim() || url(x.trim()));
+}
+function revisit() {
+  if (!reviewJump) return;
+  if (editor.step === "profile" && !validProfile())
+    return notice("Informe o nome e use até 160 caracteres por campo.");
+  if (editor.step === "social" && !validSites())
+    return notice("Confira os endereços dos sites.");
+  const { origin } = reviewJump;
+  reviewJump = null;
+  if (editor.step !== origin && editor.history.at(-1) === origin) {
+    editor.step = editor.history.pop();
+    render();
+  } else root.querySelector(".reviewJump")?.remove();
+  return editor.step === "models" ? checkPrint() : dataReview();
+}
+function reviewButton() {
+  const { count } = reportFor(editor);
+  const badge = count
+    ? '<strong class="reviewCount">' + count + "</strong>"
+    : "";
+  return btn("reviewPrint", svg(FileCheck2) + "Conferir o PDF" + badge);
+}
+async function dataReview(pdf) {
+  const rev = revision;
+  const result = await openReview(
+    reportFor(editor),
+    editor.data,
+    pdf,
+    editor.step,
+    editor.portfolio,
+  );
+  if (!result || revision !== rev) return;
+  const { tip, apply } = result;
+  if (!apply) return jumpToTip(tip);
+  const { key, proposal } = tip;
+  if (proposal.rows) setRecords(editor.data, key, proposal.rows);
+  else setText(editor.data, key, proposal.text);
+  editor.fileBytes = null;
+  clearPreviews();
+  reviewJump = null;
+  returnFromFinish();
+  const y = scrollY;
+  render();
+  if (editor.step === "details") scrollTo(0, y);
+  celebrate(svg(Check));
+  notice("Repetição removida. Você pode desfazer.");
 }
 function render() {
   stopSpeech();
@@ -1575,7 +1743,7 @@ function render() {
     document.documentElement.classList.toggle(key, lib.state()[key]);
   document.documentElement.classList.toggle("quiet", lib.state().quiet);
   releasePreviews();
-  if (editor.step !== "models") cache.clear();
+  if (editor.step !== "models") clearPreviews();
   const rev = ++revision;
   delete root.dataset.saving;
   window.scrollTo(0, 0);
@@ -1670,7 +1838,7 @@ function render() {
             "import",
             FileText,
             "Enviar meu currículo",
-            "PDF ou foto do currículo antigo serve.",
+            "Envie PDF, Word (.docx) ou foto.",
           ) +
           opt(
             "write",
@@ -1707,6 +1875,12 @@ function render() {
       "<small>O Dobli salva rascunhos neste aparelho. Quem usa este aparelho pode vê-los.</small>" +
       btn("cloud", svg(Cloud) + "Recuperar da nuvem");
     if (editor.data.name) s += btn("profile", "Usar meus dados preenchidos");
+    else if (!editor.data.experience)
+      s += btn(
+        "firstJob",
+        svg(Sparkles) + "Buscar meu primeiro emprego",
+        "firstJob",
+      );
   } else if (editor.step === "linkedin") {
     s +=
       title("Seu perfil do LinkedIn") +
@@ -1740,9 +1914,9 @@ function render() {
         editor.importJob
           ? "Retomar com o mesmo PDF"
           : "Escolher arquivo ou foto",
-        "PDF, TXT, JPG ou PNG, até 16 MB.",
+        "PDF, Word (.docx), TXT, JPG ou PNG, até 16 MB.",
       ) +
-      (lib.state().files.length
+      (lib.state().files.length && !editor.importJob
         ? btn("pickfile", "Usar arquivo guardado")
         : "") +
       '<div role="status" id="progress"></div>' +
@@ -1769,21 +1943,33 @@ function render() {
       ) +
       next("suggest", "Ver sugestão");
   } else if (editor.step === "tap") {
+    const index = groupIndex(
+      editor.activityArea || guidance(editor.data, editor.goal).area,
+    );
     s +=
       title("O que você fazia?") +
       '<label>Ver atividades por área<select id="activityArea">' +
       activityGroups
         .map(
           ({ name }, i) =>
-            '<option value="' + i + '">' + esc(name) + "</option>",
+            '<option value="' +
+            i +
+            '"' +
+            (index === i ? " selected" : "") +
+            ">" +
+            esc(name) +
+            "</option>",
         )
         .join("") +
       "</select></label>" +
+      '<div class="activityFind"><label>Buscar em todas as áreas<input id="activitySearch" type="search" autocomplete="off" maxlength="80" placeholder="Ex.: marcava consultas"></label><button data-action="clearSearch" hidden aria-label="Limpar busca">' +
+      svg(X) +
+      "</button></div>" +
       '<small id="pickedCount" role="status">' +
       pickCount() +
       "</small>" +
       '<div id="activities">' +
-      activityOptions(0) +
+      activityOptions(index) +
       "</div>" +
       field("place", "Onde trabalhou? (opcional)", "Ex.: Loja do Centro") +
       field("duration", "Por quanto tempo? (opcional)", "Ex.: 2 anos") +
@@ -1820,7 +2006,13 @@ function render() {
       top(2) +
       title("Como te apresentamos?") +
       field("name", "Seu nome", "Nome e sobrenome") +
-      field("role", "Profissão ou área", "Escolha abaixo ou escreva") +
+      field(
+        "role",
+        editor.goal === "first"
+          ? "Área de interesse (opcional)"
+          : "Profissão ou área",
+        "Escolha abaixo ou escreva",
+      ) +
       '<div class="careerOptions">' +
       careers(editor.data, "role") +
       "</div>" +
@@ -1839,10 +2031,12 @@ function render() {
       top(2) +
       title("Confira seus dados") +
       "<p>Campos vazios ficam fora do documento.</p>" +
+      goalCard() +
       field("email", "E-mail") +
       field("contact", "Telefone ou WhatsApp") +
       field("city", "Cidade") +
       field("bio", "Resumo", "Conte um pouco sobre você", true) +
+      btn("buildSummary", svg(Sparkles) + "Montar meu resumo", "buildSummary") +
       recordGroup(
         editor.data,
         "experience",
@@ -1891,13 +2085,20 @@ function render() {
   } else if (editor.step === "pictures") {
     s +=
       title("Mostre seus trabalhos") +
+      (editor.portfolio && (editor.data.role || editor.data.area || editor.goal)
+        ? '<p class="workPrompt">' +
+          esc(guidance(editor.data, editor.goal).project) +
+          "</p>"
+        : "") +
       workManager(editor.data) +
       (editor.data.gallery.length < 12
         ? btn("gallery", svg(ImagePlus) + "Escolher fotos") +
           btn("projectPDF", svg(FileText) + "Adicionar páginas de PDF")
         : "<small>Você chegou a 12 fotos. Remova uma foto avulsa para liberar espaço.</small>") +
       '<p id="progress"></p>' +
-      next(editor.history.at(-1) === "social" ? "back" : "profile");
+      (reviewJump?.key === "workGroups"
+        ? ""
+        : next(editor.history.at(-1) === "social" ? "back" : "profile"));
   } else if (editor.step === "social") {
     s =
       top(2) +
@@ -1916,14 +2117,15 @@ function render() {
       next("models", "Ver modelos");
   } else if (editor.step === "models") {
     const list = editor.portfolio ? [] : ordered(),
-      m = cards[editor.model];
+      m = cardFor(editor.model);
     const favorites = new Set(lib.state().favorites);
     const original = selected();
-    const displayName = (id, name) =>
-      id === original.id &&
-      original.version !== design(editor.portfolio, id).version
-        ? original.name + " · v" + original.version
+    const displayName = (id, name) => {
+      const pinned = editionFor(editor.portfolio, id);
+      return pinned.version !== design(editor.portfolio, id).version
+        ? pinned.name + " · v" + pinned.version
         : name;
+    };
     s =
       top(3) +
       '<div class="liveTitle">' +
@@ -1977,8 +2179,10 @@ function render() {
         btn("pdfView", "PDF", editor.pdfView ? "chosen" : "") +
         "</div>";
     const optionsList = editor.portfolio
-      ? themes.map((name, id) => ({ name, id }))
+      ? catalog.filter((x) => x.portfolio)
       : list;
+    const shortList =
+      optionsList.length > 180 ? around(optionsList, original.id) : optionsList;
     const select = editor.portfolio
       ? '<select id="chooseSite" aria-label="Escolher modelo de site">'
       : '<select id="cvName" aria-label="Escolher currículo">';
@@ -1990,7 +2194,7 @@ function render() {
       "</b></span>" +
       svg(ChevronDown) +
       select +
-      optionsList
+      shortList
         .map(
           ({ name, id }) =>
             '<option value="' +
@@ -2005,6 +2209,9 @@ function render() {
             "</option>",
         )
         .join("") +
+      (shortList !== optionsList
+        ? '<option value="more">Buscar em todos os modelos</option>'
+        : "") +
       '</select></label></div><div class="stageBody"><div id="preview" aria-busy="true"></div>' +
       loadingCard() +
       "</div>" +
@@ -2017,7 +2224,8 @@ function render() {
           ).map(({ name, id: i }) =>
             btn(
               "theme:" + i,
-              esc(displayName(i, name)),
+              (editor.pdfView ? '<span class="thumb"></span>' : "") +
+                esc(displayName(i, name)),
               "choice " + (i === editor.theme ? "active" : ""),
             ),
           )
@@ -2045,8 +2253,9 @@ function render() {
       "</div>" +
       '<div class="row buttons modelOptions">' +
       btn("recommend", svg(Sparkles) + "Sugestões") +
+      btn("collections", "Novas famílias") +
       "</div>" +
-      btn("reviewPrint", svg(FileCheck2) + "Conferir o PDF") +
+      reviewButton() +
       btn("browse", "Buscar, filtrar e ver favoritos") +
       (editor.portfolio ? btn("visibility", "Escolher o que mostrar") : "") +
       btn("compare", "Comparar com o anterior") +
@@ -2057,7 +2266,8 @@ function render() {
   }
   if (editorSteps.includes(editor.step)) {
     checkpoint();
-    if (editor.step === "export") s = finishScreen({ editor, svg, btn });
+    if (editor.step === "export")
+      s = finishScreen({ editor, svg, btn, report: reportFor(editor) });
     if (editor.step === "publish")
       s = top(4) + linkScreen({ editor, svg, btn, canPublish: !!PUBLISH_URL });
     if (!["choose", "export", "publish"].includes(editor.step))
@@ -2081,6 +2291,9 @@ function render() {
     s += '<small id="saveStatus" role="status"></small>';
   if (editorSteps.includes(editor.step))
     s +=
+      '<button type="button" data-action="retrySave" hidden>' +
+      svg(ArchiveRestore) +
+      "Tentar salvar de novo</button>" +
       '<button type="button" data-action="rescue" hidden>' +
       svg(FileKey) +
       "Salvar uma cópia de emergência</button>";
@@ -2094,6 +2307,7 @@ function render() {
   if (["home", "documents", "help"].includes(editor.step))
     s += tabs(editor.step, svg);
   root.innerHTML = s;
+  reviewTarget();
   updateTravel();
   localStatus();
   root.dataset.screen = editor.step;
@@ -2115,7 +2329,7 @@ function render() {
     syncHeart();
     active.setAttribute("aria-current", "true");
     const primary = preview(rev);
-    miniatures(rail, rev, primary);
+    miniatureObserver = observeSamples(rail, rev, primary);
   }
   if (editor.step === "publish" && editor.link) {
     if (!editor.outdated)
@@ -2151,66 +2365,155 @@ function makePrint() {
     formatFor(editor.custom, activeStyle()),
   );
 }
+// Reuse a completed inspection only for the same generated bytes.
+const inspections = new WeakMap();
+async function inspectBytes(bytes) {
+  if (inspections.has(bytes)) return inspections.get(bytes);
+  const check = (async () => {
+    const doc = await openPDF(bytes.slice());
+    try {
+      return await inspectPDF(doc);
+    } finally {
+      await doc.destroy();
+    }
+  })();
+  inspections.set(bytes, check);
+  try {
+    return await check;
+  } catch (error) {
+    inspections.delete(bytes);
+    throw error;
+  }
+}
 async function checkPrint(exporting = false) {
   const rev = revision;
-  const bytes = editor.fileBytes || (await makePrint());
-  if (rev !== revision) return false;
-  const doc = await openPDF(bytes.slice());
+  const button = root.querySelector('[data-action="reviewPrint"]');
+  if (
+    !exporting &&
+    (button?.disabled || document.querySelector("dialog[open]"))
+  )
+    return;
+  if (button) {
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+  }
   let result;
   try {
-    result = await inspectPDF(doc);
+    const bytes =
+      editor.fileBytes ||
+      (await (editor.portfolio ? makePrint() : pdfFor(editor.model)));
+    if (rev !== revision) return false;
+    result = await inspectBytes(bytes);
+    if (rev !== revision) return false;
+    editor.fileBytes = bytes;
+  } catch (error) {
+    if (exporting) throw error;
+    if (rev === revision) return dataReview({ error: true });
+    return false;
   } finally {
-    await doc.destroy();
+    if (button) {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
   }
-  if (rev !== revision) return false;
-  editor.fileBytes = bytes;
-  if (exporting && !result.warnings.length) return true;
-  const hints = exporting ? [] : review(visibleData());
-  const body =
-    "<p>" +
-    result.pages +
-    (result.pages === 1 ? " página A4" : " páginas A4") +
-    "</p>" +
-    (result.warnings.length
-      ? result.warnings.map((t) => "<p>" + esc(t) + "</p>").join("")
-      : "<p>Nenhuma sobreposição ou quebra de margem detectada no texto.</p>") +
-    hints.map((t) => "<p>" + esc(t) + "</p>").join("") +
-    "<small>Confira também as imagens e os dados na prévia.</small>";
+  if (!exporting) {
+    if (!document.querySelector("dialog[open]")) return dataReview(result);
+    return false;
+  }
+  if (!result.warnings.length) return true;
   return !!(await ask(
     "Revisão do PDF",
-    body,
-    exporting ? "Continuar assim" : "Voltar à prévia",
+    "<p>" +
+      result.pages +
+      (result.pages === 1 ? " página A4" : " páginas A4") +
+      "</p>" +
+      result.warnings.map((t) => "<p>" + esc(t) + "</p>").join("") +
+      "<small>Confira também as imagens e os dados na prévia.</small>",
+    "Continuar assim",
   ));
+}
+function clearFieldHint() {
+  root.querySelector("#fieldHint")?.remove();
+  root
+    .querySelector("[aria-describedby=fieldHint]")
+    ?.removeAttribute("aria-describedby");
+}
+function goalCard() {
+  const guide = guidance(editor.data, editor.goal);
+  return `<details class="goalCard" ${editor.goal ? "open" : ""}>
+    <summary>${svg(Sparkles)}<span>O que quer destacar?<small>${goals[editor.goal] || "Ver perguntas para me ajudar"}</small></span>${svg(ChevronRight)}</summary>
+    <div class="chips" role="group" aria-label="Objetivo deste documento">
+    ${Object.entries(goals)
+      .map(([key, label]) => {
+        const on = key === editor.goal;
+        return `<button type="button" data-action="goal:${key}" aria-pressed="${on}" class="${on ? "chosen" : ""}">${on ? svg(Check) : ""}${label}</button>`;
+      })
+      .join("")}</div>
+    <small>Essa escolha só orienta as sugestões. Ela fica fora do documento.</small>
+    <div class="goalPrompts" aria-live="polite"><b>${guide.area ? "Ideias para " + esc(guide.area) : "Ideias para começar"}</b>
+    ${guide.questions.map(([key, question]) => btn("prompt:" + key, "<span>" + esc(question) + "<small>Ir para " + esc(key === "projects" ? "projetos" : key === "bio" ? "resumo" : kinds[key].label.toLowerCase()) + "</small></span>" + svg(ArrowRight))).join("")}</div></details>`;
 }
 function recommend() {
   const data = visibleData(),
     large = (data.experience || "").length > 600;
   const kind = editor.portfolio;
+  const guide = guidance(data, editor.goal);
   const target = kind
-    ? data.gallery?.length
-      ? "Galeria"
-      : data.area === "Tecnologia"
-        ? "Interativo"
-        : data.networks && !data.experience
-          ? "Social"
-          : "Profissional"
-    : category();
+    ? guide.siteCategory || design(true, guide.site).category
+    : guide.cv;
+  const style = activeStyle(),
+    format = formatFor(editor.custom, style);
+  const currentColor =
+    format.color || style.defaults?.color || (!kind && style.print.color);
+  const context = [guide.area, goals[editor.goal]].filter(Boolean).join(" · ");
+  const focus =
+    kind && data.gallery?.length
+      ? "Destaque para seus trabalhos."
+      : editor.goal === "first"
+        ? kind
+          ? "Conte o que aprendeu nos projetos."
+          : "Priorize seus estudos e projetos."
+        : editor.goal === "change"
+          ? "Mostre habilidades úteis na nova área."
+          : !kind && large
+            ? "Mais espaço para contar sua trajetória."
+            : "";
+  const favorites = new Set(lib.state().favorites);
   const choices = catalog
     .filter((x) => x.portfolio === kind)
-    .map((x) => {
+    .map((entry) => {
+      const x = editionFor(kind, entry.id);
       const reasons = [];
       let rank = 0;
-      if (x.category === target) {
-        rank += 6;
+      if (x.goals?.includes(editor.goal)) {
+        rank += 7;
         reasons.push(
-          kind && target === "Galeria" ? "Destaca seus trabalhos" : target,
+          editor.goal === "first"
+            ? "Para o primeiro emprego"
+            : "Destaca sua trajetória",
         );
       }
+      if (guide.area && x.areas?.includes(guide.area)) {
+        rank += 5;
+        reasons.push("Combina com " + guide.area);
+      }
+      if (kind && data.gallery?.length && x.category === "Galeria") {
+        rank += 3;
+        reasons.push("Valoriza suas fotos");
+      }
+      if (kind && x.id === guide.site && x.category === target) rank += 3;
+      if (!kind && editor.goal === "first" && x.category === "Simples e Seguro")
+        rank += 4;
+      if (x.category === target) {
+        rank += 6;
+        if (!kind && target === "Primeiro Emprego")
+          reasons.push("Formação em destaque");
+      }
       if (!kind) {
-        const m = cards[x.id];
+        const m = entry.version === x.version ? cardFor(x.id) : x.print;
         if (large && !m.side) {
           rank += 5;
-          reasons.push("Mais largura para experiências longas");
+          reasons.push("Mais espaço para experiências");
         }
         if (data.photo && ["square", "circle"].includes(m.photo)) {
           rank += 4;
@@ -2221,43 +2524,80 @@ function recommend() {
           reasons.push("Funciona sem foto");
         }
       }
-      if (lib.state().favorites.includes(x.key)) {
+      if (favorites.has(x.key)) {
         rank += 2;
         reasons.push("Entre seus favoritos");
       }
       return { x, rank, reasons };
     })
     .sort((a, b) => b.rank - a.rank)
-    .filter((c) => c.x.key !== selected().key)
+    .filter((c) => c.x.key !== style.key)
     .slice(0, 3);
   const dialog = document.createElement("dialog");
   dialog.className = "review suggestions";
   dialog.innerHTML =
-    "<h2>Modelos para você</h2><p>Toque para ver com seus dados.</p>" +
+    "<h2>Modelos para você</h2>" +
+    (context ? "<p>" + esc(context) + "</p>" : "") +
+    "<small>" +
+    (focus ? focus + " " : "") +
+    "Toque para ver com seus dados.</small>" +
     choices
       .map(({ x, reasons }) =>
         opt(
           "try:" + x.id,
           Sparkles,
           esc(x.name),
-          esc(reasons.join(" · ") || x.category),
+          esc([designFeature(x), ...reasons].join(" · ")),
         ),
       )
       .join("") +
+    '<div class="colorGuide"><b>Cor para ' +
+    esc(style.name) +
+    "</b>" +
+    btn(
+      "useColor",
+      '<i style="background:#' +
+        colors[guide.color] +
+        '"></i>' +
+        (currentColor === guide.color ? "Cor atual · " : "Usar ") +
+        palette[guide.color],
+    ) +
+    "</div>" +
     "<button>Fechar</button>";
+  if (currentColor === guide.color)
+    dialog.querySelector('[data-action="useColor"]').disabled = true;
   dialog.onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     dialog.close();
+    if (b.dataset.action === "useColor") {
+      if (activeStyle() !== style || editor.step !== "models") return;
+      editor.custom = saveFormat(editor.custom, style, {
+        ...format,
+        color: guide.color,
+      });
+      editor.fileBytes = null;
+      clearPreviews();
+      return render();
+    }
     const id = b.dataset.action?.split(":")[1];
     if (id !== undefined) {
       editor.filter = editor.subfilter = "";
       act((kind ? "theme:" : "model:") + id);
     }
   };
-  dialog.onclose = () => dialog.remove();
+  dialog.querySelectorAll(".option").forEach((b) => {
+    b.dataset.model = b.dataset.action.split(":")[1];
+    b.querySelector("i").outerHTML =
+      '<i class="miniCover" aria-hidden="true"><span class="thumb"></span></i>';
+  });
   document.body.append(dialog);
   dialog.showModal();
+  const watch = observeSamples(dialog);
+  dialog.onclose = () => {
+    watch.disconnect();
+    dialog.remove();
+  };
 }
 function loadingCard() {
   return (
@@ -2285,7 +2625,7 @@ async function preview(rev) {
   try {
     if (editor.portfolio && !editor.pdfView) {
       const f = document.createElement("iframe");
-      f.title = "Prévia de " + themes[editor.theme];
+      f.title = "Prévia de " + activeStyle().name;
       f.setAttribute("sandbox", "allow-scripts");
       const html = await currentSite();
       if (rev !== revision) return;
@@ -2329,6 +2669,24 @@ async function preview(rev) {
   }
 }
 let reading = null;
+// Keystrokes are already queued on input. Never create another revision or
+// submit a consent dialog on backgrounding. Finish only the current PDF page.
+function pauseWork() {
+  if (reading?.pdf && reading.rev === revision) reading.paused = true;
+  clearPreviews();
+  releaseIdlePrint();
+  stopSpeech();
+}
+window.dobliPause = pauseWork;
+window.addEventListener("pagehide", pauseWork);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseWork();
+});
+window.addEventListener("beforeunload", (event) => {
+  if (lib.state().status !== "saving" && !lib.hasUnsavedDraft()) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
 async function files(kind) {
   const opened = revision;
   const picker = document.createElement("input");
@@ -2336,7 +2694,7 @@ async function files(kind) {
   picker.multiple = kind === "gallery";
   picker.accept =
     kind === "read"
-      ? "application/pdf,image/*,.txt"
+      ? "application/pdf,image/*,.txt,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       : kind === "projectPDF"
         ? "application/pdf"
         : "image/*";
@@ -2358,7 +2716,7 @@ async function files(kind) {
       };
     try {
       const file = picker.files[0];
-      if (!file) return;
+      if (!file || reading?.rev === revision) return;
       if (kind === "read") {
         const pdf =
           file.type === "application/pdf" || /\.pdf$/i.test(file.name);
@@ -2391,8 +2749,14 @@ async function files(kind) {
         }
         if (!value.trim())
           throw Error("Não encontrei texto. Tente outra foto.");
-        if (retain && !(await archiveFile(file)))
-          return notice("Não consegui guardar o arquivo.");
+        if (retain && !(await archiveFile(file))) {
+          if (revision !== rev) return;
+          progress("");
+          if (editor.importJob) render();
+          return notice(
+            "Não consegui guardar o arquivo. Confira o espaço e tente de novo.",
+          );
+        }
         if (revision !== rev) return;
         editor.importJob = null;
         editor.imported = value;
@@ -2419,6 +2783,7 @@ async function files(kind) {
             editor.data.gallery.length + pending.length < 12;
             i++
           ) {
+            if (rev !== revision) return;
             progress("Adicionando página " + i);
             let c = await raster(
               doc,
@@ -2428,7 +2793,12 @@ async function files(kind) {
                 1500 / (await doc.getPage(i)).getViewport({ scale: 1 }).height,
               ),
             );
-            pending.push(compress(c));
+            try {
+              if (rev !== revision) return;
+              pending.push(compress(c));
+            } finally {
+              c.width = c.height = 0;
+            }
           }
         } finally {
           await doc.destroy();
@@ -2457,7 +2827,7 @@ async function files(kind) {
         if (kind === "photo") editor.data.photo = pending[0];
         else editor.data.gallery = [...editor.data.gallery, ...pending];
         editor.fileBytes = null;
-        cache.clear();
+        clearPreviews();
       }
       render();
       if (kind === "read")
@@ -2469,11 +2839,17 @@ async function files(kind) {
       progress("");
       if (editor.importJob) render();
       notice(
-        reading?.paused
-          ? "Leitura pausada. Você pode retomar com o mesmo PDF."
-          : /^(Escolha|Use um arquivo|Não foi possível salvar)/.test(e.message)
-            ? e.message
-            : "Não consegui ler. Tente outro arquivo ou escreva do seu jeito.",
+        lib.failure(editor.current)
+          ? statusText[lib.failure(editor.current)]
+          : reading?.paused
+            ? editor.importJob
+              ? "Leitura pausada. Você pode retomar com o mesmo PDF."
+              : "Leitura interrompida. Escolha o PDF de novo."
+            : /^(Escolha|Use um arquivo|Não foi possível salvar)/.test(
+                  e.message,
+                )
+              ? e.message
+              : "Não consegui ler. Tente outro arquivo ou escreva do seu jeito.",
       );
     } finally {
       if (reading?.rev === rev) reading = null;
@@ -2559,6 +2935,7 @@ async function save(type, sharing = false) {
   }
 }
 root.oninput = (e) => {
+  if (e.target.id === "activitySearch") return refreshPicks();
   if ((e.target.dataset.person || e.target.dataset.field) === "experience") {
     const organize = e.target
       .closest(".recordGroup")
@@ -2586,7 +2963,21 @@ function updateTravel() {
   }
 }
 root.onchange = (e) => {
-  if (e.target.id === "activityArea") return refreshPicks();
+  if (e.target.id === "activityArea") {
+    editor.activityArea = activityGroups[+e.target.value].name;
+    root.querySelector("#activitySearch").value = "";
+    refreshPicks();
+    checkpoint();
+    updateTravel();
+    return;
+  }
+  if (
+    ["chooseSite", "cvName"].includes(e.target.id) &&
+    e.target.value === "more"
+  ) {
+    e.target.value = selected().id;
+    return act("browse");
+  }
   if (e.target.id === "chooseSite") return act("theme:" + e.target.value);
   if (e.target.id === "cvName") return act("model:" + e.target.value);
   if (["filter", "subfilter"].includes(e.target.id)) {
@@ -2602,6 +2993,77 @@ root.onchange = (e) => {
 async function act(action) {
   const [a, v] = action.split(":");
   if (switching || publishing) return;
+  if (a === "buildSummary" && editor.step === "details") {
+    const rev = revision;
+    const result = await reviewSummary(editor);
+    if (!result || rev !== revision || result === editor.data.bio) return;
+    editor.data.bio = result;
+    const field = root.querySelector('[data-field="bio"]');
+    field.value = result;
+    field.scrollTop = 0;
+    editor.fileBytes = null;
+    clearPreviews();
+    checkpoint();
+    updateTravel();
+    field.scrollIntoView({ block: "center" });
+    celebrate(svg(Check));
+    return;
+  }
+  if (a === "firstJob" && editor.step === "choose") {
+    editor.goal = "first";
+    return go("profile");
+  }
+  if (a === "goal" && editor.step === "details" && validGoal(v)) {
+    editor.goal = editor.goal === v ? "" : v;
+    clearFieldHint();
+    const card = root.querySelector(".goalCard");
+    card.outerHTML = goalCard();
+    root.querySelector(".goalCard").open = true;
+    root
+      .querySelector('[data-action="goal:' + v + '"]')
+      .focus({ preventScroll: true });
+    checkpoint();
+    updateTravel();
+    return;
+  }
+  if (a === "prompt" && editor.step === "details") {
+    const question = guidance(editor.data, editor.goal).questions.find(
+      ([key]) => key === v,
+    );
+    if (!question) return;
+    const target =
+      root.querySelector('[data-field="' + v + '"]') ||
+      root.querySelector('[data-list="' + v + '"] .recordAdd');
+    if (!target) return;
+    clearFieldHint();
+    const hint = document.createElement("small");
+    hint.id = "fieldHint";
+    hint.textContent = question[1];
+    target.before(hint);
+    target.setAttribute("aria-describedby", "fieldHint");
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (a === "retrySave") {
+    const button = root.querySelector('[data-action="retrySave"]');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    const rev = revision;
+    document.querySelector("#toast")?.remove();
+    const ok = await lib.retryDraft(editor.current);
+    if (rev !== revision) return;
+    button.disabled = false;
+    if (!ok)
+      notice(statusText[lib.failure(editor.current)] || statusText.error);
+    return;
+  }
+  if (
+    ["home", "desk", "copyProfile", "hub"].includes(a) &&
+    editorSteps.includes(editor.step) &&
+    !(await leaveDraft())
+  )
+    return;
   if (a === "catalogUpdate") return updateCatalog(notice);
   if (a === "sync" && account)
     return syncPanel(decodeRemote, () => {
@@ -2735,9 +3197,13 @@ async function act(action) {
     );
     if (!result || rev !== revision) return;
     Object.assign(data, result);
+    if (reviewJump?.key === "workGroups" && !profile) {
+      reviewJump.index = undefined;
+      reviewJump.msg = "Confira a seleção de projetos antes de compartilhar.";
+    }
     if (!profile) {
       editor.fileBytes = null;
-      cache.clear();
+      clearPreviews();
     }
     const folds = [...root.querySelectorAll("details.fold")].map((f) => f.open),
       y = scrollY;
@@ -2772,11 +3238,12 @@ async function act(action) {
     setRecords(data, key, rows);
     if (!profile) {
       editor.fileBytes = null;
-      cache.clear();
+      clearPreviews();
     }
     if (op === "start") {
       editor.raw = editor.proposal = "";
       editor.picked = [];
+      editor.activityArea = "";
       delete editor.data.place;
       delete editor.data.duration;
       if (editor.history.at(-1) === "details") return window.goBack();
@@ -2797,6 +3264,7 @@ async function act(action) {
     return;
   }
   if (a === "checkData") return dataReview();
+  if (a === "returnReview") return revisit();
   if (a === "useText") {
     editor.proposal = editor.raw = lib.find(v).text;
     editor.step = "edit";
@@ -2930,7 +3398,7 @@ async function act(action) {
     if (!(await ask("Remover esta imagem?", "", "Remover"))) return;
     removeWorkPhoto(editor.data, +v);
     editor.fileBytes = null;
-    cache.clear();
+    clearPreviews();
     return render();
   }
   if (a === "removePhoto") {
@@ -2941,7 +3409,8 @@ async function act(action) {
   if (a === "extract") {
     editor.imported = document.querySelector("#original").value;
     const skipped = [];
-    const proposed = extract(editor.imported, skipped);
+    const uncertain = new Set();
+    const proposed = extract(editor.imported, skipped, uncertain);
     if (!Object.keys(proposed).length)
       return notice(
         skipped.length
@@ -2955,12 +3424,14 @@ async function act(action) {
       editor.portfolio,
       lib.state().sync[editor.current]?.enabled,
       skipped.length,
+      uncertain,
     );
     if (!approved || rev !== revision) return;
     editor.fileBytes = null;
-    cache.clear();
+    clearPreviews();
     for (const [key, value] of Object.entries(approved))
-      if (key === "role") changeRole(value);
+      if (Array.isArray(value)) setRecords(editor.data, key, value);
+      else if (key === "role") changeRole(value);
       else setText(editor.data, key, value);
     editor.imported = "";
     editor.readingInfo = null;
@@ -2997,6 +3468,13 @@ async function act(action) {
     )
       return;
     if (revision === rev) go("tap");
+    return;
+  }
+  if (a === "clearSearch" && editor.step === "tap") {
+    const input = root.querySelector("#activitySearch");
+    input.value = "";
+    refreshPicks();
+    input.focus();
     return;
   }
   if (a === "pick") {
@@ -3074,6 +3552,7 @@ async function act(action) {
     celebrate(svg(Check));
     editor.raw = editor.proposal = "";
     editor.picked = [];
+    editor.activityArea = "";
     delete editor.data.place;
     delete editor.data.duration;
     editor.fileBytes = null;
@@ -3102,12 +3581,7 @@ async function act(action) {
     return render();
   }
   if (a === "network") return networkField(root, v);
-  if (
-    a === "details" &&
-    (!editor.data.name?.trim() ||
-      editor.data.name.length > 160 ||
-      (editor.data.role || "").length > 160)
-  )
+  if (a === "details" && !validProfile())
     return notice("Informe o nome e use até 160 caracteres por campo.");
   if (a === "customize") {
     const rev = revision;
@@ -3123,17 +3597,22 @@ async function act(action) {
     if (!f || revision !== rev) return;
     editor.custom = saveFormat(editor.custom, activeStyle(), f.format);
     editor.fileBytes = null;
-    cache.clear();
+    clearPreviews();
     render();
     return;
   }
   if (a === "recommend") return recommend();
   if (a === "reviewPrint") return checkPrint();
-  if (a === "browse")
-    return browse(editor.portfolio, lib.state(), (id) => {
-      if (!editor.portfolio) editor.filter = editor.subfilter = "";
-      act((editor.portfolio ? "theme:" : "model:") + id);
-    });
+  if (a === "browse" || a === "collections")
+    return browse(
+      editor.portfolio,
+      lib.state(),
+      (id) => {
+        if (!editor.portfolio) editor.filter = editor.subfilter = "";
+        act((editor.portfolio ? "theme:" : "model:") + id);
+      },
+      { samples: observeSamples, collections: a === "collections", editionFor },
+    );
   if (a === "visibility") {
     const keys = Object.keys(visibleKeys).filter(
       (k) =>
@@ -3155,7 +3634,9 @@ async function act(action) {
               detail:
                 k === "projects" && editor.data.workGroups?.length
                   ? "Desmarcar oculta também as fotos desses projetos."
-                  : undefined,
+                  : k === "bio"
+                    ? "Confira se o resumo menciona algo que você quer ocultar."
+                    : undefined,
               checked: !editor.hidden.includes(k),
               coral: true,
             }),
@@ -3169,7 +3650,7 @@ async function act(action) {
         ...keys.filter((k) => !choice[k]),
       ];
       editor.fileBytes = null;
-      cache.clear();
+      clearPreviews();
       render();
     }
     return;
@@ -3178,34 +3659,12 @@ async function act(action) {
     editor.pdfView = false;
     editor.fileBytes = null;
     cache = new Map();
-    if (
-      [editor.data.linkedin, ...(editor.data.networks || "").split("\n")].some(
-        (x) => x?.trim() && !url(x.trim()),
-      )
-    )
-      return notice("Confira os endereços dos sites.");
+    if (!validSites()) return notice("Confira os endereços dos sites.");
     if (!editor.chosen) {
       editor.filter = "";
       editor.subfilter = "";
       editor.model = ordered()[0].id;
-      editor.theme =
-        {
-          Tecnologia: 6,
-          Educação: 8,
-          "Pesquisa e Marketing": 10,
-          "Engenharia e Construção": 10,
-          Alimentação: 3,
-          "Logística e Produção": 4,
-          Administração: 1,
-          "Finanças e Contabilidade": 1,
-          Direito: 1,
-          Beleza: 0,
-          "Criativo e Design": 7,
-          Serviços: 4,
-          Estudante: 8,
-          Saúde: 1,
-          "Comércio e Vendas": 3,
-        }[editor.data.area] ?? 2;
+      editor.theme = guidance(visibleData(), editor.goal).site;
       editor.chosen = true;
     }
   }
@@ -3216,7 +3675,7 @@ async function act(action) {
     if (
       !record ||
       record.kind ||
-      ["error", "conflict"].includes(lib.state().status)
+      ["error", "quota", "conflict"].includes(lib.state().status)
     )
       return notice("Guarde uma cópia do original antes de continuar.");
     if (
@@ -3228,7 +3687,7 @@ async function act(action) {
       revision !== rev
     )
       return;
-    if (["error", "conflict"].includes(lib.state().status))
+    if (["error", "quota", "conflict"].includes(lib.state().status))
       return notice("Guarde uma cópia do original antes de continuar.");
     source = { record, data: editor.data, target };
     return go("parts");
@@ -3240,11 +3699,11 @@ async function act(action) {
   }
   if (a === "theme" && editor.portfolio && editor.step === "models") {
     const target = Number(v);
-    if (!themes[target] || target === editor.theme) return;
+    if (!design(true, target) || target === editor.theme) return;
     const rail = root.querySelector(".rail");
     const previous = rail.querySelector(".active");
     const active = rail.querySelector('[data-action="theme:' + target + '"]');
-    if (!active) {
+    if (!active || editor.pdfView) {
       editor.theme = target;
       editor.fileBytes = null;
       lib.remember(selected().key);
@@ -3302,48 +3761,47 @@ async function act(action) {
     );
     return;
   }
-  if (a === "compare" && editor.previousDesign) {
-    const dialog = document.createElement("dialog");
-    dialog.className = "compare";
-    dialog.innerHTML = "<button>Fechar</button><div></div>";
-    dialog.firstChild.onclick = () => dialog.close();
-    dialog.onclose = () => dialog.remove();
-    document.body.append(dialog);
-    dialog.showModal();
-    for (const style of [editor.previousDesign, editor.pinned]) {
-      const pane = document.createElement("section");
-      pane.innerHTML = "<h2>" + esc(style.name) + "</h2>";
-      dialog.lastChild.append(pane);
-      if (editor.portfolio && !editor.pdfView) {
-        const frame = document.createElement("iframe");
-        frame.setAttribute("sandbox", "allow-scripts");
-        frame.title = style.name;
-        frame.srcdoc = previewPage(
-          await renderSite(
-            visibleData(),
-            style,
-            formatFor(editor.custom, style),
+  if (a === "compare" && editor.step === "models") {
+    const current = activeStyle(),
+      portfolio = editor.portfolio,
+      rev = revision;
+    const pick = (id) => {
+      if (rev !== revision) return;
+      editor.filter = editor.subfilter = "";
+      act((portfolio ? "theme:" : "model:") + id);
+    };
+    const replace = () =>
+      browse(portfolio, lib.state(), (id) => show(styleFor(portfolio, id)), {
+        samples: observeSamples,
+        editionFor,
+        against: current,
+      });
+    const show = (alternative) =>
+      compareDesigns({
+        current,
+        alternative,
+        portfolio,
+        web: portfolio && !editor.pdfView,
+        choose: pick,
+        replace,
+        print: (style) =>
+          style === current && editor.fileBytes
+            ? editor.fileBytes
+            : printStyle(style),
+        site: async (style) =>
+          previewPage(
+            await renderSite(
+              visibleData(),
+              style,
+              formatFor(editor.custom, style),
+            ),
           ),
-        );
-        pane.append(frame);
-      } else {
-        const bytes = await printBytes(
-          visibleData(),
-          editor.portfolio && visibleData().photo
-            ? { ...style.print, photo: "circle" }
-            : style.print,
-          editor.portfolio,
-          formatFor(editor.custom, style),
-        );
-        const doc = await openPDF(bytes);
-        try {
-          pane.append(await raster(doc, 1, 1.5));
-        } finally {
-          await doc.destroy();
-        }
-      }
-    }
-    return;
+      });
+    return editor.previousDesign &&
+      editor.previousDesign.key !== current.key &&
+      editor.previousDesign.portfolio === portfolio
+      ? show(editor.previousDesign)
+      : replace();
   }
   if (a === "zoom") {
     if (root.querySelector('#preview[aria-busy="true"]'))

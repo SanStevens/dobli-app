@@ -1,0 +1,18 @@
+{
+  "kind": "cv",
+  "id": 1000000,
+  "version": 1,
+  "family": "Brotar",
+  "name": "Brotar",
+  "feature": "Linha do tempo com foco nos estudos",
+  "category": "Primeiro Emprego",
+  "subcategory": "Formação e projetos",
+  "side": 0,
+  "head": "plain",
+  "style": "time",
+  "photo": "none",
+  "color": "green",
+  "size": 11,
+  "detail": "splitline",
+  "goals": ["first"]
+}

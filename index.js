@@ -2,11 +2,13 @@ import * as Speech from "expo-speech";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { openDatabaseAsync } from "expo-sqlite";
+import { storageError } from "./src/storage-error.mjs";
 import { sqliteAdapter } from "./src/sqlite.mjs";
 import React, { useRef } from "react";
 import { registerRootComponent } from "expo";
 import {
   Alert,
+  AppState,
   Linking,
   StatusBar,
   BackHandler,
@@ -24,14 +26,38 @@ const localRequest = sqliteAdapter(openDatabaseAsync);
 function App() {
   const ref = useRef(null);
   const voice = useRef(0);
+  const [instance, setInstance] = React.useState(0);
+  const interrupted = useRef(false);
+  function rendererStopped() {
+    if (interrupted.current) return;
+    interrupted.current = true;
+    Alert.alert(
+      "O editor foi interrompido",
+      "Reabra o Dobli para continuar da última versão salva. Alterações em andamento podem ter sido perdidas.",
+      [{ text: "Reabrir o Dobli", onPress: () => setInstance((n) => n + 1) }],
+      { cancelable: false },
+    );
+  }
   React.useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       ref.current?.injectJavaScript("window.goBack();true;");
       return true;
     });
-    return () => sub.remove();
+    const pause = () =>
+      ref.current?.injectJavaScript("window.dobliPause?.();true;");
+    const state = AppState.addEventListener("change", (value) => {
+      if (value === "background") pause();
+    });
+    const memory = AppState.addEventListener("memoryWarning", pause);
+    return () => {
+      sub.remove();
+      state.remove();
+      memory.remove();
+    };
   }, []);
   async function message({ nativeEvent }) {
+    // Do not deliver late replies to a replacement WebView.
+    const view = ref.current;
     try {
       const { action, data, id } = JSON.parse(nativeEvent.data);
       if (action === "haptic") {
@@ -42,9 +68,7 @@ function App() {
         const run = ++voice.current;
         const finish = (failed) => {
           if (run === voice.current)
-            ref.current?.injectJavaScript(
-              "window.voiceDone?.(" + failed + ");true;",
-            );
+            view?.injectJavaScript("window.voiceDone?.(" + failed + ");true;");
         };
         try {
           await Speech.stop();
@@ -89,7 +113,7 @@ function App() {
           )
             code = new URL(result.url).searchParams.get("code");
         } finally {
-          ref.current?.injectJavaScript(
+          view?.injectJavaScript(
             "window.dobliOAuth?.(" + JSON.stringify(code) + ");true;",
           );
         }
@@ -98,7 +122,7 @@ function App() {
       if (action === "secure") {
         const { key, op, value } = data;
         const reply = (v, bad = false) =>
-          ref.current?.injectJavaScript(
+          view?.injectJavaScript(
             "window.dobliSecureReply?.(" +
               Number(id) +
               "," +
@@ -138,7 +162,7 @@ function App() {
       }
       if (action === "storage") {
         const reply = (err, value = null) =>
-          ref.current?.injectJavaScript(
+          view?.injectJavaScript(
             "window.dobliReply?.(" +
               Number(id) +
               "," +
@@ -150,7 +174,7 @@ function App() {
         try {
           reply(null, await localRequest(data));
         } catch (err) {
-          reply(err.message === "conflict" ? "conflict" : "save");
+          reply(storageError(err));
         }
         return;
       }
@@ -159,6 +183,7 @@ function App() {
           dobli: "application/octet-stream",
           pdf: "application/pdf",
           txt: "text/plain",
+          docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           png: "image/png",
           jpg: "image/jpeg",
           jpeg: "image/jpeg",
@@ -249,7 +274,13 @@ function App() {
       <SafeAreaView style={{ flex: 1, backgroundColor: "#FFF8EC" }}>
         <StatusBar barStyle="dark-content" />
         <WebView
+          key={instance}
           ref={ref}
+          onLoadStart={() => {
+            interrupted.current = false;
+          }}
+          onRenderProcessGone={rendererStopped}
+          onContentProcessDidTerminate={rendererStopped}
           forceDarkOn={false}
           originWhitelist={["*"]}
           source={{ html, baseUrl: "https://dobli.invalid/" }}

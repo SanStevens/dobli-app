@@ -1,3 +1,4 @@
+import { verifyCollections } from "./check-collections.mjs";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 export function packedCatalog() {
@@ -36,6 +37,14 @@ export function packedCatalog() {
       side,
       detail: !!detail,
       version,
+      ...(m.family
+        ? {
+            family: m.family,
+            feature: m.feature,
+            goals: m.goals,
+            areas: m.areas,
+          }
+        : {}),
       raw: JSON.stringify(m),
     });
   }
@@ -47,6 +56,20 @@ export function packedCatalog() {
     const entry = read("src/editions/" + file);
     if (entry.kind === "site") sites.push(entry);
     else add(entry);
+  }
+  const collections = verifyCollections(models, sites);
+  for (const m of collections) {
+    if (m.kind === "site") sites.push(m);
+    else add(m);
+  }
+  for (const kind of [entries, sites]) {
+    const seen = new Set();
+    for (const m of kind) {
+      const key = m.id + "@" + m.version;
+      if (seen.has(key))
+        throw Error("Identificador de modelo repetido: " + key);
+      seen.add(key);
+    }
   }
   return { entries, sites };
 }

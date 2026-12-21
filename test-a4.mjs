@@ -7,7 +7,7 @@ const out = await build({
     contents: `
     import {printBytes,inspectPDF,formatFor,saveFormat,cleanFormats} from "./src/format";
     import {openPDF} from "./src/read";
-    import {models} from "./src/catalog";
+    import {catalog} from "./src/catalog"; const models=catalog.filter(x=>!x.portfolio).map(x=>x.print);
     window.check={printBytes,inspectPDF,formatFor,saveFormat,cleanFormats,openPDF,models};
   `,
     resolveDir: process.cwd(),
@@ -89,8 +89,15 @@ try {
     let pages = 0,
       total = 0;
     const errors = [];
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#0FA36B";
+    context.fillRect(0, 0, 128, 128);
+    const photo = canvas.toDataURL("image/jpeg");
     for (const m of models) {
-      for (const points of [9.5, 13]) {
+      for (const points of m.family ? [9.5, 13, m.size] : [9.5, 13]) {
         const format = {
           points,
           density: points === 13 ? "airy" : "compact",
@@ -105,7 +112,14 @@ try {
             "experience",
           ],
         };
-        const doc = await openPDF(await printBytes(data, m, false, format));
+        const doc = await openPDF(
+          await printBytes(
+            m.family ? { ...data, photo } : data,
+            m,
+            false,
+            m.family && points === m.size ? {} : format,
+          ),
+        );
         try {
           const report = await inspectPDF(doc);
           let text = "",

@@ -1,6 +1,8 @@
 import { projectSite } from "./work-site";
 import { site, esc } from "./site";
 const { entries, sites } = CATALOG_DATA;
+const sheets = new Map();
+const localStart = 1000000;
 const registry = new Map(),
   latest = new Map();
 const keyFor = (portfolio, id) => (portfolio ? "site-" : "cv-") + id;
@@ -18,6 +20,14 @@ function add(meta, portfolio, load) {
     portfolio,
     version,
     engine: 1,
+    ...(meta.family
+      ? {
+          family: meta.family,
+          feature: meta.feature,
+          goals: meta.goals,
+          areas: meta.areas,
+        }
+      : {}),
     subcategory: meta.subcategory || category,
     typography: meta.typography || (category === "Elegante" ? "Lora" : "Inter"),
     motion: meta.motion || "paper",
@@ -42,16 +52,19 @@ for (const site of sites) {
     site.layout >= 26
   )
     throw Error("Layout de impressão inválido");
+  if (site.sheet)
+    sheets.set(keyFor(true, site.id) + "@" + site.version, site.sheet);
   add(site, true, () => print.print);
 }
 export const catalog = [...latest.values()];
+const positionByKey = new Map(catalog.map((x, i) => [x.key, i]));
 export const design = (portfolio, id, version) => {
   const key = keyFor(portfolio, id);
   return version ? registry.get(key + "@" + version) : latest.get(key);
 };
 const ordered = (kind) =>
   catalog
-    .filter((x) => x.portfolio === kind)
+    .filter((x) => x.portfolio === kind && x.id < localStart)
     .sort((a, b) => a.id - b.id)
     .map((x, i) => {
       if (i !== x.id) throw Error("Não remova IDs do catálogo");
@@ -59,10 +72,18 @@ const ordered = (kind) =>
     });
 export const themes = ordered(true).map((x) => x.name);
 const byPrint = new Map(entries.map((x) => [x.id + "@" + x.version, x]));
-export const cards = ordered(false).map((x) => {
+function summaryFor(x) {
   const { raw, ...summary } = byPrint.get(x.id + "@" + x.version);
   return summary;
-});
+}
+export const cards = ordered(false).map(summaryFor);
+const bundled = new Map(
+  catalog
+    .filter((x) => !x.portfolio && x.id >= localStart)
+    .map((x) => [x.id, summaryFor(x)]),
+);
+export const cardFor = (id) => bundled.get(id) ?? cards[id];
+export const allCards = () => [...cards, ...bundled.values()];
 export const models = new Proxy(cards, {
   get(target, k) {
     if (typeof k === "string" && /^\d+$/.test(k))
@@ -76,6 +97,8 @@ export function website(data, style) {
     data,
     style.layout ?? style.id,
   );
+  const sheet = sheets.get(keyFor(true, style.id) + "@" + style.version);
+  if (sheet) html = html.replace("</style>", () => sheet + "</style>");
   if (style.motion === "none") html = still(html);
   return html;
 }
@@ -105,13 +128,21 @@ function matchesText(item, wanted) {
   if (!terms.has(item))
     terms.set(
       item,
-      normalize([item.name, item.category, item.subcategory].join(" ")),
+      normalize(
+        [
+          item.name,
+          item.category,
+          item.subcategory,
+          item.feature,
+          ...(item.areas || []),
+        ].join(" "),
+      ),
     );
   return terms.get(item).includes(wanted);
 }
 export function searchDesigns(
   kind,
-  { text = "", group = "", category = "", photo = "" },
+  { text = "", group = "", category = "", photo = "", editionFor },
   state,
 ) {
   const wanted = normalize(text.trim());
@@ -122,89 +153,123 @@ export function searchDesigns(
         ? state.favorites
         : null;
   const positions = keys && new Map(keys.map((key, i) => [key, i]));
-  const matches = catalog.filter(
-    (x) =>
-      x.portfolio === kind &&
+  const matches = [];
+  for (const row of catalog) {
+    if (row.portfolio !== kind) continue;
+    const x = editionFor?.(kind, row.id) ?? row;
+    if (
       (!positions || positions.has(x.key)) &&
+      (group !== "collections" || x.family) &&
       (!category || x.category === category) &&
-      (!photo || cards[x.id]?.photo === photo) &&
-      matchesText(x, wanted),
-  );
+      (!photo ||
+        (row.version === x.version ? cardFor(x.id)?.photo : x.print.photo) ===
+          photo) &&
+      matchesText(x, wanted)
+    )
+      matches.push(x);
+  }
   return keys
     ? matches.sort((a, b) => positions.get(a.key) - positions.get(b.key))
     : matches;
 }
-export function browse(kind, state, select) {
+export function browse(
+  kind,
+  state,
+  select,
+  { samples, against, collections, editionFor } = {},
+) {
   const dialog = document.createElement("dialog");
-  dialog.className = "review finder";
-  const options = (items) =>
-    items.map((x) => "<option>" + esc(x) + "</option>").join("");
-  dialog.innerHTML =
-    '<h2>Encontrar modelo</h2><input type="search" aria-label="Buscar modelo" placeholder="Nome, categoria ou estilo"><select aria-label="Minha seleção"><option value="">Todos os modelos</option><option value="favorites">Favoritos</option><option value="recent">Recentes</option></select><select aria-label="Categoria"><option value="">Todas as categorias</option>' +
-    options([
-      ...new Set(
-        catalog.filter((x) => x.portfolio === kind).map((x) => x.category),
-      ),
-    ]) +
-    "</select>" +
-    (kind
-      ? ""
-      : '<select aria-label="Foto"><option value="">Todas as fotos</option><option value="none">Sem foto</option><option value="circle">Foto redonda</option><option value="square">Foto quadrada</option><option value="initials">Iniciais</option></select>') +
-    '<small role="status"></small><section></section><button>Fechar</button>';
+  dialog.className = "review finder modelFinder" + (kind ? " p" : "");
+  dialog.setAttribute("aria-labelledby", "findTitle");
+  const options = [
+    ...new Set(
+      catalog.filter((x) => x.portfolio === kind).map((x) => x.category),
+    ),
+  ]
+    .map((x) => "<option>" + esc(x) + "</option>")
+    .join("");
+  dialog.innerHTML = `<h2 id="findTitle">${against ? "Comparar com " + esc(against.name) : "Encontrar modelo"}</h2>
+   <input type="search" aria-label="Buscar modelo" placeholder="Nome, categoria ou estilo">
+   <div class="filterLine"><select aria-label="Minha seleção"><option value="">Todos</option><option value="collections">Novas famílias</option><option value="favorites">Favoritos</option><option value="recent">Recentes</option></select>
+   <select aria-label="Categoria"><option value="">Categoria</option>${options}</select>
+   ${kind ? "" : '<select aria-label="Foto"><option value="">Foto</option><option value="none">Sem foto</option><option value="circle">Redonda</option><option value="square">Quadrada</option><option value="initials">Iniciais</option></select>'}</div>
+   <small role="status"></small><section></section>
+   <footer><button data-prev>Voltar</button><button data-close>Fechar</button><button data-next>Avançar</button></footer>`;
   const [q, g, c, p] = dialog.querySelectorAll("input,select");
-  const list = dialog.querySelector("section");
-  let results, limit;
+  const list = dialog.querySelector("section"),
+    prev = dialog.querySelector("[data-prev]"),
+    next = dialog.querySelector("[data-next]");
+  let results, page, watch;
+  const size = 12;
   function draw() {
-    list.innerHTML =
-      results
-        .slice(0, limit)
-        .map(
-          (x) =>
-            '<button data-model="' +
-            x.id +
-            '">' +
-            esc(x.name) +
-            "<small>" +
-            esc(x.subcategory) +
-            "</small></button>",
-        )
-        .join("") +
-      (results.length > limit ? "<button data-more>Mostrar mais</button>" : "");
+    watch?.disconnect();
+    const begin = page * size,
+      end = Math.min(begin + size, results.length);
+    list.innerHTML = results
+      .slice(begin, end)
+      .map(
+        (x) => `<button data-model="${x.id}" class="modelHit">
+    <i class="miniCover" aria-hidden="true"><span class="thumb"></span></i>
+    <span><b>${esc(x.name)}${x.version !== design(kind, x.id).version ? " · v" + x.version : ""}</b><small>${esc(x.feature || x.subcategory)}</small></span></button>`,
+      )
+      .join("");
+    prev.disabled = !page;
+    next.disabled = end >= results.length;
+    dialog.querySelector("[role=status]").textContent = results.length
+      ? `${begin + 1} a ${end} de ${results.length} ${results.length === 1 ? "modelo" : "modelos"}`
+      : "Nenhum resultado. Experimente outro filtro.";
+    list.scrollTop = 0;
+    watch = samples?.(list);
   }
   function filter() {
     results = searchDesigns(
       kind,
-      { text: q.value, group: g.value, category: c.value, photo: p?.value },
+      {
+        text: q.value,
+        group: g.value,
+        category: c.value,
+        photo: p?.value,
+        editionFor,
+      },
       state,
-    );
-    dialog.querySelector("[role=status]").textContent = results.length
-      ? "Opções encontradas · " + results.length
-      : "Nenhum resultado. Experimente outro filtro.";
-    limit = 24;
+    ).filter((x) => x.key !== against?.key);
+    page = 0;
     draw();
-    list.scrollTop = 0;
   }
+  if (collections) g.value = "collections";
   dialog.oninput = filter;
-  list.onclick = (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    if (b.hasAttribute("data-more")) {
-      limit += 24;
+  prev.onclick = () => {
+    if (page > 0) {
+      page--;
       draw();
-      return;
     }
+  };
+  next.onclick = () => {
+    if ((page + 1) * size < results.length) {
+      page++;
+      draw();
+    }
+  };
+  dialog.querySelector("[data-close]").onclick = () => dialog.close();
+  list.onclick = (e) => {
+    const b = e.target.closest("[data-model]");
+    if (!b) return;
     dialog.close();
     select(Number(b.dataset.model));
   };
-  dialog.lastChild.onclick = () => dialog.close();
-  dialog.onclose = () => dialog.remove();
+  dialog.onclose = () => {
+    watch?.disconnect();
+    dialog.remove();
+  };
   document.body.append(dialog);
-  filter();
+  dialog.querySelector("[data-close]").autofocus = true;
   dialog.showModal();
+  filter();
 }
 
 // Editions reference a frozen bundled layout. Remote data never supplies code.
 const limits = { cv: 110, site: 26 };
+export const isBase = (x) => x.id < limits[x.portfolio ? "site" : "cv"];
 export function variant(row) {
   const { kind, base_id, name, color, font, density, motion } = row;
   if (
@@ -250,6 +315,7 @@ export function prepareEditions(rows) {
     if (
       !Number.isSafeInteger(slot) ||
       slot < limits[kind] ||
+      slot >= localStart ||
       slot > counts[kind] ||
       version !== previous + 1 ||
       (previous === 0 && slot !== counts[kind])
@@ -265,8 +331,11 @@ export function prepareEditions(rows) {
       add(meta, site, () => ({ ...template.print, id: slot }));
       const item = latest.get(key);
       item.defaults = template.defaults;
-      if (old) catalog[catalog.indexOf(old)] = item;
-      else catalog.push(item);
+      if (old) catalog[positionByKey.get(key)] = item;
+      else {
+        positionByKey.set(key, catalog.length);
+        catalog.push(item);
+      }
       if (site) themes[slot] = item.name;
       else
         cards[slot] = {

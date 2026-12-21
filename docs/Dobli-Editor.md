@@ -2,6 +2,18 @@
 
 20 de dezembro de 2026 · Versão de teste
 
+## Importar um currículo do Word
+
+1. Escolha **Tenho um currículo antigo** no currículo ou **Enviar meu currículo** no portfólio. Para complementar um rascunho, use **Atualizar com outro currículo**.
+2. Marque **Guardar também o original** apenas se quiser ter o arquivo na biblioteca deste aparelho. Autorize a leitura e selecione o arquivo.
+3. Confira o texto, toque em **Organizar meus dados** e marque os campos desejados. Links, profissão sem rótulo e experiências sem seção identificada exigem atenção. A leitura não acessa os sites encontrados.
+4. Confira os períodos, os avisos de previsão ou validade no passado e os possíveis itens repetidos. A análise compara entradas completas. Um período diferente preserva os dois empregos. Ao acrescentar, o Dobli também compara com o que já está no rascunho. Use **Remover repetições** para revisar o resultado e **Desfazer remoção** para reverter.
+5. Se aparecer **Organizar em uma ficha** ou **Separar em fichas**, toque para conferir. Para manter a redação do arquivo, use **Manter como texto**. Se editar o texto, selecione a organização de novo. Confirme em **Aceitar**. O cancelamento conserva o texto lido no rascunho e descarta as alterações da janela.
+
+A leitura local aceita DOCX com texto de até 16 MB, sem senha. Lê parágrafos, tabelas simples, cabeçalhos e rodapés referenciados e links da parte textual. O limite interno é de 6.000 linhas e 220.000 caracteres, com limites adicionais de memória para as partes XML. Documentos antigos `.doc`, imagens embutidas, formatação visual e macros ficam fora da importação. Para uma digitalização, envie a imagem ou um PDF. Se houver colunas complexas, revise a ordem do texto.
+
+O Dobli só sugere fichas de emprego quando identifica rótulos de cargo e empresa. As fichas não completam datas ausentes. Uma seção com entradas ambíguas ou datas inválidas continua como texto para revisão. O rascunho preserva a edição aprovada e o original guardado permanece independente.
+
 ## Lixeira e cópias com senha
 
 Abra o ícone de perfil no canto superior direito e entre em **Meus documentos**. Confira se você está no espaço certo. O modo visitante é compartilhado por quem abre o Dobli nessa instalação.
@@ -17,11 +29,11 @@ A lixeira ocupa espaço e não tem prazo de limpeza automática. Apagar os dados
 ### Levar um rascunho para outro aparelho
 
 1. Selecione **Currículos** ou **Portfólios** e toque em **Baixar cópia** no documento. Defina uma senha exclusiva de pelo menos 15 caracteres. O Dobli não recupera essa senha. Guarde-a separadamente.
-2. Guarde o arquivo `.dobli` em um local de sua confiança. A cópia é privada e inclui os campos, textos em revisão, fotos e projetos atuais, inclusive os ocultos. Ela guarda a edição do modelo e os ajustes. Não inclui o arquivo original da biblioteca, versões anteriores, senha da conta ou autorizações de envio. Termine a leitura de arquivos em andamento antes de copiar.
+2. Guarde o arquivo `.dobli` em um local de sua confiança. A cópia é privada e inclui os campos, textos em revisão, fotos e projetos atuais, inclusive os ocultos. Ela guarda a edição do modelo e os ajustes. Não inclui o arquivo original da biblioteca, versões anteriores, senha da conta ou autorizações de envio. Se houver uma leitura de PDF interrompida, a cópia inclui o texto parcial e o progresso. Guarde o PDF em separado para continuar no Dobli 5.6 ou mais recente.
 3. No destino, abra **Meus documentos → Abrir uma cópia**. Escolha o arquivo, informe a senha e toque em **Ler e conferir**. Verifique o título, o modelo, a quantidade de fotos e o espaço de destino. **Salvar como novo** cria um rascunho independente com o envio desligado. Cancelar mantém o espaço intacto.
 4. Confira o rascunho no destino antes de apagar a origem. Se o modelo estiver indisponível, preserve o arquivo e verifique se existe uma atualização do catálogo. A cópia comporta até 24 MB. A tela de exportação volta à prévia, sem repetir a publicação.
 
-Se houver erro de armazenamento ou conflito entre abas, mantenha a edição aberta e toque em **Salvar uma cópia de emergência** no fim da tela. Depois de guardar o arquivo, reabra o Dobli e recupere a cópia como novo documento.
+Se faltar espaço, mantenha o app aberto. Libere espaço sem apagar os dados do Dobli e toque em **Tentar salvar de novo**. Espere **Salvo neste aparelho**. Se o erro persistir ou houver conflito entre abas, mantenha a edição aberta e toque em **Salvar uma cópia de emergência** no fim da tela. Depois de guardar o arquivo, reabra o Dobli e recupere a cópia como novo documento.
 
 A criação e a leitura usam Web Crypto localmente. O formato 1 usa PBKDF2 com SHA-256 e 600 mil iterações, salt de 16 bytes e AES-GCM com chave de 256 bits e vetor de 12 bytes. Cada exportação gera novos valores aleatórios. A importação valida o formato e usa o catálogo instalado para reconstruir o modelo. Para os testes, execute `npm run test:recovery`, `node test-works.mjs` e `node test-cycle.mjs` com `CHROMIUM` configurado.
 

@@ -24,15 +24,18 @@ function reversedPeriod(value) {
 }
 export function reviewItems(data) {
   const hints = [];
-  const add = (key, msg, action) => hints.push({ key, msg, action });
+  const add = (key, msg, action, code, kind = "check") =>
+    hints.push({ key, msg, action, code, kind });
   if (!data.email?.trim() && !data.contact?.trim())
     add(
       "email",
       "Inclua um contato para receber respostas.",
       "Ver e-mail e telefone",
+      "missingContact",
+      "idea",
     );
   if (data.email?.trim() && !emailPattern.test(data.email.trim()))
-    add("email", "Confira a escrita do e-mail.", "Revisar e-mail");
+    add("email", "Confira a escrita do e-mail.", "Revisar e-mail", "email");
   if (
     data.contact?.trim() &&
     data.contact.replace(/\D/g, "").length < 10 &&
@@ -42,9 +45,16 @@ export function reviewItems(data) {
       "contact",
       "Confira se o telefone está completo, com DDD.",
       "Revisar telefone",
+      "phone",
     );
   if (!data.role?.trim())
-    add("role", "Você pode informar sua profissão ou área.", "Ver profissão");
+    add(
+      "role",
+      "Você pode informar sua profissão ou área.",
+      "Ver profissão",
+      "role",
+      "idea",
+    );
   if (
     data.experience?.trim() &&
     !/\b(?:19|20)\d{2}\b|\b(?:meses|m[eê]s|anos?)\b/i.test(data.experience)
@@ -53,6 +63,8 @@ export function reviewItems(data) {
       "experience",
       "Se souber, inclua o período de cada experiência.",
       "Revisar experiência",
+      "period",
+      "idea",
     );
   for (const [key, action] of [
     ["experience", "Revisar experiência"],
@@ -67,13 +79,42 @@ export function reviewItems(data) {
         key,
         "Em “" + range + "”, o fim vem antes do início. Confira as datas.",
         action,
+        "reversed",
       );
+    const forecasts = normalized(data[key] || "").matchAll(
+      /\b(?:previsao de (?:conclusao|termino)|conclusao prevista|termino previsto|validade|valido ate|valida ate)\b[^\d\n]{0,26}(?:(0?[1-9]|1[012])\/)?((?:19|20)\d{2})\b/g,
+    );
+    for (const forecast of forecasts) {
+      const now = new Date();
+      if (
+        +forecast[2] < now.getFullYear() ||
+        (+forecast[2] === now.getFullYear() &&
+          forecast[1] &&
+          +forecast[1] < now.getMonth() + 1)
+      ) {
+        add(
+          key,
+          "A data indicada para " +
+            forecast[2] +
+            " já passou. Confira se precisa atualizar este trecho.",
+          action,
+          "expired",
+        );
+        break;
+      }
+    }
     if (
       /\b(?:atual(?:mente)?|presente|em andamento|hoje)\b/i.test(
         data[key] || "",
       )
     )
-      add(key, "Confira se o que está em andamento continua atual.", action);
+      add(
+        key,
+        "Confira se o que está em andamento continua atual.",
+        action,
+        "current",
+        "idea",
+      );
   }
   return hints;
 }
@@ -87,17 +128,18 @@ const normalized = (value) =>
     .toLowerCase();
 const sections = {
   mixed:
-    /^(?:formac(?:ao|oes)(?: academicas?)?|educacao|escolaridade) (?:e|&|\/) cursos(?: complementares| livres)?$/,
+    /^(?:formac(?:ao|oes)(?: academicas?)?|educacao|escolaridade) (?:e|&|\/) cursos(?: complementares| livres| e certificacoes)?$/,
   links:
     /^(?:links?(?: e redes sociais)?|redes sociais|websites?|perfis online|sites? e redes sociais)$/,
   bio: /^(perfil(?: profissional)?|objetivo(?: profissional)?|resumo(?: profissional| de qualificacoes)?|sobre mim|sobre|perfil pessoal|apresentacao|resumo de carreira)$/,
   experience:
-    /^(experiencias?(?: profissiona(?:l|is)| de trabalho)?|historico profissional|historico de trabalho|trajetoria profissional|experiencia laboral|experiencias? laborais|experiencias? anteriores|experiencias? de emprego|experiencias? e atividades|experiencias? de trabalho anteriores|vivencia profissional|atuacao profissional|experiencias? de carreira)$/,
+    /^(experiencias?(?: profissiona(?:l|is)| de trabalho)?|historico profissional|experiencias? no mercado de trabalho|experiencias? e estagios|carreira profissional|historico de empregos|historico de trabalho|trajetoria profissional|experiencia laboral|experiencias? laborais|experiencias? anteriores|experiencias? de emprego|experiencias? e atividades|experiencias? de trabalho anteriores|vivencia profissional|atuacao profissional|experiencias? de carreira)$/,
   education:
-    /^(educacao|escolaridade|formac(?:ao|oes)(?: academicas?| profissiona(?:l|is)| escolares?)?|ensino|dados academicos|historico academico|graduacao)$/,
+    /^(educacao|educacao formal|formacao educacional|escolaridade|formac(?:ao|oes)(?: academicas?| profissiona(?:l|is)| escolares?)?|ensino|dados academicos|historico academico|graduacao)$/,
   courses:
-    /^(cursos(?: complementares| livres| e certificados| e certificacoes| de aperfeicoamento| e treinamentos| de extensao| extracurriculares| profissionalizantes)?|formac(?:ao|oes) complementares?|qualificacoes complementares|treinamentos)$/,
-  certificates: /^(certificados?|certificacoes|licencas e certificacoes)$/,
+    /^(cursos(?: complementares| livres| e certificados| e certificacoes| de aperfeicoamento| e treinamentos| de extensao| extracurriculares| profissionalizantes)?|formac(?:ao|oes) complementares?|qualificacoes complementares|cursos de qualificacao|cursos e capacitacoes|cursos e workshops|treinamentos)$/,
+  certificates:
+    /^(certificados?|certificacoes|certificacoes profissionais|licencas e certificacoes)$/,
   skills:
     /^(competencias|habilidades|habilidades e competencias|competencias e habilidades|principais habilidades|principais competencias|competencias tecnicas)$/,
   languages: /^(idiomas|linguas)$/,
@@ -164,8 +206,9 @@ function training(rows, append) {
   };
   for (const row of rows) {
     const label = normalized(row).replace(/^[•▪-]\s*/, "");
-    const start =
-      academic.test(label) || label === "curso tecnico"
+    const start = /^(?:certificado|certificacao|licenca)\b/.test(label)
+      ? "certificates"
+      : academic.test(label) || label === "curso tecnico"
         ? "education"
         : course.test(label)
           ? "courses"
@@ -194,11 +237,18 @@ function training(rows, append) {
   }
   flush();
 }
-export function extract(text, skipped = []) {
+export function extract(text, skipped = [], uncertain = new Set()) {
   let key, pending;
   const values = {};
   const fragments = {};
-  const append = (k, v) => (fragments[k] ??= []).push(v);
+  const append = (k, v) => {
+    if (k !== "mixed" && k !== "networks" && fragments.mixed) {
+      const block = fragments.mixed;
+      delete fragments.mixed;
+      training(block, append);
+    }
+    (fragments[k] ??= []).push(v);
+  };
   const seen = new Set();
   function addLink(u, value) {
     const id = linkId(u);
@@ -217,7 +267,19 @@ export function extract(text, skipped = []) {
         ))
     )
       continue;
-    for (let line of key ? [clean] : contactStrip(clean)) {
+    const labelled = clean.split(
+      /\s*[|•·;]\s*(?=(?:empresa|empregador|cargo|função|período|início|fim|instituição|emissão)\s*[:：])/i,
+    );
+    if (
+      labelled.length > 1 &&
+      labelled.some((part) => /^(?:empresa|empregador)\s*[:：]/i.test(part))
+    )
+      key = "experience";
+    for (let line of labelled.length > 1
+      ? labelled
+      : key
+        ? [clean]
+        : contactStrip(clean)) {
       if (!/^(?:cpf|rg|cep|endere[cç]o|nascimento|documento)\s*:/i.test(line)) {
         line = splitLinks(line, addLink);
         if (!line) continue;
@@ -236,7 +298,7 @@ export function extract(text, skipped = []) {
       const heading = normalized(
         (colon < 0 ? line : line.slice(0, colon))
           .trim()
-          .replace(/^[•▪]\s*/, "")
+          .replace(/^(?:[•▪●]|\d{1,2}[.)-])\s*/, "")
           .replace(/\s*\/\s*/g, " / ")
           .replace(/\s*[-–—]$/, "")
           .trim(),
@@ -263,6 +325,22 @@ export function extract(text, skipped = []) {
         pending = undefined;
         continue;
       }
+      // A labelled entry must keep its title with the institution and dates.
+      if (
+        after &&
+        (key === "education" ||
+          key === "courses" ||
+          key === "certificates" ||
+          key === "mixed") &&
+        /^(curso|formacao|certificado|certificacao)$/.test(heading)
+      ) {
+        if (heading === "certificado" || heading === "certificacao")
+          key = "certificates";
+        else if (heading === "formacao") key = "education";
+        else if (key === "certificates") key = "courses";
+        append(key, line);
+        continue;
+      }
       const section = findHeading(sections, heading);
       if (section) {
         key = section === "links" ? undefined : section;
@@ -271,13 +349,26 @@ export function extract(text, skipped = []) {
         continue;
       }
       if (
-        (key === "bio" || key === "experience") &&
-        /^(?:estudante de pos[- ]graduacao|curso (?:de|livre)|workshop de)\b/.test(
-          heading,
+        ["bio", "experience", "education", "courses", "certificates"].includes(
+          key,
         ) &&
-        !line.includes(":")
+        !after
       ) {
-        key = "mixed";
+        if (/^(?:certificado de|certificacao em)\b/.test(heading))
+          key = "certificates";
+        else if (
+          /^(?:estudante de pos[- ]graduacao|alun[ao] de pos[- ]graduacao|pos[- ]graduacao em|bacharelado em|licenciatura em|graduacao em|mestrado em|doutorado em|mba em|curso tecnico em)\b/.test(
+            heading,
+          )
+        )
+          key = "education";
+        else if (
+          /^(?:curso (?:de|livre)|workshop de|treinamento em)\b/.test(heading)
+        )
+          key = "courses";
+      }
+      if (/^(empresa|empregador|local de trabalho)$/.test(heading) && after) {
+        key = "experience";
         pending = undefined;
       }
       if (!key) {
@@ -314,6 +405,18 @@ export function extract(text, skipped = []) {
       else if (!values.contact && phone(line)) values.contact = line;
       else if (pending) values[pending] = line;
       else if (
+        values.name &&
+        !values.role &&
+        !fragments.experience &&
+        line.length <= 90 &&
+        /^(?:analista|assistente|auxiliar|tecnic[oa]|gerente|coordenador[a]?|supervisor[a]?|professor[a]?|enfermeir[oa]|engenheir[oa]|desenvolvedor[a]?|programador[a]?|recepcionista|atendente|vendedor[a]?|eletricista|designer|manicure|barbeir[oa]|estagiari[oa])\b/.test(
+          heading,
+        ) &&
+        !/[.:：;]|\d{4}/.test(line)
+      ) {
+        values.role = line;
+        uncertain.add("role");
+      } else if (
         !values.name &&
         !fragments.experience &&
         line.length < 70 &&
@@ -323,13 +426,17 @@ export function extract(text, skipped = []) {
         )
       )
         values.name = line;
-      else append("experience", line);
+      else {
+        append("experience", line);
+        uncertain.add("experience");
+      }
       pending = undefined;
     }
   }
   if (fragments.mixed) {
-    training(fragments.mixed, append);
+    const block = fragments.mixed;
     delete fragments.mixed;
+    training(block, append);
   }
   for (const [name, items] of Object.entries(fragments))
     values[name] = items.join("\n");

@@ -1,0 +1,18 @@
+{
+  "kind": "cv",
+  "id": 1000001,
+  "version": 1,
+  "family": "Ateliê",
+  "name": "Ateliê",
+  "feature": "Retrato à direita e títulos em etiquetas",
+  "category": "Portfólio Visual",
+  "subcategory": "Estúdio criativo",
+  "side": -34,
+  "head": "pale",
+  "style": "tag",
+  "photo": "circle",
+  "color": "peach",
+  "size": 10,
+  "detail": "round",
+  "areas": ["Beleza", "Criativo e Design", "Serviços"]
+}

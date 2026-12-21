@@ -3,6 +3,10 @@ import { packedCatalog } from "./catalog-build.mjs";
 import assert from "node:assert/strict";
 import { structure } from "./src/text.mjs";
 const data = packedCatalog();
+const countLocal = new Set(
+  data.entries.filter((x) => x.family).map((x) => x.id),
+).size;
+const countSites = new Set(data.sites.map((x) => x.id)).size;
 const baseline = data.entries.find((x) => x.id === 77 && x.version === 1);
 const updated = {
   ...baseline,
@@ -31,7 +35,7 @@ const { design, catalog, searchDesigns, createEditor } = await import(
   "data:text/javascript;base64," +
     Buffer.from(out.outputFiles[0].contents).toString("base64")
 );
-assert.equal(catalog.length, 3026);
+assert.equal(catalog.length, 3000 + countLocal + countSites);
 // Search only summary fields, even if no print definition is available.
 const lazy = catalog.find((x) => x.key === "cv-2998");
 const names = ["cv-2998", "cv-77", "cv-134"];
@@ -52,7 +56,7 @@ assert.deepEqual(
   searchDesigns(true, { group: "favorites" }, { favorites: names }),
   [],
 );
-assert.equal(searchDesigns(false, { text: "" }, {}).length, 3000);
+assert.equal(searchDesigns(false, { text: "" }, {}).length, 3000 + countLocal);
 assert.equal(design(false, 77, 1).print.side, 34);
 assert.equal(design(false, 77).print.side, -40);
 assert.equal(design(false, 2999).print.id, 2999);
@@ -95,4 +99,8 @@ assert.equal(
   structure("trabalhei numa loja atendia cliente e nunca mexia no caixa"),
   undefined,
 );
-console.log("OK catálogo sintético com 3.026 itens e duas versões de Cadência");
+console.log(
+  "OK catálogo sintético com",
+  catalog.length,
+  "itens e duas versões de Cadência",
+);

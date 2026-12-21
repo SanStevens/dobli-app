@@ -1,0 +1,51 @@
+body.design-1 {
+  background: white;
+}
+body.design-1 main {
+  max-width: 1024px;
+  counter-reset: chapter;
+  padding: clamp(22px, 6vw, 64px);
+}
+body.design-1 main h1 {
+  font-size: clamp(36px, 7vw, 78px);
+  letter-spacing: -0.055em;
+  color: #164669;
+  line-height: 1.1;
+}
+body.design-1 main > header {
+  background: #eaf5fa;
+  padding: 16px 22px;
+  border: 0;
+  border-left: 6px solid #175b88;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+body.design-1 main strong,
+body.design-1 main h2 {
+  color: #175b88;
+}
+body.design-1 main > section {
+  counter-increment: chapter;
+  border-top: 1px solid #bbd1df;
+  padding-top: 14px;
+  margin: 32px 0;
+}
+body.design-1 main > section h2:before {
+  content: counter(chapter, decimal-leading-zero);
+  font-variant-numeric: tabular-nums;
+  margin-right: 14px;
+  color: #406c86;
+}
+body.design-1 .portrait {
+  width: 92px;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+@media (min-width: 720px) {
+  body.design-1 main > section {
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    align-items: baseline;
+  }
+}

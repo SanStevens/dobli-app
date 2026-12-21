@@ -1,0 +1,17 @@
+{
+  "kind": "site",
+  "id": 1000002,
+  "version": 1,
+  "family": "Meridiano",
+  "name": "Meridiano",
+  "feature": "Nome em destaque e seções numeradas",
+  "category": "Profissional",
+  "subcategory": "Carreira executiva",
+  "layout": 1,
+  "printId": 1000002,
+  "printVersion": 1,
+  "typography": "Plus Jakarta Sans / Inter",
+  "motion": "adaptive",
+  "goals": ["practice"],
+  "areas": ["Administração", "Finanças e Contabilidade", "Tecnologia"]
+}

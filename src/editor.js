@@ -1,7 +1,8 @@
+import { validGoal } from "./guidance.mjs";
 import { publicAddress } from "./links";
 import { publicWorks } from "./works.mjs";
 import * as lib from "./library";
-import { design, models, themes } from "./catalog";
+import { design } from "./catalog";
 export const editorSteps = [
   "choose",
   "linkedin",
@@ -27,7 +28,9 @@ export function createEditor(ordered, clearCache) {
     portfolio: false,
     raw: "",
     proposal: "",
+    goal: "",
     picked: [],
+    activityArea: "",
     model: 0,
     theme: 0,
     filter: "",
@@ -52,13 +55,15 @@ export function createEditor(ordered, clearCache) {
   };
   // Keep the opened edition when comparing alternatives in this session.
   let openedDesign = null;
-  const selected = () => {
-    const latest = design(
+  const editionFor = (portfolio, id) => {
+    const latest = design(portfolio, id);
+    return openedDesign?.key === latest.key ? openedDesign : latest;
+  };
+  const selected = () =>
+    editionFor(
       editor.portfolio,
       editor.portfolio ? editor.theme : editor.model,
     );
-    return openedDesign?.key === latest.key ? openedDesign : latest;
-  };
   function visibleData() {
     const data = {
       ...editor.data,
@@ -95,6 +100,8 @@ export function createEditor(ordered, clearCache) {
     imported: editor.imported,
     readingInfo: editor.readingInfo,
     picked: [...editor.picked],
+    activityArea: editor.activityArea,
+    goal: editor.goal,
     areaFromRole: editor.areaFromRole,
     model: editor.model,
     theme: editor.theme,
@@ -227,6 +234,8 @@ export function createEditor(ordered, clearCache) {
       readingInfo: editor.readingInfo,
       importJob: editor.importJob,
       picked: [...editor.picked],
+      activityArea: editor.activityArea,
+      goal: editor.goal,
       areaFromRole: editor.areaFromRole,
       step: editor.step,
       history: editor.history.filter((s) => editorSteps.includes(s)),
@@ -263,7 +272,9 @@ export function createEditor(ordered, clearCache) {
           fields: x.fields,
           custom: editor.custom,
           imported: x.imported || "",
+          goal: validGoal(x.goal),
           picked: x.picked || [],
+          activityArea: x.activityArea || "",
           raw: x.raw,
           proposal: x.proposal,
           model: x.model,
@@ -287,7 +298,10 @@ export function createEditor(ordered, clearCache) {
     editor.imported = x.imported || "";
     editor.readingInfo = x.readingInfo || null;
     editor.importJob = x.importJob || null;
+    editor.goal = validGoal(x.goal);
     editor.picked = x.picked || [];
+    editor.activityArea =
+      typeof x.activityArea === "string" ? x.activityArea : "";
     editor.areaFromRole = !!x.areaFromRole;
     editor.model = x.model ?? 0;
     editor.theme = x.theme ?? 0;
@@ -297,13 +311,13 @@ export function createEditor(ordered, clearCache) {
     editor.chosen = !!x.chosen;
     editor.pdfView = !!x.pdfView;
     if (
-      !models[editor.model] ||
+      !design(false, editor.model) ||
       !ordered().some((m) => m.id === editor.model)
     ) {
       editor.filter = editor.subfilter = "";
-      editor.model = models[editor.model] ? editor.model : 0;
+      editor.model = design(false, editor.model) ? editor.model : 0;
     }
-    if (!themes[editor.theme]) editor.theme = 0;
+    if (!design(true, editor.theme)) editor.theme = 0;
     clearCache();
     editor.fileBytes = null;
     editor.outdated = false;
@@ -319,6 +333,7 @@ export function createEditor(ordered, clearCache) {
   return {
     editor,
     selected,
+    editionFor,
     checkpoint,
     activate,
     visibleData,

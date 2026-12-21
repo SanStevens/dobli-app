@@ -9,7 +9,7 @@ import {
   Eye,
   Undo2,
 } from "lucide";
-import { catalog, variant, prepareEditions } from "./catalog";
+import { catalog, variant, prepareEditions, isBase } from "./catalog";
 import { readNew } from "./distribution";
 import { publishEdition } from "./cloud";
 import { studioAccess } from "./admin-access";
@@ -188,7 +188,7 @@ function selectKind(value) {
   $("mode").hidden = $("motionWrap").hidden = !site;
   $("base").replaceChildren(
     ...catalog
-      .filter((x) => x.portfolio === site)
+      .filter((x) => x.portfolio === site && isBase(x))
       .map((x) => new Option(x.name + " · " + x.category, x.id)),
   );
   const unique = new Map(

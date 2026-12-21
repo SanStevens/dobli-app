@@ -121,6 +121,115 @@ const entries = [
   ["Cuidados com animais", "cuidava de animais|cuidava de pets"],
   ["Recebimento de mercadorias", "recebia mercadorias|recebia as mercadorias"],
   ["Edição de fotos", "editava fotos|fazia edição de fotos"],
+  [
+    "Agendamento de consultas",
+    "marcava consultas|agendava consultas|fazia agendamento de consultas",
+  ],
+  ["Recepção de pacientes", "recebia pacientes|recepcionava pacientes"],
+  [
+    "Organização de prontuários",
+    "organizava prontuários|organizava os prontuários",
+  ],
+  ["Confirmação de consultas", "confirmava consultas|confirmava as consultas"],
+  [
+    "Organização de materiais de atendimento",
+    "organizava materiais de atendimento",
+  ],
+  ["Cadastro de pacientes", "cadastrava pacientes|fazia cadastro de pacientes"],
+  ["Conferência de pagamentos", "conferia pagamentos|conferia os pagamentos"],
+  [
+    "Controle de despesas",
+    "controlava despesas|controlava os gastos|fazia controle de despesas",
+  ],
+  [
+    "Registro de despesas",
+    "registrava despesas|anotava gastos|anotava os gastos",
+  ],
+  ["Conciliação bancária", "fazia conciliação bancária"],
+  ["Emissão de boletos", "emitia boletos|gerava boletos"],
+  [
+    "Organização de comprovantes",
+    "organizava comprovantes|organizava os comprovantes",
+  ],
+  [
+    "Pesquisa de mercado",
+    "fazia pesquisa de mercado|fazia pesquisas de mercado|realizava pesquisas de mercado",
+  ],
+  [
+    "Pesquisa de preços",
+    "pesquisava preços|fazia pesquisa de preços|fazia pesquisas de preços",
+  ],
+  ["Coleta de dados", "coletava dados|fazia coleta de dados"],
+  [
+    "Aplicação de questionários",
+    "aplicava questionários|aplicava os questionários",
+  ],
+  ["Criação de conteúdo", "criava conteúdo|produzia conteúdo"],
+  [
+    "Publicação em redes sociais",
+    "postava nas redes sociais|publicava nas redes sociais",
+  ],
+  [
+    "Pesquisa de jurisprudência",
+    "pesquisava jurisprudência|fazia pesquisa de jurisprudência",
+  ],
+  ["Consulta de processos", "consultava processos|fazia consulta de processos"],
+  [
+    "Controle de prazos processuais",
+    "controlava prazos processuais|controlava os prazos processuais",
+  ],
+  ["Organização de documentos jurídicos", "organizava documentos jurídicos"],
+  [
+    "Protocolo de documentos",
+    "protocolava documentos|protocolava os documentos",
+  ],
+  ["Elaboração de minutas", "elaborava minutas|fazia minutas"],
+  [
+    "Apresentação de seminários",
+    "apresentava seminários|fazia apresentações de seminários",
+  ],
+  [
+    "Participação em projetos escolares",
+    "participava de projetos escolares|participei de projetos escolares",
+  ],
+  [
+    "Participação em projetos de extensão",
+    "participei de projetos de extensão|participava de projetos de extensão",
+  ],
+  ["Organização de eventos estudantis", "organizava eventos estudantis"],
+  [
+    "Preparação de apresentações",
+    "preparava apresentações|montava apresentações|fazia apresentações",
+  ],
+  [
+    "Pesquisa bibliográfica",
+    "fazia pesquisa bibliográfica|fazia pesquisas bibliográficas",
+  ],
+  ["Criação de peças gráficas", "criava peças gráficas|fazia peças gráficas"],
+  ["Criação de ilustrações", "criava ilustrações|fazia ilustrações"],
+  ["Fotografia de produtos", "fotografava produtos|tirava fotos de produtos"],
+  [
+    "Diagramação de materiais",
+    "diagramava materiais|fazia diagramação de materiais",
+  ],
+  [
+    "Desenvolvimento de aplicativos",
+    "criava aplicativos|desenvolvia aplicativos|fazia aplicativos",
+  ],
+  ["Testes de sistemas", "testava sistemas|fazia testes de sistemas"],
+  [
+    "Manutenção de computadores",
+    "fazia manutenção de computadores|fazia manutenção em computadores",
+  ],
+  ["Instalação de programas", "instalava programas|instalava os programas"],
+  [
+    "Correção de erros em sistemas",
+    "corrigia erros em sistemas|corrigia erros nos sistemas",
+  ],
+  [
+    "Criação de relatórios",
+    "criava relatórios|fazia relatórios|elaborava relatórios",
+  ],
 ];
 const key = (t) =>
   t
@@ -132,14 +241,46 @@ export const groups = [
   ["Mais usadas", 0, 1, 2, 3, 4, 5, 6, 7],
   ["Comércio e vendas", 0, 1, 4, 8, 9, 10, 11, 12, 13, 53],
   ["Beleza", 0, 15, 20, 21, 22, 23, 54],
-  ["Escritório e recepção", 7, 14, 15, 16, 17, 18, 19, 55],
+  ["Escritório e recepção", 7, 14, 15, 16, 17, 18, 19, 55, 99],
   ["Alimentação", 24, 25, 26, 27, 28, 3, 56],
   ["Serviços e cuidados", 3, 29, 30, 31, 32, 6, 33, 34, 57],
   ["Estoque e entregas", 2, 5, 11, 35, 36, 37, 38, 58],
-  ["Tecnologia e criação", 39, 40, 41, 42, 43, 59],
+  ["Tecnologia", 39, 42, 94, 95, 96, 97, 98],
   ["Educação", 44, 45, 46, 47, 48, 31],
   ["Obras e manutenção", 49, 50, 51, 52, 33, 34, 6],
+  ["Saúde", 60, 61, 62, 63, 64, 65, 14],
+  ["Finanças e contabilidade", 66, 67, 68, 69, 70, 71, 19, 17],
+  ["Pesquisa e marketing", 72, 73, 74, 75, 76, 77, 43, 99],
+  ["Direito", 78, 79, 80, 81, 82, 83, 55],
+  ["Estudos e projetos", 84, 85, 86, 87, 88, 89],
+  ["Criativo e design", 40, 41, 59, 90, 91, 92, 93],
 ].map(([name, ...ids]) => ({ name, items: ids.map(label) }));
+// Group choice is a navigation preference, never an assertion about the person.
+const groupByArea = new Map([
+  ["Administração", "Escritório e recepção"],
+  ["Engenharia e Construção", "Obras e manutenção"],
+  ["Serviços", "Serviços e cuidados"],
+  ["Estudante", "Estudos e projetos"],
+  ["Logística e Produção", "Estoque e entregas"],
+]);
+export function groupIndex(area) {
+  const target = key(groupByArea.get(area) || area || "");
+  return Math.max(
+    0,
+    groups.findIndex((group) => key(group.name) === target),
+  );
+}
+const searchTerms = entries.map(([name, forms]) => [
+  name,
+  key(name + "|" + forms),
+]);
+export function findActivities(input) {
+  const terms = key(input).trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  return searchTerms
+    .filter(([, text]) => terms.every((term) => text.includes(term)))
+    .map(([name]) => name);
+}
 const phrases = new Map();
 for (const [name, forms] of entries) {
   for (const form of [name, ...forms.split("|")]) phrases.set(key(form), name);

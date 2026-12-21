@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import { storageError } from "./storage-error.mjs";
 import { storage } from "./storage";
 
 const empty = () => ({
@@ -21,10 +22,12 @@ const empty = () => ({
 export const shelf = createStore(empty);
 let run,
   prefs,
+  committedPrefs,
+  waiting,
   tail = Promise.resolve(),
   pending = 0,
   epoch = 0,
-  failed = new Set();
+  failed = new Map();
 const update = (state) => shelf.setState(state);
 export const state = shelf.getState;
 export const all = () => state().items;
@@ -44,17 +47,18 @@ export const uid = () =>
 export const generation = () => epoch;
 export async function init(scope = "") {
   const token = ++epoch;
+  waiting = null;
   update({ ...empty(), scope });
   await tail;
   if (token !== epoch) return;
   prefs = null;
-  failed = new Set();
+  failed = new Map();
   pending = 0;
   try {
     run = storage(scope);
     const rows = await run({ op: "list" });
     if (token !== epoch) return;
-    prefs = rows.find((x) => x.id === "prefs");
+    committedPrefs = prefs = rows.find((x) => x.id === "prefs");
     update({
       items: rows.filter((x) => x.schema === 1 && !x.kind),
       trash: rows
@@ -77,40 +81,101 @@ export async function init(scope = "") {
     if (token === epoch) update({ status: "error" });
   }
 }
-function change(task) {
+// The disk version stays fixed across failed edits. Keep only the latest
+// in-memory draft and the last changed media bundle until the user retries.
+export const hasUnsavedDraft = () =>
+  Array.from(failed.values()).some((item) => item.draft);
+export const failure = (id) => failed.get(id)?.reason;
+export const canRetry = (id) => {
+  const item = failed.get(id);
+  return !!item?.draft && item.reason !== "conflict";
+};
+export async function settled() {
+  const token = epoch;
+  while (token === epoch && pending) await tail;
+  return token === epoch;
+}
+function status(fallback = "saved") {
+  if (!failed.size) return pending ? "saving" : fallback;
+  const reasons = Array.from(failed.values(), (x) => x.reason);
+  return reasons.includes("conflict")
+    ? "conflict"
+    : reasons.includes("quota")
+      ? "quota"
+      : "error";
+}
+function change(task, draft = false, retry = false) {
   const token = epoch,
-    adapter = run;
+    adapter = run,
+    issues = failed;
   if (!adapter || state().status === "loading") return Promise.resolve(false);
+  // A fast burst of typing should never build a backlog of whole documents.
+  // Only combine adjacent drafts that have not started writing yet.
+  if (
+    draft &&
+    !retry &&
+    waiting?.task.id === task.id &&
+    waiting.task.record.version === task.expected
+  ) {
+    waiting.task.images = task.images ?? waiting.task.images;
+    waiting.task.record = task.record;
+    return waiting.job;
+  }
+  waiting = null;
+  let transient;
   pending++;
-  update({ status: "saving" });
+  update({ status: status() });
   const job = tail
     .then(async () => {
-      if (failed.has(task.id)) return false;
+      if (waiting?.task === task) waiting = null;
+      const previous = issues.get(task.id);
+      if (retry) {
+        if (
+          token !== epoch ||
+          !previous?.draft ||
+          previous.reason === "conflict"
+        )
+          return false;
+        task = previous.draft;
+      } else if (previous?.draft) {
+        if (draft) {
+          previous.draft = {
+            ...task,
+            expected: previous.draft.expected,
+            images: task.images ?? previous.draft.images,
+          };
+        }
+        return false;
+      } else if (previous?.reason === "conflict") return false;
+      if (task.id === "prefs") task.expected = committedPrefs?.version || 0;
       try {
         await adapter(task);
+        if (task.id === "prefs") committedPrefs = task.record;
+        issues.delete(task.id);
         return true;
-      } catch (e) {
-        failed.add(task.id);
-        if (token === epoch)
-          update({ status: e.message === "conflict" ? "conflict" : "error" });
+      } catch (error) {
+        transient = storageError(error);
+        // Explicit actions have not been installed. Never replay them or block
+        // unrelated documents after the user cancels or chooses a different file.
+        if (draft || transient === "conflict")
+          issues.set(task.id, {
+            reason: transient,
+            draft: draft ? task : null,
+          });
         return false;
       }
     })
     .finally(() => {
       if (token !== epoch) return;
       pending--;
-      update({
-        status: failed.size
-          ? state().status === "conflict"
-            ? "conflict"
-            : "error"
-          : pending
-            ? "saving"
-            : "saved",
-      });
+      update({ status: status(transient) });
     });
+  if (draft && !retry) waiting = { task, job };
   tail = job.then(() => {});
   return job;
+}
+export function retryDraft(id) {
+  return canRetry(id) ? change({ id }, true, true) : Promise.resolve(false);
 }
 const size = (x) => new Blob([JSON.stringify(x)]).size;
 function install(record) {
@@ -137,7 +202,10 @@ export function keep(snapshot, images, explicit = false) {
   };
   // Draft keystrokes are optimistic. Explicit saves appear only after commit.
   if (!explicit && !record.kind) install(record);
-  return change({ op: "put", id, record, expected, images }).then((ok) => {
+  return change(
+    { op: "put", id, record, expected, images },
+    !explicit && !record.kind,
+  ).then((ok) => {
     if (ok && token === epoch && (explicit || record.kind)) install(record);
     return ok && token === epoch;
   });
@@ -206,12 +274,29 @@ export async function bundle(id) {
   if (!hasImages && !versions?.some((x) => x.mediaId)) return { gallery: [] };
   await tail;
   if (token !== epoch) throw Error("scope");
-  const loaded = await run({ op: "load", id, expected });
+  const draft = failed.get(id)?.draft;
+  if (draft?.images) return draft.images;
+  const loaded = await run({
+    op: "load",
+    id,
+    expected: draft?.expected ?? expected,
+  });
   if (!loaded || token !== epoch) throw Error("media");
   return loaded;
 }
 export function preference(patch) {
-  const { favorites, recent, quiet } = state();
+  const {
+    favorites,
+    recent,
+    quiet,
+    large,
+    contrast,
+    speak,
+    diagnostics,
+    sync,
+  } = state();
+  const defaults = empty();
+  const token = epoch;
   const expected = prefs?.version || 0;
   prefs = {
     ...prefs,
@@ -220,10 +305,35 @@ export function preference(patch) {
     favorites,
     recent,
     quiet,
+    large,
+    contrast,
+    speak,
+    diagnostics,
+    sync,
     ...patch,
   };
   update(patch);
-  return change({ op: "put", id: "prefs", record: prefs, expected });
+  const record = prefs;
+  return change({ op: "put", id: "prefs", record, expected }).then((ok) => {
+    if (!ok && token === epoch && prefs === record) {
+      prefs = committedPrefs;
+      update(
+        Object.fromEntries(
+          [
+            "favorites",
+            "recent",
+            "quiet",
+            "large",
+            "contrast",
+            "speak",
+            "diagnostics",
+            "sync",
+          ].map((key) => [key, prefs?.[key] ?? defaults[key]]),
+        ),
+      );
+    }
+    return ok && token === epoch;
+  });
 }
 export function favorite(key) {
   const old = state().favorites;

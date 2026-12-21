@@ -1,0 +1,288 @@
+main.models .rail .choice {
+  width: 103px;
+  min-height: 134px;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+main.models .choice :is(.thumb, .sample) {
+  width: 71px;
+  height: 100px;
+  object-fit: contain;
+  background: white;
+  border-radius: 3px;
+  box-shadow: 0 2px 8px #12211b20;
+}
+main.models .choice .siteThumb {
+  height: 96px;
+  width: 86px;
+}
+main.models .choice .siteThumb iframe {
+  width: 408px;
+  height: 456px;
+  transform: scale(0.21);
+}
+main.models .modelOptions button {
+  min-height: 56px;
+  font-size: 14px;
+  padding: 10px 6px;
+}
+main.models .modelOptions {
+  gap: 8px;
+}
+dialog.modelFinder {
+  padding: 20px;
+  max-height: 94dvh;
+  width: min(94vw, 660px);
+}
+dialog.modelFinder .filterLine,
+dialog.modelFinder footer {
+  display: flex;
+  gap: 6px;
+}
+dialog.modelFinder :is(.filterLine select, footer button) {
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+  padding: 6px;
+}
+dialog.modelFinder section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(246px, 100%), 1fr));
+  gap: 9px;
+  align-content: start;
+  overscroll-behavior: contain;
+}
+dialog.modelFinder .modelHit {
+  grid-template-columns: 72px minmax(0, 1fr);
+  padding: 10px;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  border-radius: 20px;
+  min-height: 116px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+dialog.modelFinder .modelHit small {
+  display: block;
+  font: 400 13px/1.4 Inter;
+  margin-top: 4px;
+}
+dialog.modelFinder footer button:disabled {
+  opacity: 0.48;
+}
+.modelFinder .miniCover,
+.suggestions .option i.miniCover {
+  width: 72px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--cream);
+  flex: none;
+}
+.miniCover .sample,
+.miniCover .thumb {
+  width: 61px;
+  height: 86px;
+  object-fit: contain;
+  border-radius: 2px;
+  box-shadow: 0 2px 4px #12211b22;
+}
+.miniCover .siteThumb {
+  width: 72px;
+  height: 96px;
+  grid-area: 1/1;
+}
+.miniCover .siteThumb iframe {
+  width: 360px;
+  height: 480px;
+  transform: scale(0.2);
+}
+.miniCover .siteThumb + .thumb {
+  display: none;
+}
+.suggestions .option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.suggestions .option small {
+  font-size: 13px;
+}
+dialog.designPair {
+  padding: 12px 20px 16px;
+  border-radius: 24px;
+  width: min(96vw, 1060px);
+  max-height: 96dvh;
+  margin: auto;
+  overflow: auto;
+}
+.designPair header,
+.designPair nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.designPair h2 {
+  font-size: clamp(17px, 4.75vw, 24px);
+  margin: 0;
+}
+.designPair header button {
+  flex: none;
+  width: 56px;
+}
+.designPair button {
+  min-height: 56px;
+  border-radius: 18px;
+  padding: 8px;
+  gap: 6px;
+  font-size: clamp(13px, 3vw, 16px);
+  margin: 0;
+}
+.designPair nav button {
+  flex: 1;
+}
+.designPair nav button:first-child {
+  flex: 1.6;
+}
+.designPair nav button[aria-pressed="true"],
+.designPair [data-pick="0"] {
+  background: #08734e;
+  color: white;
+}
+.designPair.p nav button[aria-pressed="true"],
+.designPair.p [data-pick="0"] {
+  background: #ac3922;
+}
+dialog.designPair .pairGrid {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+  display: flex;
+  align-items: stretch;
+}
+.designPair .pairGrid section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.designPair .pairGrid section[hidden] {
+  display: none;
+}
+.designPair h3 {
+  font-size: clamp(15px, 3vw, 20px);
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.designPair .pairGrid small {
+  font-size: 13px;
+  margin: 0 0 auto;
+}
+.pairPaper {
+  background: #f4ebdd;
+  border-radius: 12px;
+  overflow: auto;
+  position: relative;
+  overscroll-behavior: contain;
+  height: clamp(188px, calc(94dvh - 342px), 70dvh);
+  box-shadow: 0 0 0 1px #12211b18;
+}
+.pairPaper .pageSlot {
+  width: 100%;
+  margin: 0 0 10px;
+}
+.pairPaper .pageSlot canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.pairPaper canvas {
+  display: block;
+  border-radius: 0;
+}
+.pairPaper.pairSite {
+  overflow: hidden;
+}
+.pairPaper.pairSite iframe {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+  border: 0;
+  min-height: 0;
+  max-width: none;
+}
+.designPair .swapDesign {
+  margin-top: 12px;
+  color: #075d40;
+  background: #e3f5ec;
+}
+@media (max-width: 370px) {
+  dialog.designPair,
+  dialog.modelFinder {
+    padding-inline: 12px;
+  }
+  .suggestions .option {
+    padding: 10px 6px;
+    gap: 7px;
+  }
+  .suggestions .option > svg {
+    display: none;
+  }
+}
+@media (max-height: 580px) {
+  dialog.modelFinder[open] {
+    display: block;
+    overflow: auto;
+  }
+  .modelFinder section {
+    max-height: 60vh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .designPair section:not([hidden]),
+  html:not(.quiet) .miniCover .sample,
+  html:not(.quiet) .choice .sample {
+    animation: paperSettle 0.18s ease-out;
+  }
+  @keyframes paperSettle {
+    from {
+      opacity: 0.5;
+      transform: translateY(3px);
+    }
+  }
+}
+dialog.designPair .swapDesign {
+  width: 100%;
+}
+dialog.modelFinder[open] {
+  gap: 9px;
+}
+dialog.modelFinder[open] > :is(h2, small, footer) {
+  margin: 0;
+}
+dialog.modelFinder .filterLine {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+dialog.modelFinder .filterLine select:first-child {
+  grid-column: 1/-1;
+}
+dialog.modelFinder .filterLine select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+dialog.modelFinder.p .filterLine select:last-child {
+  grid-column: 1/-1;
+}
+dialog.modelFinder .modelHit {
+  border-radius: 24px;
+}
+@media (min-width: 600px) {
+  dialog.modelFinder .filterLine {
+    display: flex;
+  }
+}

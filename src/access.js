@@ -6,12 +6,13 @@ const guidance = {
   import:
     "Escolha um arquivo. Se for uma foto, confira a posição. Se houver duas colunas, compare as leituras. Marque só os dados que quiser usar.",
   write: "Conte onde trabalhou e o que fazia. Escreva do seu jeito.",
-  tap: "Escolha uma área e marque as atividades que você fazia. O local e o período são opcionais.",
+  tap: "Escolha uma área ou busque uma atividade. Marque só o que você fazia. O local e o período são opcionais.",
   suggest:
     "Confira a sugestão. Quando houver mais de uma atividade, experimente os formatos disponíveis. Você pode aceitar, editar ou manter o original.",
   edit: "Ajuste o texto e confirme quando terminar.",
   profile: "Preencha seu nome e as informações que deseja incluir.",
-  details: "Confira seus dados. Você pode voltar e corrigir.",
+  details:
+    "Confira seus dados. Para montar um resumo, escolha os trechos e revise antes de aceitar.",
   pictures:
     "Crie um projeto ou escolha fotos avulsas. Em cada projeto, marque Incluir no documento para mostrar o trabalho.",
   social: "Adicione os links que deseja mostrar.",

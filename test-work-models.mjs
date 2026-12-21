@@ -5,11 +5,11 @@ import assert from "node:assert/strict";
 const out = await build({
   stdin: {
     contents: `
-import {website,design} from "./src/catalog";
+import {catalog,website,design} from "./src/catalog";
 import {site} from "./src/site";
 import {printBytes,inspectPDF} from "./src/format";
 import {openPDF} from "./src/read";
-window.api={site,website,design,printBytes,openPDF,inspectPDF}
+window.api={ids:catalog.filter(x=>x.portfolio).map(x=>x.id),site,website,design,printBytes,openPDF,inspectPDF}
 `,
     resolveDir: process.cwd(),
   },
@@ -79,14 +79,24 @@ try {
     };
   });
   let pages = 0;
-  for (let id = 0; id < 26; id++) {
+  const ids = await engine.evaluate(() => window.api.ids);
+  for (const id of ids) {
     const result = await engine.evaluate(async (id) => {
       const { website, site, design, printBytes, openPDF, inspectPDF } =
         window.api;
       const style = design(true, id),
         { works, ...legacy } = window.sample;
-      if (website(legacy, style) !== site(legacy, style.layout))
+      if (
+        !style.family &&
+        website(legacy, style) !== site(legacy, style.layout)
+      )
         throw Error("Modelo anterior alterado");
+      if (style.family && website(legacy, style) === site(legacy, style.layout))
+        throw Error("Estilo da coleção ausente");
+      if (style.family) {
+        window.sample.photo = window.sample.gallery[0];
+        window.sample.name = "Lia Duarte da Silva Oliveira";
+      }
       const html = website(
         { ...window.sample, projects: id % 2 ? "Texto anterior" : "" },
         style,
@@ -118,6 +128,17 @@ try {
     pages += result.checks.pages;
     await p.goto("about:blank");
     await p.setContent(result.html);
+    if (id >= 1000000) {
+      assert.equal(
+        await p.locator("h1").innerText(),
+        "Lia Duarte da Silva Oliveira",
+      );
+      assert(
+        await p
+          .locator(".portrait")
+          .evaluate((img) => img.complete && img.naturalWidth > 0),
+      );
+    }
     if (id === 5) await p.click('.desk [data-open="fotos"]');
     if (id === 11) await p.click('[data-panel="fotos"]');
     assert.equal(await p.locator(".workStory").count(), 2);
@@ -129,7 +150,7 @@ try {
         .evaluate((n) => n.style.getPropertyValue("--cut")),
       "49%",
     );
-    for (const width of [360, 1200]) {
+    for (const width of id >= 1000000 ? [320, 390, 768, 1200] : [360, 1200]) {
       await p.setViewportSize({ width, height: 780 });
       const status = await p.evaluate(() =>
         [
@@ -147,7 +168,7 @@ try {
     if (id % 5 === 0) console.log(id);
   }
   console.log(
-    "26 sites, 26 PDFs,",
+    ids.length + " sites, " + ids.length + " PDFs,",
     pages,
     "páginas",
     JSON.stringify(problems).slice(0, 1500),

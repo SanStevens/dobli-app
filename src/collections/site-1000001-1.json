@@ -1,0 +1,16 @@
+{
+  "kind": "site",
+  "id": 1000001,
+  "version": 1,
+  "family": "Ateliê",
+  "name": "Ateliê",
+  "feature": "Galeria de abertura e assinatura editorial",
+  "category": "Galeria",
+  "subcategory": "Estúdio criativo",
+  "layout": 3,
+  "printId": 1000001,
+  "printVersion": 1,
+  "typography": "Plus Jakarta Sans / Inter",
+  "motion": "adaptive",
+  "areas": ["Beleza", "Criativo e Design", "Serviços"]
+}

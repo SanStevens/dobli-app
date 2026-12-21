@@ -1,6 +1,8 @@
 import { contactLink, isLinkedIn, linkId } from "./import-links.mjs";
 import { esc } from "./site";
 import { paperCheck } from "./paper-check";
+import { analyzeEntries } from "./import-entries.mjs";
+import { asRows, displayRecord } from "./records.mjs";
 import { reviewItems } from "./text.mjs";
 
 const labels = {
@@ -30,21 +32,30 @@ const lists = new Set([
   "projects",
   "networks",
 ]);
-function card(key, previous, value, fresh) {
+function card(key, previous, value, fresh, uncertain) {
   const title = labels[key];
   const needsReview =
     ["email", "contact"].includes(key) &&
     reviewItems({ [key]: value }).some((item) => item.key === key);
   return `<section data-part="${key}">
-    ${paperCheck({ id: "use-" + key, title, checked: fresh && !needsReview && !["linkedin", "networks"].includes(key), detail: previous ? "Manter o que já tenho" : "Adicionar ao documento" })}
+    ${paperCheck({ id: "use-" + key, title, checked: fresh && !uncertain && !needsReview && !["linkedin", "networks"].includes(key), detail: previous ? "Manter o que já tenho" : "Adicionar ao documento" })}
+    ${uncertain ? "<small>Esse trecho veio sem título. Confira se está no campo certo antes de marcar.</small>" : ""}
     ${previous ? `<div class="existing"><b>Meu documento</b><p>${esc(previous)}</p></div>` : ""}
     <label>Texto do arquivo<textarea rows="${value.length > 45 || value.includes("\n") ? 3 : 1}" name="${key}" aria-label="${title} do arquivo" aria-describedby="check-${key}">${esc(value)}</textarea></label>
+    <div class="entryReview" hidden></div>
     <small role="status" id="check-${key}"></small>
     ${previous && lists.has(key) ? `<label hidden>Como usar<select aria-label="Como usar o campo ${title}"><option value="append">Acrescentar</option><option value="replace">Substituir</option></select></label>` : ""}
   </section>`;
 }
 // Keep edits and decisions in the dialog. Only send selected fields on approval.
-export function reviewImport(proposed, current, portfolio, syncing, skipped) {
+export function reviewImport(
+  proposed,
+  current,
+  portfolio,
+  syncing,
+  skipped,
+  uncertain = new Set(),
+) {
   return new Promise((resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "review importReview" + (portfolio ? " p" : "");
@@ -61,7 +72,7 @@ export function reviewImport(proposed, current, portfolio, syncing, skipped) {
     ${changed.some((key) => ["networks", "linkedin"].includes(key)) ? "<p>Confira os links encontrados no arquivo. Marque só os que quer mostrar.</p>" : ""}
     ${skipped ? "<p>Deixei de fora linhas com dados pessoais, como endereço ou documentos. Confira o restante antes de aceitar.</p>" : ""}
     ${syncing && changed.length ? "<p>A sincronização está ligada. Os dados aprovados vão para sua conta.</p>" : ""}
-    ${ordered.map((k) => card(k, before(k), proposed[k], fresh)).join("")}
+    ${ordered.map((k) => card(k, before(k), proposed[k], fresh, uncertain.has(k))).join("")}
     ${matches.length ? `<p>Já está no documento</p><small>${matches.map((k) => labels[k]).join(" · ")}</small>` : ""}
     </div><div class="importActions">
     ${changed.length ? '<button class="primary" disabled></button>' : ""}<button data-dismiss>${changed.length ? "Cancelar" : "Voltar ao texto"}</button></div>`;
@@ -74,11 +85,103 @@ export function reviewImport(proposed, current, portfolio, syncing, skipped) {
       const detail = section.querySelector(".paperLabel small");
       const warning = section.querySelector("[role=status]");
       const previous = before(key);
+      const tools = section.querySelector(".entryReview");
+      let split = false,
+        undoText,
+        lastValue,
+        lastMode,
+        analysis;
+      function inspect(value, join) {
+        if (lastValue === value && lastMode === join) return;
+        split = false;
+        lastValue = value;
+        lastMode = join;
+        analysis = analyzeEntries(key, value, current, join);
+        tools.replaceChildren();
+        tools.hidden = true;
+        function action(label, run) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.onclick = run;
+          tools.append(button);
+          tools.hidden = false;
+          return button;
+        }
+        if (analysis?.duplicates.length) {
+          const info = document.createElement("p");
+          info.textContent =
+            analysis.duplicates.length === 1
+              ? "Possível repetição"
+              : "Possíveis repetições";
+          tools.append(info);
+          const duplicate = document.createElement("small");
+          duplicate.textContent = analysis.duplicates.slice(0, 3).join(" · ");
+          tools.append(duplicate);
+          tools.hidden = false;
+          if (analysis.reduced)
+            action("Remover repetições", () => {
+              undoText = input.value;
+              input.value = analysis.reduced;
+              collect();
+              tools.querySelector("button")?.focus({ preventScroll: true });
+            });
+        }
+        if (undoText)
+          action("Desfazer remoção", () => {
+            input.value = undoText;
+            undoText = null;
+            collect();
+            input.focus({ preventScroll: true });
+          });
+        const items = analysis?.rows;
+        if (!items) return;
+        const label =
+          items.length === 1
+            ? "Organizar em uma ficha"
+            : "Separar em " + items.length + " fichas";
+        const preview = document.createElement("div");
+        preview.className = "entryList";
+        preview.hidden = true;
+        const button = action(label, () => {
+          split = !split;
+          button.textContent = split ? "Manter como texto" : label;
+          button.setAttribute("aria-pressed", String(split));
+          preview.hidden = !split;
+          if (split && !preview.childElementCount) {
+            const note = document.createElement("p");
+            note.textContent =
+              "Confira como vai ficar. Para corrigir, edite o texto acima.";
+            preview.append(note);
+            for (const item of items) {
+              const example = document.createElement("div");
+              example.textContent = displayRecord(key, item);
+              preview.append(example);
+            }
+          }
+          collect();
+        });
+        button.setAttribute("aria-pressed", "false");
+        tools.append(preview);
+      }
+      input.addEventListener("input", () => {
+        undoText = null;
+        lastValue = undefined;
+      });
+      mode?.addEventListener("input", () => {
+        if (undoText) {
+          input.value = undoText;
+          undoText = null;
+        }
+        lastValue = undefined;
+      });
       function updateRow() {
         const value = input.value.trim();
         const join = mode?.value === "append";
+        inspect(value, join);
         const same =
           previous === value ||
+          (join && analysis?.duplicates.length && !analysis.reduced) ||
           (join &&
             value &&
             ("\n" + previous + "\n").includes("\n" + value + "\n"));
@@ -120,11 +223,13 @@ export function reviewImport(proposed, current, portfolio, syncing, skipped) {
           enabled,
           valid: !!value && !tooLong && !same && !invalidLink,
           value:
-            join && key === "networks"
-              ? mergeLinks(current[key], value)
-              : join
-                ? current[key].trimEnd() + "\n" + value
-                : value,
+            split && analysis?.rows
+              ? [...(join ? asRows(current, key) : []), ...analysis.rows]
+              : join && key === "networks"
+                ? mergeLinks(current[key], value)
+                : join
+                  ? current[key].trimEnd() + "\n" + value
+                  : value,
         };
       }
       return updateRow;

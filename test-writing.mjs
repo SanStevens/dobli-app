@@ -6,7 +6,7 @@ import { formats, groups, guided, structure, suggest } from "./src/writing.mjs";
 import { extract, reviewItems } from "./src/text.mjs";
 
 const all = new Set(groups.flatMap((g) => g.items));
-assert.equal(all.size, 60);
+assert.equal(all.size, 100);
 for (const item of all) {
   assert.equal(structure(item), item + ".");
   assert.equal(guided("", [item], "").sentence, item + ".");
@@ -32,7 +32,7 @@ assert.equal(
   suggest("atendia clintes, organizava estoqe e mexia no caxa"),
   "Atendimento ao cliente, organização de estoque e operação de caixa.",
 );
-assert.equal(groups.length, 10);
+assert.equal(groups.length, 16);
 assert.equal(
   suggest("trabalhava na escola preparava aulas e corrigia atividades"),
   "Escola\nPreparo de aulas e correção de atividades.",
@@ -93,7 +93,7 @@ assert.deepEqual(
   }).map((t) => t.key),
   ["contact", "courses"],
 );
-console.log("60 atividades, datas, negações, autoria e campos opcionais OK");
+console.log("100 atividades, datas, negações, autoria e campos opcionais OK");
 const oldCV = extract(
   "Currículo\nAna Souza\nCargo: Atendente\nCidade: Recife\nExperiência profissional\nLoja da Praça\n2025 - 2023\nFormação acadêmica: Ensino médio\nCursos: Vendas\nCertificados\nAtendimento\nIdiomas: Português",
 );

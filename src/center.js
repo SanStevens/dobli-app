@@ -91,7 +91,7 @@ export async function archiveFile(file, certificate = false) {
   if (
     !file.size ||
     file.size > 16 * 1024 * 1024 ||
-    !/[.](pdf|txt|jpe?g|png)$/i.test(file.name)
+    !/[.](pdf|docx|txt|jpe?g|png)$/i.test(file.name)
   )
     throw Error("file");
   const data = await asData(file);
@@ -118,6 +118,7 @@ async function original(id) {
   const type = {
     pdf: "application/pdf",
     txt: "text/plain",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     jpg: "image/jpeg",
     jpeg: "image/jpeg",
     png: "image/png",
@@ -364,7 +365,7 @@ export function center({
         title(
           page === "vault" ? "Arquivos e certificados" : "Ler arquivo guardado",
         ) +
-        "<p>Originais privados neste aparelho. PDF, TXT, JPG ou PNG de até 16 MB.</p>" +
+        "<p>Originais privados neste aparelho. PDF, Word (.docx), TXT, JPG ou PNG de até 16 MB.</p>" +
         (page === "vault"
           ? button("archiveDoc", "Guardar documento", FolderOpen, "primary") +
             button("archiveCert", "Guardar certificado", FileText)
@@ -699,7 +700,7 @@ export function center({
         return;
       const picker = document.createElement("input");
       picker.type = "file";
-      picker.accept = image ? "image/*" : ".pdf,.png,.jpg,.jpeg,.txt";
+      picker.accept = image ? "image/*" : ".pdf,.png,.jpg,.jpeg,.txt,.docx";
       picker.multiple = a === "profileWork";
       picker.onchange = async () => {
         try {

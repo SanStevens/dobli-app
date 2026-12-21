@@ -33,6 +33,9 @@ function store() {
     req.onupgradeneeded = () => req.result.createObjectStore("vault");
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
+  }).catch((error) => {
+    db = undefined;
+    throw error;
   }));
 }
 async function slot(op, key, value) {
@@ -53,7 +56,14 @@ async function slot(op, key, value) {
       const find = s.get(key);
       find.onsuccess = () => {
         result = find.result;
-        if (op === "ensure" && !result) s.add((result = value), key);
+        if (op === "ensure" && !result) {
+          try {
+            s.add((result = value), key);
+          } catch (error) {
+            reject(error);
+            tx.abort();
+          }
+        }
       };
     }
   });
@@ -97,7 +107,11 @@ async function getKey(name) {
 export function cipher(scope) {
   const keyName = "dobli.v1." + scope;
   let key;
-  const get = () => (key ??= getKey(keyName));
+  const get = () =>
+    (key ??= getKey(keyName).catch((error) => {
+      key = undefined;
+      throw error;
+    }));
   const spec = (iv, tag) => ({
     name: "AES-GCM",
     iv,
