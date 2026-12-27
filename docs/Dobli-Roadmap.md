@@ -1,7 +1,7 @@
 # Dobli · Roadmap de desenvolvimento
 
-**21 de dezembro de 2026**
-O Ciclo 10 amplia o catálogo, a comparação e a compatibilidade de documentos salvos. A edição local continua disponível sem conta ou conexão.
+**27 de dezembro de 2026**
+O Ciclo 12.2 está em piloto web restrito. As pendências do Ciclo 11 e o painel administrativo permanecem em pausa. A edição local continua disponível sem conta ou conexão.
 
 Veja a [entrega dos 12 itens internos](Dobli-Estrutura.md) para conferir o perfil, os espaços locais, as versões de modelos e o roteiro de testes.
 
@@ -81,7 +81,9 @@ O teste `npm run test:personalization` verifica as combinações de objetivos e 
 
 Ainda é preciso conferir em aparelhos físicos o teclado na navegação por perguntas e a abertura de arquivos locais pelo navegador. Antes de trocar de versão, faça uma cópia protegida do rascunho. O navegador pode separar o armazenamento por arquivo.
 
-## Ciclo 09 · Escrita e resumo em teste
+## Ciclo 09 · Qualidade do currículo antes da exportação
+
+### Escrita e resumo em teste
 
 Na versão 5.9.0, **Responder tocando** cobre as 15 áreas do perfil. A busca local entende nomes de atividades e expressões cadastradas, inclusive sem acentos. O Dobli sugere uma área quando reconhece o perfil. Mudar o filtro mantém as escolhas e não altera a profissão. O rascunho guarda a área consultada e as atividades marcadas. A busca é temporária. Ao aceitar a experiência, as escolhas são limpas.
 
@@ -91,7 +93,7 @@ Os campos ocultos do portfólio ficam fora da seleção. Ao aceitar, os trechos 
 
 Para conferir offline, execute `npm run test:assistant`. O roteiro cobre as 100 atividades, a reabertura, a seleção em mais de uma área, o cancelamento e a exportação. Em celular físico, confira a posição do teclado, a rolagem de fichas longas e o botão de voltar.
 
-## Ciclo 09.1 · Revisão antes de compartilhar em teste
+### Revisão Dobli antes de compartilhar
 
 Na versão 5.10.0, a revisão reúne avisos de privacidade, possíveis erros e ideias opcionais. As ideias consideram o objetivo e os dados preenchidos. Uma pessoa em busca do primeiro emprego pode receber uma sugestão de mostrar um projeto de estudo. Ideias opcionais ficam fora da contagem de alertas.
 
@@ -115,7 +117,27 @@ A versão 5.10.1 mantém a revisão da 5.10.0 e traz três famílias locais. Bro
 - **Escala e compatibilidade.** O teste de navegador adicionou 1.500 opções simuladas de cada tipo. Conferiu a última opção da busca e a manutenção da versão anterior após uma atualização. A comparação com a 5.10.0 usou uma primeira folha renderizada e o HTML de um site de exemplo. Os 142 modelos reais do pacote são a referência para a contagem de opções disponíveis.
 - **Validação pendente.** Testar velocidade, toque, memória, fotos e impressão em Android e iOS físicos. Fazer uma cópia de segurança antes de trocar o HTML. Navegadores podem separar os rascunhos por arquivo. Nenhuma configuração remota foi alterada neste ciclo.
 
-## Etapa 07 · Assistente de escrita
+## Ciclo 11 · Sincronização e contas em pausa
+
+A versão 5.11.0 permite comparar dados locais e remotos antes de escolher informações. Continuam pendentes a validação em aparelhos reais, a configuração externa dos provedores sociais e as verificações completas de recuperação, conflitos, isolamento e exclusão de conta no serviço real.
+
+## Ciclo 12 · Publicação de sites e currículos online
+
+O piloto 5.12.1 está disponível em [dobli.kavri.site](https://dobli.kavri.site/). A publicação está restrita à conta de teste. O editor permite escolher o endereço, a validade e os dados visíveis, proteger com senha e confirmar antes do envio. O leitor de PDF e a tela de proteção do portfólio foram verificados com exemplos fictícios já retirados. Faltam a validação do envio pela sessão real em aparelhos físicos e os controles para ampliar o piloto. Veja o [roteiro atualizado](Dobli-Publicacao.md).
+
+## Ciclo 13 · Inteligência artificial Dobli
+
+Evoluir a escrita contextual, sugestões por vaga e organização de projetos. Priorizar processamento local e pedir aprovação para cada envio externo.
+
+## Ciclo 14 · Lançamento oficial
+
+Preparar Android e iOS assinados, testes com convidados, política de privacidade, termos, monitoramento e materiais das lojas.
+
+## Referência das etapas técnicas anteriores
+
+A numeração das etapas abaixo pertence ao plano técnico inicial. A sequência atual segue os ciclos descritos acima.
+
+### Etapa 07 · Assistente de escrita
 
 O assistente de escrita funciona no aparelho com regras locais. A pessoa pode escrever livremente ou escolher entre 100 atividades em 15 áreas, incluindo Saúde, Direito e Pesquisa e marketing, e um atalho com as mais usadas. Local e período são opcionais. Com duas atividades reconhecidas, é possível comparar a frase e os tópicos antes de escolher. A pessoa pode aceitar, editar ou manter o texto original. Uma nova experiência começa sem as escolhas anteriores.
 
@@ -139,13 +161,13 @@ O domínio, o envio de e-mails por SMTP e a publicação de sites ficam em pausa
 
 Os ajustes por modelo e versão, a navegação entre folhas, o tamanho do texto e a ordem das sete seções estão disponíveis no editor. O [guia do editor](Dobli-Editor.md) descreve o teste de redução de páginas e como desfazer. Na verificação automática com 110 modelos de currículo e dois tamanhos de fonte, 220 PDFs totalizaram 557 páginas. Os exemplos passaram nas verificações de limites do texto, possíveis sobreposições, tamanho da folha e presença de trechos de controle. A revisão visual de fotos, ornamentos e documentos reais continua necessária.
 
-## Situação das próximas entregas
+## Situação das etapas técnicas
 
 | Etapa | Estado e próxima decisão | Como validar |
 |---|---|---|
 | 06 · Conta e backup | Projeto Supabase ativo em São Paulo. Cadastro, login e cópias manuais implementados. Confirmação, recuperação por código e login social implementados no editor. Faltam homologação e configuração externa dos provedores. | Usar duas contas de teste e dois aparelhos. Confirmar isolamento, exclusão e restauração. Validar conflitos e retomada offline em aparelhos físicos. |
 | 07 · Assistente de escrita | Escrita guiada e revisão local disponíveis. A versão em teste inclui 100 atividades e um resumo com seleção de trechos. IA externa fica para uma etapa futura, com controle de custo e consentimento por envio. | Testar profissões, datas e empresas ausentes. Rejeitar qualquer fato novo. Manter Aceitar e Editar. |
-| 08 · Sites públicos | HTML, PDF, QR de endereço existente e servidor de teste disponíveis. Definir domínio e hospedagem. | Testar prévia, aprovação, publicação, remoção e expiração em ambiente separado. |
+| 08 · Sites públicos | Prévia local e piloto web restrito no Ciclo 12.2. | Testar prévia, aprovação, publicação, remoção e expiração em ambiente separado. |
 | 09 · Catálogo contínuo | Painel com cadastro, consulta de permissão e revisão separada do site e do PDF. Primeira conta editorial autorizada. Comparar cada nova referência e registrar o que foi adaptado. Preservar os identificadores existentes. | Manter versões anteriores do renderizador quando houver mudanças incompatíveis. Validar textos extensos e impressão em A4. |
 | 10 · Qualidade e privacidade | Testes automatizados locais. Validar em Android e iPhone físicos. Sentry opcional no editor com evento de teste confirmado. Validar envio direto no celular e cobertura nativa. | Verificar falta de espaço, interrupções durante importação, leitores de tela e redução de movimento. Medir tempo para abrir, editar e trocar de modelo. |
 | 11 · Lojas | Preparar versões assinadas, política de privacidade, validação da exclusão de conta e distribuição de teste. | Aprovar instalação limpa, atualização com documentos existentes e recuperação após reinstalação com cópia. |
@@ -164,4 +186,4 @@ Os ajustes por modelo e versão, a navegação entre folhas, o tamanho do texto 
 - O modo visitante é compartilhado no mesmo perfil do aparelho. Cada conta usa seu próprio espaço local. Sair da conta volta ao visitante e conserva os dados da conta no dispositivo.
 - Cada cópia remota é independente e tem limite de 8 MB no aplicativo. Inclui campos preenchidos, texto livre, modelo selecionado e imagens confirmadas. O histórico, o arquivo original, as sugestões pendentes e o texto importado ainda em revisão ficam de fora.
 - Uma cópia manual não atualiza automaticamente. A restauração abre outro documento para revisão. A exclusão local não retira uma publicação do ar.
-- A simulação dos fluxos de nuvem não substitui o teste com uma caixa de e-mail real. Nenhum site foi publicado.
+- A simulação dos fluxos de nuvem não substitui o teste com uma caixa de e-mail real. Os exemplos públicos temporários do piloto foram retirados.

@@ -53,19 +53,30 @@ export async function verify(email, token, recovery) {
   return confirmed(data.user);
 }
 export async function changePassword(password) {
-  await result(db().auth.updateUser({ password }));
-  await result(db().auth.signOut({ scope: "global" }));
-  client = null;
+  const recovering = db();
+  await result(recovering.auth.updateUser({ password }));
+  if (client === recovering) client = null;
+  try {
+    await result(recovering.auth.signOut({ scope: "global" }));
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await recovering.auth.stopAutoRefresh().catch(() => {});
+  }
 }
 export async function social(provider, user) {
   return confirmed(await external(db().auth, provider, user));
 }
 export async function logout(clearDevice = true) {
-  if (clearDevice) await persist(false);
   const previous = client;
   client = null;
-  await previous?.auth.stopAutoRefresh();
-  await previous?.auth.signOut({ scope: "local" });
+  try {
+    if (clearDevice) await persist(false);
+  } finally {
+    await previous?.auth.stopAutoRefresh();
+    await previous?.auth.signOut({ scope: "local" });
+  }
 }
 async function result(query) {
   const { data, error } = await query;
@@ -170,6 +181,7 @@ export function syncRemote(owner) {
       } while (part.length === 100);
       return rows;
     },
+    check: (id, rev) => result(match(table().select(cols), id, rev).single()),
     fetch: (id, rev) =>
       result(match(table().select(cols + ",payload"), id, rev).single()),
     save: (id, rev, label, payload) =>
@@ -197,3 +209,19 @@ export const editions = (after) =>
 export const canPublish = () => result(db().rpc("dobli_can_publish"));
 export const publishEdition = (data) =>
   result(db().rpc("dobli_publish_model", data));
+
+// Only compiled into the explicitly enabled web build. User session and RLS apply.
+export async function publicationRequest(method, data = {}) {
+  if (
+    !PUBLICATION_ENABLED ||
+    !["publication_pilot", "my_publications", "publish", "withdraw"].includes(
+      method,
+    )
+  )
+    throw Error("offline");
+  return result(
+    db()
+      .rpc("dobli_" + method, data)
+      .abortSignal(AbortSignal.timeout(25000)),
+  );
+}

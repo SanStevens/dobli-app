@@ -73,7 +73,7 @@ try {
     await waitPreview();
     await hit("export");
     await screen("export");
-    const preview = "dobli.app/luisa-silva" + (portfolio ? "/portfolio" : "");
+    const preview = (portfolio ? "perfil" : "cv") + ".kavri.site/luisa-silva";
     assert.equal(await p.textContent(".displayLink"), preview);
     assert.deepEqual(
       await p.evaluate(() =>

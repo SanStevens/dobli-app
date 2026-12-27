@@ -1,0 +1,18 @@
+export const fields = {
+  name: "Nome",
+  role: "Profissão",
+  area: "Área",
+  email: "E-mail",
+  contact: "Telefone",
+  city: "Cidade",
+  bio: "Resumo",
+  experience: "Experiências",
+  education: "Formação",
+  courses: "Cursos",
+  certificates: "Certificados",
+  skills: "Habilidades",
+  languages: "Idiomas",
+  projects: "Projetos",
+  linkedin: "LinkedIn",
+  networks: "Outras redes",
+};

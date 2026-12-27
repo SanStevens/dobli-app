@@ -3100,3 +3100,39 @@ main[data-screen="trash"] {
 .summaryDraft .summaryActions [data-summary="cancel"] {
   background: transparent;
 }
+
+/* Sincronização e comparação de versões */
+.sync .draft, .syncPair {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: 24px;
+}
+.sync .draft { grid-template-columns: minmax(0,1fr); }
+.sync [role="status"] { z-index: 2; padding-block: 8px; }
+.sync .syncState {
+  background: #e4f6ee;
+  border-radius: 16px;
+  padding: 10px 14px;
+  color: #08694a;
+  font-weight: 650;
+}
+.sync .syncState.changed { background: #fff0eb; color: #85321d; }
+.sync .draft button[data-op="compare"] { background: #0fa36b; color: #12211b; }
+.syncPair {
+  padding: 16px;
+  background: white;
+  border: 1px solid #12211b20;
+  margin-block: 12px;
+}
+.syncPair h3 { font: 800 17px/1.35 Jakarta,sans-serif; margin: 0 0 10px; }
+.syncPair > div {
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff8ec;
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.syncPair > div + div { background: #e4f6ee; margin-top: 8px; }
+.syncPair > div small { display:block; font-weight: 700; margin-bottom: 4px; color: #12211b; }
+.syncPair .paperCheck { margin: 12px 0 0; }

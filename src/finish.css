@@ -423,3 +423,287 @@ html.contrast :is(.linkBox, .linkedSheet) {
     min-height: 56px;
   }
 }
+
+/* Preparação de links e revisão privada */
+.publication[open] {
+  --accent: #0fa36b;
+  --tint: #e4f6ee;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow: hidden;
+  width: min(94%, 480px);
+}
+.publication.forSite {
+  --accent: #ff6b4a;
+  --tint: #ffede7;
+}
+.publication .pubScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.pubScroll > * {
+  flex: none;
+  min-width: 0;
+  margin: 0;
+}
+.publication .pubBar {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 20px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid #12211b18;
+  background: #fff8ec;
+}
+.publication button,
+.publication label {
+  margin: 0;
+  min-height: 56px;
+}
+.publication .primary,
+.proposed [data-action="prepareOnline"] {
+  background: var(--accent, #0fa36b);
+  color: #12211b;
+}
+main.p .proposed [data-action="prepareOnline"] {
+  background: #ff6b4a;
+}
+.publication .pubLead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pubLead img {
+  width: clamp(52px, 17vw, 76px);
+  height: auto;
+  max-height: 85px;
+  object-fit: contain;
+}
+.pubLead h2 {
+  font:
+    800 clamp(22px, 6vw, 27px)/1.18 Jakarta,
+    sans-serif;
+  letter-spacing: -0.75px;
+  margin: 4px 0;
+  outline: none;
+}
+.pubLead small {
+  color: #126147;
+  font-weight: 700;
+}
+.publication .pubCard {
+  background: white;
+  display: grid;
+  gap: 10px;
+  border: 1px solid #12211b1c;
+  padding: 16px;
+  border-radius: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pubCard label,
+.publication legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    750 16px Jakarta,
+    sans-serif;
+  min-height: 24px;
+}
+.publication .pubCard p,
+.publication small {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.publication .slugBox {
+  border: 1px solid #c7d6cd;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 16px;
+  padding: 12px 14px 0;
+  background: var(--tint);
+}
+.publication .slugBox:focus-within {
+  outline: 2px solid #0b754e;
+}
+.slugBox span {
+  font-size: 14px;
+  color: #39584c;
+}
+.publication .slugBox input {
+  padding: 0;
+  margin: 0;
+  outline: 0;
+  border: 0;
+  min-width: 0;
+  font:
+    750 18px Jakarta,
+    sans-serif;
+  background: transparent;
+  box-shadow: none;
+  color: #12211b;
+}
+.publication fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.publication legend {
+  margin-bottom: 12px;
+}
+.publication fieldset label {
+  position: relative;
+  display: grid;
+  cursor: pointer;
+}
+.publication fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.publication fieldset span {
+  display: grid;
+  place-items: center;
+  border: 2px solid transparent;
+  background: white;
+  border-radius: 18px;
+  font:
+    700 15px Jakarta,
+    sans-serif;
+}
+.publication fieldset input:checked + span {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.publication fieldset input:focus-visible + span {
+  outline: 3px solid var(--ink);
+}
+.pubHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #304a40;
+}
+.pubHint svg {
+  flex: none;
+  color: #0b754e;
+}
+.publication [role="alert"]:empty,
+.publication label[hidden] {
+  display: none;
+}
+.publication [role="alert"],
+.publication .pubRemove {
+  color: #872d20;
+}
+.publication .pubPreview {
+  height: min(52vh, 550px);
+  overflow: auto;
+  border: 1px solid #12211b1f;
+  border-radius: 16px;
+  background: white;
+}
+.pubPreview iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.pubPreview canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pubPreview .pageSlot {
+  aspect-ratio: 210/297;
+  border-bottom: 5px solid var(--cream);
+}
+.pubPreview > p {
+  text-align: center;
+  margin: 20px;
+}
+.pubQR {
+  width: min(80%, 192px);
+  justify-self: center;
+}
+.publication .pubItem {
+  height: auto;
+  text-align: left;
+  justify-content: start;
+}
+.pubItem span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pubItem small {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .publication fieldset input:checked + span {
+    animation: pubPick 0.26s ease-out;
+  }
+}
+@keyframes pubPick {
+  50% {
+    transform: scale(0.95);
+  }
+}
+
+.pubPreview.enlarged > canvas,
+.pubPreview.enlarged > .pageSlot {
+  width: 220%;
+  max-width: none;
+}
+.publication .pubRemove {
+  border: 1px solid #872d2030;
+}
+.publication .pubBar {
+  flex-shrink: 0;
+}
+.publication .pubBar button {
+  height: auto;
+  padding-inline: 12px;
+  white-space: normal;
+}
+/* Keep the animation clear of the code, including when motion is reduced. */
+.publication .pubLead {
+  position: relative;
+  overflow: hidden;
+}
+.publication .pubLead .celebrate.fly {
+  position: absolute;
+  left: 26px;
+  top: 50%;
+  color: #0b754e;
+  padding: 10px;
+}
+.publication fieldset.accessOptions {
+  grid-template-columns: minmax(0, 1fr);
+}
+.publication #passwordCard[hidden] {
+  display: none;
+}
+.publication #passwordCard input {
+  min-height: 56px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}

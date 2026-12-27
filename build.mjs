@@ -20,7 +20,10 @@ const factory =
   "function dobliPrintFactory(){" +
   printBundle.outputFiles[0].text +
   "\nreturn printAPI;}\n";
-for (const entry of ["app", "admin"]) {
+const webPublish = process.env.DOBLI_PUBLICATION_STAGE === "enabled";
+if (webPublish && process.env.EXPO_PUBLIC_DOBLI_URL)
+  throw Error("Escolha um único serviço de publicação.");
+for (const entry of webPublish ? ["app"] : ["app", "admin"]) {
   let out = await build({
     target: "es2020",
     entryPoints: ["src/" + entry + ".js"],
@@ -78,6 +81,7 @@ for (const entry of ["app", "admin"]) {
             "utf8",
           ),
       ),
+      PUBLICATION_ENABLED: JSON.stringify(webPublish),
       PUBLISH_URL: JSON.stringify(process.env.EXPO_PUBLIC_DOBLI_URL || ""),
     },
   });
@@ -88,6 +92,11 @@ for (const entry of ["app", "admin"]) {
     out.outputFiles[0].text.replace(/<\/script/gi, "<\\/script") +
     "</script></body></html>";
   fs.mkdirSync("build", { recursive: true });
+  if (webPublish) {
+    fs.mkdirSync("build/online", { recursive: true });
+    fs.writeFileSync("build/online/index.html", html);
+    continue;
+  }
   if (entry === "admin") {
     fs.writeFileSync("build/admin.html", html);
     continue;

@@ -284,10 +284,14 @@ export async function handle(
       if (secret !== document.querySelector("#again")?.value)
         return message("As senhas precisam ser iguais.");
       if (action === "save") {
-        await cloud.changePassword(secret);
+        const signedOut = await cloud.changePassword(secret);
         if (anchor.isConnected) {
           show("login");
-          message("Senha atualizada. Entre com a nova senha.");
+          message(
+            signedOut
+              ? "Senha atualizada. Entre com a nova senha."
+              : "Senha atualizada. Não consegui confirmar a saída em todos os aparelhos. Entre com a nova senha e confira seus outros aparelhos.",
+          );
         }
         return;
       }

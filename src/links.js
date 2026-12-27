@@ -1,6 +1,7 @@
+import { hostFor, validSlug } from "../publication/address.mjs";
 import { url } from "./site";
 // A proposed address is display text, never a target for a QR code or a share.
-export function proposal(name, portfolio) {
+export function proposal(name, portfolio, plan) {
   const parts =
     String(name || "")
       .normalize("NFD")
@@ -11,7 +12,9 @@ export function proposal(name, portfolio) {
     .join("-")
     .slice(0, 48)
     .replace(/-+$/, "");
-  return "dobli.app/" + (slug || "seu-nome") + (portfolio ? "/portfolio" : "");
+  const kind = portfolio ? "perfil" : "cv";
+  const chosen = plan?.kind === kind && validSlug(plan.slug) ? plan.slug : slug;
+  return hostFor(kind) + "/" + (chosen || "seu-nome");
 }
 export function publicAddress(text) {
   const value = text.trim();
@@ -29,6 +32,7 @@ export function publicAddress(text) {
     !host.includes(".") ||
     host.startsWith(".") ||
     host.includes("..") ||
+    [hostFor("cv"), hostFor("perfil")].includes(host) ||
     host === "dobli.app" ||
     host.endsWith(".dobli.app")
   )

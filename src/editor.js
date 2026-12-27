@@ -48,6 +48,7 @@ export function createEditor(ordered, clearCache) {
     previousDesign: null,
     hidden: [],
     fileBytes: null,
+    publicPlan: null,
     deleteToken: "",
     link: "",
     published: "",
@@ -219,6 +220,7 @@ export function createEditor(ordered, clearCache) {
     }
     const data = {
       id: editor.current,
+      ...(editor.publicPlan ? { publicPlan: editor.publicPlan } : {}),
       ...(editor.link && !editor.deleteToken
         ? { externalAddress: editor.link }
         : {}),
@@ -264,6 +266,8 @@ export function createEditor(ordered, clearCache) {
     initialImages = { photo: media.photo, gallery: [...media.gallery] };
     editor.custom = x.custom || {};
     editor.current = x.id || "";
+    editor.publicPlan = x.publicPlan || null;
+    editor.publicationStatus = null;
     editor.hidden = x.hidden || [];
     editor.previousDesign = null;
     editor.versions = x.versions || [];

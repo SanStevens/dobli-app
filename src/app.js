@@ -80,6 +80,7 @@ import {
 import { Undo2, Redo2, Cloud, Heart, FolderOpen } from "lucide";
 import { ask, celebrate } from "./feedback";
 import { pose, introductions, landing, tabs, help } from "./visual";
+import { openPublications } from "./publication";
 import { finishScreen, linkScreen } from "./finish";
 import { proposal, publicAddress } from "./links";
 import { copyText, downloadFile, chooseShare } from "./handoff";
@@ -518,6 +519,7 @@ async function changeSpace(owner, email) {
         const copy = {
           ...record,
           externalAddress: undefined,
+          publicPlan: undefined,
           id: lib.uid(),
           versions: [],
         };
@@ -871,6 +873,9 @@ function desk() {
       "</p>" +
       identity.links() +
       btn("sync", svg(Cloud) + "Sincronizar aparelhos") +
+      (PUBLICATION_ENABLED
+        ? btn("myPublications", svg(Cloud) + "Minhas publicações")
+        : "") +
       btn(
         "rememberLogin",
         cloud.remembering()
@@ -1041,6 +1046,7 @@ async function manage(a, v) {
             {
               ...record,
               externalAddress: undefined,
+              publicPlan: undefined,
               id,
               versions: [],
               label: ("Cópia de " + docName(record)).slice(0, 100),
@@ -2267,9 +2273,23 @@ function render() {
   if (editorSteps.includes(editor.step)) {
     checkpoint();
     if (editor.step === "export")
-      s = finishScreen({ editor, svg, btn, report: reportFor(editor) });
+      s = finishScreen({
+        editor,
+        svg,
+        btn,
+        manageOnline: PUBLICATION_ENABLED && !!account,
+        report: reportFor(editor),
+      });
     if (editor.step === "publish")
-      s = top(4) + linkScreen({ editor, svg, btn, canPublish: !!PUBLISH_URL });
+      s =
+        top(4) +
+        linkScreen({
+          editor,
+          svg,
+          btn,
+          manageOnline: PUBLICATION_ENABLED && !!account,
+          canPublish: !!PUBLISH_URL,
+        });
     if (!["choose", "export", "publish"].includes(editor.step))
       s +=
         '<div class="row buttons travel">' +
@@ -3868,6 +3888,56 @@ async function act(action) {
   }
   if (["pdf", "html", "share"].includes(a))
     return save(a === "share" ? "pdf" : a, a === "share");
+  if (
+    (a === "prepareOnline" &&
+      (editor.step === "publish" ||
+        (editor.step === "export" && PUBLICATION_ENABLED && account))) ||
+    (a === "myPublications" &&
+      editor.step === "cloud" &&
+      PUBLICATION_ENABLED &&
+      account)
+  ) {
+    const prepare = a === "prepareOnline";
+    if (prepare && !editor.data.name?.trim())
+      return notice("Preencha seu nome antes de preparar o link.");
+    const style = prepare ? activeStyle() : null;
+    const format = prepare ? formatFor(editor.custom, style) : null;
+    return openPublications({
+      editor: prepare ? editor : null,
+      svg,
+      btn,
+      source: prepare ? visibleData() : null,
+      make: (data) =>
+        editor.portfolio
+          ? renderSite(data, style, format)
+          : printBytes(data, style.print, false, format),
+      save: async (plan) => {
+        const previous = editor.publicPlan;
+        editor.publicPlan = {
+          ...plan,
+          kind: editor.portfolio ? "perfil" : "cv",
+        };
+        if (!(await checkpoint())) {
+          editor.publicPlan = previous;
+          return false;
+        }
+        render();
+        notice("Proposta salva aqui. Nada foi publicado.");
+        return true;
+      },
+      copy: (value) => copyText(value, native ? (t) => send("copy", t) : null),
+      whatsapp: (address) => {
+        const u = "https://wa.me/?text=" + encodeURIComponent(address);
+        if (native) send("link", u);
+        else window.open(u, "_blank", "noopener");
+      },
+      onStatus: (row) => {
+        editor.publicationStatus = row || null;
+        render();
+      },
+      celebrate: (dialog) => celebrate(svg(Send), true, dialog),
+    });
+  }
   if (a === "online" && !editor.portfolio) return go("publish");
   if (a === "existing") {
     const input = root.querySelector("#address");
@@ -3975,7 +4045,8 @@ async function act(action) {
   if (a === "copy") {
     const preview = !editor.link || editor.outdated;
     const text = preview
-      ? "Prévia não publicada · " + proposal(editor.data.name, editor.portfolio)
+      ? "Prévia não publicada · " +
+        proposal(editor.data.name, editor.portfolio, editor.publicPlan)
       : editor.link;
     if (
       preview &&

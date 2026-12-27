@@ -12,6 +12,7 @@
     "test:stability": "node build.mjs && node test-sqlite.mjs && node test-stability.mjs",
     "test:welcome": "node build.mjs && node test-welcome.mjs",
     "test:visual": "node build.mjs && node test-visual.mjs",
+    "test:publication": "node build.mjs && DOBLI_PUBLICATION_STAGE=enabled node build.mjs && node publication/build.mjs && node test-publication-web.mjs && node test-publication-db.mjs && node test-publication.mjs && node test-finish.mjs",
     "test:finish": "node build.mjs && node test-finish.mjs",
     "test:profile": "node build.mjs && node test-profile.mjs",
     "test:performance": "node build.mjs && node test-performance.mjs",
@@ -82,6 +83,7 @@
   },
   "private": true,
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "playwright-core": "^1.66.1"
   }
 }

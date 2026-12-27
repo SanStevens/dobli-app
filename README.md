@@ -9,6 +9,16 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Ciclo 12.2 · Publicação de sites e currículos online · 5.12.1
+
+O [editor web](https://dobli.kavri.site/) tem um piloto para uma conta confirmada. Em **Pronto para mostrar**, abra **Ver link**, escolha o endereço e a validade, revise os dados e defina se deseja uma senha. A confirmação final envia apenas o documento renderizado e os dados de controle da publicação. O QR aponta para o mesmo endereço após uma atualização aprovada.
+
+O HTML local e o modo visitante continuam com a prévia privada, sem envio de arquivos para publicação. Consulte o [roteiro do piloto](docs/Dobli-Publicacao.md) para recuperar rascunhos, conhecer os limites e reproduzir a validação com `npm run test:publication`.
+
+## Ciclo 11 · Sincronização e contas · 5.11.0 em pausa
+
+A base inclui comparação de versões e seleção de campos na sincronização. As validações externas de contas seguem pendentes. A publicação do Ciclo 12 possui confirmação própria e é independente da sincronização.
+
 ## Ciclo 10 · Evolução dos modelos · 5.10.1 em teste
 
 O catálogo local tem **113 currículos e 29 portfólios**. Em **Prévia ao vivo**, abra **Novas famílias**. Cada família inclui um currículo, um site e uma referência para o PDF do portfólio.
@@ -25,7 +35,7 @@ As sugestões consideram o objetivo, a área, o volume de texto, as fotos e os f
 
 Para validar o catálogo em Chromium, use `npm run test:models`. Confira a [estrutura das famílias e os limites do teste](docs/Dobli-Roadmap.md).
 
-## Ciclo 09.1 · Revisão antes de compartilhar · 5.10.0
+## Ciclo 09 · Revisão Dobli antes de compartilhar · 5.10.0
 
 Em **Pronto para mostrar**, toque em **Revisar**. O número ao lado indica quantos pontos do conteúdo vale conferir. A mesma revisão fica disponível em **Revisar informações** durante o preenchimento e em **Conferir o PDF** na prévia. Na prévia e na tela de envio, o Dobli também confere o PDF A4.
 
@@ -266,9 +276,9 @@ Espere o indicador **Salvo**. A cópia na nuvem exige aprovação. O armazenamen
 
 Para enviar um site que já está na internet, use **Compartilhar meu site** e informe o endereço HTTPS para criar o QR code localmente. O Dobli não verifica a propriedade ou a disponibilidade desse endereço.
 
-Por padrão a publicação está desligada. O servidor experimental em `server.mjs` escuta em 127.0.0.1 na porta 8787. Para teste local, execute `node server.mjs` e gere o editor com `EXPO_PUBLIC_DOBLI_URL=http://127.0.0.1:8787 node build.mjs`. Abra o HTML no mesmo computador. A publicação exige um toque explícito, entrega link e QR code e expira em 30 dias. Mantenha o endereço privado de remoção separado do endereço público.
+Na compilação local padrão a publicação está desligada. O servidor experimental em `server.mjs` escuta em 127.0.0.1 na porta 8787. Para teste local, execute `node server.mjs` e gere o editor com `EXPO_PUBLIC_DOBLI_URL=http://127.0.0.1:8787 node build.mjs`. Abra o HTML no mesmo computador. A publicação exige um toque explícito, entrega link e QR code e expira em 30 dias. Mantenha o endereço privado de remoção separado do endereço público.
 
-Antes de abrir o serviço à internet, use origem exclusiva com HTTPS, autenticação de publicadores, limites por usuário, controle de abuso, política de privacidade e armazenamento persistente. O servidor de teste recebe HTML e não tem contas ou cotas. Nenhum domínio foi configurado por padrão.
+Antes de considerar qualquer uso externo do servidor experimental, use origem exclusiva com HTTPS, autenticação de publicadores, limites por usuário, controle de abuso, política de privacidade e armazenamento persistente. O servidor de teste recebe HTML e não tem contas ou cotas. Nenhum domínio foi configurado por padrão.
 
 ## Validação
 
