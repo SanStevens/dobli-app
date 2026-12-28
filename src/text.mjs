@@ -1,3 +1,4 @@
+import { checkField } from "./smart.mjs";
 import {
   contactLink,
   isLinkedIn,
@@ -34,19 +35,28 @@ export function reviewItems(data) {
       "missingContact",
       "idea",
     );
-  if (data.email?.trim() && !emailPattern.test(data.email.trim()))
-    add("email", "Confira a escrita do e-mail.", "Revisar e-mail", "email");
-  if (
-    data.contact?.trim() &&
-    data.contact.replace(/\D/g, "").length < 10 &&
-    /\d/.test(data.contact)
-  )
-    add(
-      "contact",
-      "Confira se o telefone está completo, com DDD.",
-      "Revisar telefone",
-      "phone",
+  for (const [key, action, code] of [
+    ["email", "Revisar e-mail", "email"],
+    ["contact", "Revisar telefone", "phone"],
+  ]) {
+    const { issue } = checkField(key, data[key] || "");
+    if (issue) add(key, issue, action, code);
+  }
+  for (const key of ["experience", "education", "courses", "certificates"]) {
+    const dates = (data[key] || "").matchAll(
+      /\b(?:(\d{1,2})\/)?(\d{1,2})\/((?:19|20)\d{2})\b/g,
     );
+    for (const [date, day, month, year] of dates) {
+      if (
+        +month < 1 ||
+        +month > 12 ||
+        (day && (+day < 1 || +day > new Date(+year, +month, 0).getDate()))
+      ) {
+        add(key, "Confira a data " + date + ".", "Revisar data", "invalidDate");
+        break;
+      }
+    }
+  }
   if (!data.role?.trim())
     add(
       "role",

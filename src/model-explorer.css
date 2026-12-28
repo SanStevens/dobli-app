@@ -286,3 +286,61 @@ dialog.modelFinder .modelHit {
     display: flex;
   }
 }
+dialog.modelFinder .cvFilter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+dialog.modelFinder .cvFilter select {
+  min-width: 0;
+  text-overflow: ellipsis;
+  margin: 0;
+  font-size: 14px;
+}
+.studio fieldset.cvTones {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  padding: 12px;
+}
+.studio .cvTones :is(b, small, label:first-of-type) {
+  grid-column: 1/-1;
+}
+.studio .cvTones label:first-of-type {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 700 14px Jakarta;
+}
+.studio .cvTones label {
+  min-height: 56px;
+  min-width: 0;
+  scroll-margin-block: 40dvh 100px;
+}
+.studio .cvTones b {
+  font: 700 14px Jakarta;
+  padding-top: 10px;
+  border-top: 1px solid #12211b12;
+}
+.studio .cvTones small {
+  font: 600 14px Inter;
+  color: #12211b;
+}
+.studio .cvTones label span {
+  width: clamp(29px, 9vw, 36px);
+  height: clamp(29px, 9vw, 36px);
+}
+.studio .cvTones label:first-of-type span svg {
+  display: block;
+}
+@media (max-height: 675px) {
+  dialog.modelFinder:not(.p)[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  dialog.modelFinder:not(.p) section {
+    min-height: 170px;
+  }
+}

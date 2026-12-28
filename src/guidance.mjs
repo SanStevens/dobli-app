@@ -1,3 +1,4 @@
+import { layouts } from "./cv-design.mjs";
 import { optionsFor, roleArea, foldText } from "./career.mjs";
 
 export const goals = {
@@ -258,6 +259,7 @@ const headings = {
 };
 export function designFeature(item) {
   if (item.feature) return item.feature;
+  if (item.layoutGroup) return layouts[item.layoutGroup];
   return item.portfolio
     ? siteFeatures[item.layout] || item.category
     : headings[item.print.style] || item.subcategory;

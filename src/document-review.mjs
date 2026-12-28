@@ -1,6 +1,7 @@
+import { checkField } from "./smart.mjs";
 import { reviewItems } from "./text.mjs";
 import { combined, displayRecord, recordsFor, kinds } from "./records.mjs";
-import { contactLink, isLinkedIn, linkId } from "./import-links.mjs";
+import { contactLink, linkId } from "./import-links.mjs";
 import { analyzeEntries } from "./import-entries.mjs";
 import { publicWorks } from "./works.mjs";
 
@@ -135,16 +136,37 @@ export function reportFor({ data, portfolio = false, hidden = [], goal = "" }) {
       index: index >= 0 ? index : undefined,
     });
   }
-  if (doc.contact?.trim() && !/\d/.test(doc.contact))
-    add(
-      "check",
-      "contact",
-      "O telefone está sem números. Confira o campo.",
-      "Revisar telefone",
-    );
+  const linesSeen = new Map();
+  for (const key of [
+    "bio",
+    "experience",
+    "education",
+    "courses",
+    "certificates",
+    "projects",
+  ]) {
+    for (const line of (doc[key] || "").split("\n")) {
+      const text = line
+        .toLowerCase()
+        .replace(/[*•]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (text.length < 14 || !/[a-z]/.test(text)) continue;
+      const previous = linesSeen.get(text);
+      if (previous && previous !== key) {
+        add(
+          "check",
+          key,
+          "Um trecho também aparece em " + labels[previous] + ".",
+          "Conferir repetição",
+        );
+        break;
+      }
+      linesSeen.set(text, key);
+    }
+  }
   if (doc.linkedin?.trim()) {
-    const link = contactLink(doc.linkedin);
-    if (!link || !isLinkedIn(link) || /^\/(?:in\/?)?$/.test(link.pathname))
+    if (checkField("linkedin", doc.linkedin).issue)
       add(
         "check",
         "linkedin",
@@ -159,6 +181,7 @@ export function reportFor({ data, portfolio = false, hidden = [], goal = "" }) {
     const link = contactLink(line);
     if (
       !link ||
+      checkField("networks", line).issue ||
       (/^(?:www\.)?(?:instagram\.com|github\.com|linkedin\.com|wa\.me|tiktok\.com)$/.test(
         link.hostname,
       ) &&

@@ -23,8 +23,7 @@ try {
   await page.waitForTimeout(400);
   await page.screenshot({ path: "build/home.png" });
   await page.evaluate(async (custom) => {
-    const { generate, printBytes, models, openPDF, raster, site, read } =
-      window.dobli;
+    const { printBytes, models, openPDF, raster, site, read } = window.dobli;
     const img = document.createElement("canvas");
     img.width = 380;
     img.height = 380;
@@ -75,7 +74,7 @@ try {
               font: m.id % 2 ? "lora" : "inter",
               order: ["education", "experience", "bio", "projects"],
             })
-          : await generate(d, m);
+          : await printBytes(d, m, false, {});
         let doc = await openPDF(bytes.slice()),
           text = "";
         for (let i = 1; i <= doc.numPages; i++) {

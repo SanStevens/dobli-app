@@ -9,7 +9,33 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
-## Ciclo 12.2 · Publicação de sites e currículos online · 5.12.1
+## Dobli 5.12.7 · Níveis de habilidade e idioma
+
+Em **Adicionar habilidade** ou **Adicionar idioma**, toque na barra que representa seu nível. Toque de novo para retirar a seleção. O nível é opcional. O editor mantém a escala interna dos registros antigos e mostra seu significado por extenso.
+
+Na prévia, abra **Personalizar** e procure **Níveis de habilidades e idiomas**. Escolha **Barra arredondada**, **Linha fina**, **Com marcador** ou **Por escrito** e confirme em **Aplicar alterações**. A configuração é individual por documento e modelo. As edições antigas preservam o visual original até a escolha de um novo estilo.
+
+A terceira edição dos 113 currículos usa os novos indicadores. Nos modelos de leitura linear, o padrão é mostrar o nível por escrito. O preenchimento livre aceita uma habilidade por linha, por exemplo, “Excel – Avançado”. Sem nível informado, aparece apenas o texto digitado.
+
+## Dobli 5.12.6 · Modelos de currículo
+
+Os 113 currículos ganharam uma segunda edição. Em **Encontrar modelo**, combine categoria, foto, estrutura e paleta ou busque pelo nome da área. Em **Personalizar**, experimente as 36 cores em seis grupos. A opção **Usar cor original** restaura a cor do modelo na prévia. Confirme em **Aplicar alterações** para gravar a escolha.
+
+O catálogo inclui 12 estruturas com recomendações para 15 áreas. As três sugestões levam em conta o objetivo, o espaço para experiências, a foto e os favoritos. A comparação usa os dados que a pessoa já preencheu. A leitura linear facilita a extração de texto, sem garantir compatibilidade com todo sistema de recrutamento.
+
+As definições da segunda edição ficam em `cv-editions.mjs`. A compilação verifica a assinatura das configurações preservadas, contraste de texto, repetição de estruturas e distribuição de cores. Para evoluir um modelo, crie uma edição com número maior e mantenha as versões anteriores. Os documentos continuam usando a edição salva.
+
+Com `CHROMIUM` configurado, execute `npm run test:diversity` para testar recomendações, imagens de PDF em duas escalas, semelhança entre páginas, filtros e exportação A4. Para gerar uma galeria offline com dados fictícios, execute `SHOTS=build/cv-samples.json node test-diversity.mjs && node build-gallery.mjs` após a compilação. A comparação visual automatizada sinaliza pares muito parecidos com esse conteúdo de teste. A revisão em aparelhos reais continua necessária.
+
+## Dobli 5.12.2 · Formatação e validação local
+
+Em **Confira seus dados**, digite um telefone com DDD ou cole um número com código do país. O Dobli organiza os dígitos e indica formatos incompletos. **Ver sugestão** mostra o original junto da proposta de ajuste para nomes, cidades com UF, e-mails e redes. Você pode aceitar, editar ou manter o original. O aplicativo verifica a escrita do endereço. A confirmação de acesso à conta continua separada.
+
+Nos campos de texto, toque em **Formatar**. Selecione uma palavra ou uma linha, aplique negrito, itálico, marcadores ou numeração e confira o resultado em **No documento**. Use **Organizar texto** para revisar espaços, maiúsculas e pontuação. As marcas de edição ficam visíveis no campo de texto e são interpretadas na prévia e na exportação. Fechar a caixa descarta as mudanças pendentes.
+
+Os testes de digitação, exportação com links e modelos estão em `npm run test:smart`. Defina a variável `CHROMIUM` com o caminho do navegador usado pelo Playwright. A versão de teste HTML roda localmente. A publicação web segue no piloto 5.12.1.
+
+## Ciclo 12.2 · Publicação de sites e currículos online · piloto 5.12.7
 
 O [editor web](https://dobli.kavri.site/) tem um piloto para uma conta confirmada. Em **Pronto para mostrar**, abra **Ver link**, escolha o endereço e a validade, revise os dados e defina se deseja uma senha. A confirmação final envia apenas o documento renderizado e os dados de controle da publicação. O QR aponta para o mesmo endereço após uma atualização aprovada.
 

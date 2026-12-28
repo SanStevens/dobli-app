@@ -71,6 +71,10 @@ try {
   await hit("models");
   await p.selectOption("#cvName", "0");
   await open();
+  for (const style of ["words", "line", "pill", "marker"]) {
+    await p.selectOption(".studio [name=meter]", style);
+    await ready();
+  }
   await p.selectOption(".studio [name=density]", "airy");
   await p.check(".studio [value=ocean]");
   await setSize();
@@ -125,7 +129,9 @@ try {
   await open();
   assert.ok(await p.isChecked(".studio [value=ocean]"));
   assert.equal(await sheets(), after);
+  assert.equal(await p.inputValue(".studio [name=meter]"), "marker");
   await tap("[data-reset]");
+  assert.equal(await p.inputValue(".studio [name=meter]"), "");
   assert.equal(await p.innerText(".fontScale output"), "10 pt");
   await close();
   await p.waitForFunction(() =>
@@ -136,6 +142,7 @@ try {
   await hit("cv");
   await p.locator('[data-action^="open:"]').first().click();
   await open();
+  assert.equal(await p.inputValue(".studio [name=meter]"), "marker");
   assert.ok(await p.isChecked(".studio [value=ocean]"));
   assert.equal(await sheets(), after);
   await close();

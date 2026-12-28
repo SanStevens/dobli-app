@@ -1,3 +1,6 @@
+import { levelStyles } from "./levels.mjs";
+import { schemes } from "./cv-design.mjs";
+import { contactTargets } from "./document-text";
 import { withMovement } from "./site-motion";
 import regularLora from "../assets/lora400.ttf";
 import boldLora from "../assets/lora700.ttf";
@@ -36,7 +39,10 @@ const isOrder = (order, keys) =>
   order.length === keys.length && keys.every((k) => order.includes(k));
 export const minSize = 9.5,
   maxSize = 13;
-export const palette = {
+export const palette = Object.fromEntries(
+  Object.entries(schemes).map(([key, s]) => [key, s.name]),
+);
+export const sitePalette = {
   green: "Verde",
   peach: "Terracota",
   ink: "Tinta",
@@ -46,6 +52,7 @@ export const palette = {
 export function cleanFormat(value) {
   if (!value || typeof value !== "object") return {};
   const safe = {};
+  if (Object.hasOwn(levelStyles, value.meter)) safe.meter = value.meter;
   if (Object.hasOwn(palette, value.color)) safe.color = value.color;
   if (["inter", "lora"].includes(value.font)) safe.font = value.font;
   if (["none", "circle", "square"].includes(value.photo))
@@ -107,6 +114,7 @@ export function saveFormat(value, style, format) {
   };
 }
 export function defaultOrder(m) {
+  if (m.order) return [...m.order];
   return m.category === "Primeiro Emprego"
     ? ["bio", "education", "experience", "projects"]
     : [...main];
@@ -192,7 +200,12 @@ export async function printBytes(data, model, portfolio, format) {
     data = await withCrop(data, f);
     delete f.crop;
   }
-  if (!data.works && !Object.keys(f).some((k) => k !== "still"))
+  if (
+    !model.layoutGroup &&
+    data.typeset !== "v1" &&
+    !data.works &&
+    !Object.keys(f).some((k) => k !== "still")
+  )
     return generate(data, model, portfolio);
   const { generateCustom } = await import("./pdf-custom");
   const m = {
@@ -200,7 +213,11 @@ export async function printBytes(data, model, portfolio, format) {
     color: f.color || model.color,
     photo: f.photo || model.photo,
   };
-  const prefs = { ...f, order: layoutOrder(model, f.order) };
+  const prefs = {
+    ...f,
+    order: layoutOrder(model, f.order),
+    targets: data.typeset === "v1" ? contactTargets(data) : [],
+  };
   const points = f.points ?? m.size;
   const render = (spacing, size) =>
     generateCustom(data, { ...m, size }, portfolio, { ...prefs, spacing });

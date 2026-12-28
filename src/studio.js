@@ -1,6 +1,9 @@
+import { levelStyles } from "./levels.mjs";
+import { colorGroups } from "./cv-design.mjs";
 import { colors } from "./print-engine";
 import {
   palette,
+  sitePalette,
   cleanFormat,
   sections,
   layoutOrder,
@@ -85,7 +88,8 @@ export function studio({ data, model, style, portfolio, pdf, format, quiet }) {
       "Fotos ganham profundidade e os projetos aparecem ao rolar.",
     ],
   ];
-  const colorsList = { "": "Original", ...palette };
+  const colorsList = { "": "Original", ...(portfolio ? sitePalette : palette) };
+  const groupStarts = new Map(colorGroups.map((g) => [g.keys[0], g.name]));
   el.className = "review studio" + (portfolio ? " p" : "");
   el.setAttribute("aria-label", "Personalizar modelo");
   el.innerHTML =
@@ -127,10 +131,15 @@ export function studio({ data, model, style, portfolio, pdf, format, quiet }) {
     "<button data-fit hidden>" +
     icon(FileCheck2) +
     'Testar ajuste A4</button><small class="fitNote" aria-live="polite"></small></div>' +
-    "<fieldset><legend>Cor de destaque</legend>" +
+    (portfolio
+      ? "<fieldset><legend>Cor de destaque</legend>"
+      : '<fieldset class="cvTones"><legend>Cor de destaque</legend>') +
     Object.entries(colorsList)
       .map(
         ([value, label]) =>
+          (!portfolio && groupStarts.has(value)
+            ? "<b>" + groupStarts.get(value) + "</b>"
+            : "") +
           '<label title="' +
           label +
           '"><input type="radio" name="color" aria-label="' +
@@ -143,9 +152,14 @@ export function studio({ data, model, style, portfolio, pdf, format, quiet }) {
           colors[value || model.color] +
           '">' +
           (value ? icon(Check) : icon(RotateCcw)) +
-          "</span></label>",
+          "</span>" +
+          (!portfolio && !value ? "Usar cor original" : "") +
+          "</label>",
       )
       .join("") +
+    (portfolio
+      ? ""
+      : '<small class="currentTone" aria-live="polite"></small>') +
     "</fieldset>" +
     '<div class="pairControls">' +
     choice(
@@ -170,6 +184,19 @@ export function studio({ data, model, style, portfolio, pdf, format, quiet }) {
       f.density,
     ) +
     "</div>" +
+    (!portfolio && (data.skills || data.languages || f.meter)
+      ? choice(
+          "meter",
+          "Níveis de habilidades e idiomas",
+          {
+            "": model.meter
+              ? "Do modelo · " + levelStyles[model.meter]
+              : "Original",
+            ...levelStyles,
+          },
+          f.meter,
+        )
+      : "") +
     (data.photo
       ? choice(
           "photo",
@@ -209,6 +236,7 @@ export function studio({ data, model, style, portfolio, pdf, format, quiet }) {
     cleanFormat({
       color: $("[name=color]:checked").value,
       font: val("font"),
+      meter: val("meter"),
       photo: val("photo"),
       still: $("[name=still]")?.checked,
       movement: moving ? movement : undefined,
@@ -548,7 +576,17 @@ export function studio({ data, model, style, portfolio, pdf, format, quiet }) {
     drag = null;
   };
   rows();
-  el.oninput = () => paint();
+  function showTone() {
+    if (portfolio) return;
+    const k = $("[name=color]:checked").value || model.color;
+    $(".currentTone").textContent = "Cor selecionada · " + palette[k];
+    subtitle.textContent = style.name + " · " + palette[k];
+  }
+  showTone();
+  el.oninput = () => {
+    showTone();
+    paint();
+  };
   el.onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -598,6 +636,7 @@ export function studio({ data, model, style, portfolio, pdf, format, quiet }) {
       for (const s of el.querySelectorAll("select:not([name=view])"))
         s.value = "";
       $("[name=color]").checked = true;
+      showTone();
       movement = "";
       if ($("[name=still]")) $("[name=still]").checked = false;
       for (const r of el.querySelectorAll("input[type=range]"))

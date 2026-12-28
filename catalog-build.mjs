@@ -1,3 +1,5 @@
+import { schemes } from "./src/cv-design.mjs";
+import { newEditions, validateDesigns } from "./cv-editions.mjs";
 import { verifyCollections } from "./check-collections.mjs";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -45,6 +47,15 @@ export function packedCatalog() {
             areas: m.areas,
           }
         : {}),
+      ...(m.layoutGroup
+        ? {
+            layoutGroup: m.layoutGroup,
+            areas: m.areas,
+            typography: m.face === "lora" ? "Lora" : "Inter",
+            head: m.head,
+            style: m.style,
+          }
+        : {}),
       raw: JSON.stringify(m),
     });
   }
@@ -62,6 +73,43 @@ export function packedCatalog() {
     if (m.kind === "site") sites.push(m);
     else add(m);
   }
+  const edition2 = newEditions(entries);
+  const fingerprint = createHash("sha256")
+    .update(JSON.stringify([edition2, schemes]))
+    .digest("hex");
+  if (
+    fingerprint !==
+    "6d7e60277c0fcea9b8b4301328c1c389c6cf80f7d707b6b81aad95d0e58b6e99"
+  )
+    throw Error(
+      "A segunda edição está preservada. Crie uma nova versão do modelo.",
+    );
+  for (const m of edition2) add(m);
+  // Preserve v2 for existing documents. Each new design chooses its own meter.
+  const meters = {
+    classic: "line",
+    executive: "pill",
+    left: "pill",
+    right: "marker",
+    asym: "pill",
+    timeline: "marker",
+    editorial: "line",
+    minimal: "line",
+    grid: "pill",
+    portrait: "marker",
+    academic: "line",
+    ats: "words",
+  };
+  for (const m of edition2) {
+    const meter = meters[m.layoutGroup];
+    if (!meter) throw Error("Estilo de nível ausente em " + m.name);
+    add({ ...m, version: 3, meter });
+  }
+  const current = new Map();
+  for (const entry of entries)
+    if (!current.has(entry.id) || entry.version > current.get(entry.id).version)
+      current.set(entry.id, entry);
+  validateDesigns([...current.values()].map((x) => JSON.parse(x.raw)));
   for (const kind of [entries, sites]) {
     const seen = new Set();
     for (const m of kind) {

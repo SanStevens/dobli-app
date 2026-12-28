@@ -1,3 +1,4 @@
+import { enhance } from "./field-kit";
 import { contactLink, isLinkedIn, linkId } from "./import-links.mjs";
 import { esc } from "./site";
 import { paperCheck } from "./paper-check";
@@ -253,6 +254,12 @@ export function reviewImport(
         const patch = collect();
         if (ok.disabled) return;
         approved = patch;
+        if (
+          [...dialog.querySelectorAll("textarea[data-formatted]")].some(
+            (input) => Object.hasOwn(patch, input.name),
+          )
+        )
+          Object.defineProperty(approved, "formattedText", { value: true });
         dialog.close();
       };
       collect();
@@ -263,6 +270,7 @@ export function reviewImport(
       resolve(approved);
     };
     document.body.append(dialog);
+    enhance(dialog, "[data-part] textarea[name]");
     dialog.showModal();
   });
 }

@@ -1,0 +1,228 @@
+.fieldHelp[hidden],
+.fieldHelp button[hidden],
+.fieldHelp small:empty {
+  display: none !important;
+}
+.fieldHelp {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 3px 0 6px;
+  min-width: 0;
+}
+.fieldHelp small {
+  font:
+    500 12px/1.4 Inter,
+    sans-serif;
+  color: #495d55;
+  margin: 0 auto 0 0;
+}
+.fieldHelp .checkedField {
+  color: #076846;
+}
+.fieldHelp .needsCheck,
+.typeSheet [role="alert"] {
+  color: #963928;
+}
+.fieldHelp button,
+.review .fieldHelp button,
+.typeSheet button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 56px;
+  min-height: 56px;
+  gap: 6px;
+  padding: 8px 12px;
+  margin: 0;
+  font:
+    700 14px Jakarta,
+    sans-serif;
+  border-radius: 18px;
+}
+.fieldHelp button {
+  background: #e4f6ee;
+  color: #095c42;
+}
+main.p .fieldHelp button,
+.review.p .fieldHelp button {
+  background: #ffede7;
+  color: #88341f;
+}
+.fieldHelp button[aria-label="Limpar campo"] {
+  background: transparent;
+  color: #495d55;
+}
+.fieldHelp svg,
+.typeSheet svg {
+  width: 19px;
+  height: 19px;
+}
+.fieldHelp button:active,
+.typeSheet button:active {
+  background: #cbe7db;
+}
+dialog.typeSheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  width: min(96%, 500px);
+  max-height: 94vh;
+  max-height: 94dvh;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #fff8ec;
+  color: #12211b;
+}
+.typeScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: block;
+  min-height: 0;
+  margin: 0;
+}
+.typeSheet .typeHead,
+.typeSheet .typeChoices,
+.typeSheet .typeActions,
+.typeSheet .typeTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.typeSheet .typeHead {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.typeSheet h2 {
+  font:
+    800 22px/1.2 Jakarta,
+    sans-serif;
+  margin: 0;
+}
+.typeSheet p {
+  font:
+    400 15px/1.5 Inter,
+    sans-serif;
+  margin: 0 0 10px;
+}
+.typeSheet textarea {
+  width: 100%;
+  min-height: 80px;
+  margin: 10px 0;
+  resize: vertical;
+  font:
+    400 16px/1.5 Inter,
+    sans-serif;
+}
+.typeSheet .typeActions button,
+.typeSheet .typeChoices button {
+  flex: 1 1 auto;
+}
+.typeSheet .typeActions button:last-child {
+  flex-basis: 100%;
+  background: transparent;
+}
+.typeSheet .primary {
+  background: #0fa36b;
+  color: #12211b;
+}
+.typeSheet .typeSample,
+.typeSheet .typeBefore {
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 24px;
+  background: white;
+  font:
+    400 16px/1.55 Inter,
+    sans-serif;
+}
+.typeSheet .typeBefore {
+  background: #e8f6ee;
+}
+.typeSheet .typeScroll > small {
+  display: block;
+  margin: 10px 0 6px;
+}
+.typeSheet .typeTools button {
+  flex: 1;
+  padding: 6px;
+}
+@media (max-width: 435px) {
+  .typeSheet .typeTools button {
+    flex-basis: 27%;
+  }
+}
+@media (max-height: 510px) {
+  .typeSheet .typeActions button:last-child {
+    flex-basis: auto;
+  }
+  dialog.typeSheet[open] {
+    padding-block: 6px;
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.typeSheet[open] {
+    animation: sheetIn 0.2s ease-out;
+  }
+  @keyframes sheetIn {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+main > .fieldHelp {
+  margin: -14px 0 -8px;
+}
+.typeSheet textarea:focus {
+  outline-offset: -2px;
+}
+.typeSheet .typeScroll {
+  padding: 2px;
+}
+.typeSheet .typeActions {
+  border-top: 1px solid #12211b1a;
+  padding-top: 8px;
+}
+.typeSheet .typeChoices button,
+.typeSheet .typeTools button {
+  background: #fff;
+  color: #12211b;
+}
+.typeSheet .typeTools button:disabled {
+  opacity: 0.42;
+}
+.typeSheet .typeTools button:active {
+  background: #dff6eb;
+  color: #095c42;
+}
+@media (max-width: 360px) {
+  .recordDates .fieldHelp button {
+    white-space: normal;
+    max-width: 100%;
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 780px) {
+  dialog.typeSheet[open] {
+    gap: 6px;
+  }
+  .typeSheet .typeSample {
+    padding: 10px;
+  }
+  .typeSheet .typeActions {
+    padding-top: 4px;
+  }
+  .typeSheet .typeScroll > small {
+    margin: 4px 0;
+  }
+}

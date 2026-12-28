@@ -379,7 +379,7 @@ try {
   await p.waitForSelector("#original");
   await hit("extract");
   assert.equal(await p.inputValue("dialog [name=courses]"), "Vendas");
-  await p.click("dialog button:last-child");
+  await p.click(".importReview [data-dismiss]");
   await goStep("import");
   await hit("extract");
   assert.equal(

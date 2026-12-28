@@ -20,6 +20,16 @@ const factory =
   "function dobliPrintFactory(){" +
   printBundle.outputFiles[0].text +
   "\nreturn printAPI;}\n";
+// Include offline notices with the data used by the local field helpers.
+const fieldNotices = [
+  "estados-cidades · MIT · Airton Espindola",
+  "libphonenumber-js",
+  fs.readFileSync("node_modules/libphonenumber-js/LICENSE", "utf8"),
+  "libphonenumber metadata",
+  fs.readFileSync("node_modules/libphonenumber-js/LICENSE.Apache", "utf8"),
+]
+  .join("\n")
+  .replace(/--/g, "- -");
 const webPublish = process.env.DOBLI_PUBLICATION_STAGE === "enabled";
 if (webPublish && process.env.EXPO_PUBLIC_DOBLI_URL)
   throw Error("Escolha um único serviço de publicação.");
@@ -90,7 +100,9 @@ for (const entry of webPublish ? ["app"] : ["app", "admin"]) {
     (entry === "app" ? '<meta name="color-scheme" content="only light">' : "") +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Dobli</title><body><main></main><script>' +
     out.outputFiles[0].text.replace(/<\/script/gi, "<\\/script") +
-    "</script></body></html>";
+    "</script><!--" +
+    fieldNotices +
+    "--></body></html>";
   fs.mkdirSync("build", { recursive: true });
   if (webPublish) {
     fs.mkdirSync("build/online", { recursive: true });

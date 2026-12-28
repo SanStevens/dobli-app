@@ -1,3 +1,5 @@
+import { layouts, schemes, colorGroups } from "./cv-design.mjs";
+import { typesetSite } from "./document-text";
 import { projectSite } from "./work-site";
 import { site, esc } from "./site";
 const { entries, sites } = CATALOG_DATA;
@@ -20,6 +22,9 @@ function add(meta, portfolio, load) {
     portfolio,
     version,
     engine: 1,
+    ...(meta.layoutGroup
+      ? { layoutGroup: meta.layoutGroup, areas: meta.areas, tone: meta.color }
+      : {}),
     ...(meta.family
       ? {
           family: meta.family,
@@ -76,6 +81,9 @@ function summaryFor(x) {
   const { raw, ...summary } = byPrint.get(x.id + "@" + x.version);
   return summary;
 }
+function byPrintSummary(id) {
+  return summaryFor({ id, version: 1 });
+}
 export const cards = ordered(false).map(summaryFor);
 const bundled = new Map(
   catalog
@@ -93,9 +101,8 @@ export const models = new Proxy(cards, {
 });
 export function website(data, style) {
   if ((style.engine || 1) !== 1) throw Error("Versão indisponível");
-  let html = (data.works?.length ? projectSite : site)(
-    data,
-    style.layout ?? style.id,
+  let html = typesetSite(data, (d) =>
+    (d.works?.length ? projectSite : site)(d, style.layout ?? style.id),
   );
   const sheet = sheets.get(keyFor(true, style.id) + "@" + style.version);
   if (sheet) html = html.replace("</style>", () => sheet + "</style>");
@@ -134,6 +141,9 @@ function matchesText(item, wanted) {
           item.category,
           item.subcategory,
           item.feature,
+          layouts[item.layoutGroup],
+          schemes[item.tone]?.name,
+          schemes[item.tone]?.group,
           ...(item.areas || []),
         ].join(" "),
       ),
@@ -142,7 +152,15 @@ function matchesText(item, wanted) {
 }
 export function searchDesigns(
   kind,
-  { text = "", group = "", category = "", photo = "", editionFor },
+  {
+    text = "",
+    group = "",
+    category = "",
+    photo = "",
+    layoutGroup = "",
+    toneGroup = "",
+    editionFor,
+  },
   state,
 ) {
   const wanted = normalize(text.trim());
@@ -161,6 +179,8 @@ export function searchDesigns(
       (!positions || positions.has(x.key)) &&
       (group !== "collections" || x.family) &&
       (!category || x.category === category) &&
+      (!layoutGroup || x.layoutGroup === layoutGroup) &&
+      (!toneGroup || schemes[x.tone]?.group === toneGroup) &&
       (!photo ||
         (row.version === x.version ? cardFor(x.id)?.photo : x.print.photo) ===
           photo) &&
@@ -189,13 +209,25 @@ export function browse(
     .map((x) => "<option>" + esc(x) + "</option>")
     .join("");
   dialog.innerHTML = `<h2 id="findTitle">${against ? "Comparar com " + esc(against.name) : "Encontrar modelo"}</h2>
-   <input type="search" aria-label="Buscar modelo" placeholder="Nome, categoria ou estilo">
+   <input type="search" aria-label="Buscar modelo" placeholder="${kind ? "Nome, categoria ou estilo" : "Nome, área, cor ou estilo"}">
    <div class="filterLine"><select aria-label="Minha seleção"><option value="">Todos</option><option value="collections">Novas famílias</option><option value="favorites">Favoritos</option><option value="recent">Recentes</option></select>
    <select aria-label="Categoria"><option value="">Categoria</option>${options}</select>
    ${kind ? "" : '<select aria-label="Foto"><option value="">Foto</option><option value="none">Sem foto</option><option value="circle">Redonda</option><option value="square">Quadrada</option><option value="initials">Iniciais</option></select>'}</div>
+   ${
+     kind
+       ? ""
+       : `<div class="cvFilter"><select aria-label="Estrutura"><option value="">Estrutura</option>${Object.entries(
+           layouts,
+         )
+           .map(([k, v]) => `<option value="${k}">${v}</option>`)
+           .join(
+             "",
+           )}</select><select aria-label="Paleta"><option value="">Paleta</option>${colorGroups.map(({ name }) => `<option>${name}</option>`).join("")}</select></div>`
+   }
    <small role="status"></small><section></section>
    <footer><button data-prev>Voltar</button><button data-close>Fechar</button><button data-next>Avançar</button></footer>`;
-  const [q, g, c, p] = dialog.querySelectorAll("input,select");
+  const [q, g, c, p, structure, tones] =
+    dialog.querySelectorAll("input,select");
   const list = dialog.querySelector("section"),
     prev = dialog.querySelector("[data-prev]"),
     next = dialog.querySelector("[data-next]");
@@ -210,7 +242,7 @@ export function browse(
       .map(
         (x) => `<button data-model="${x.id}" class="modelHit">
     <i class="miniCover" aria-hidden="true"><span class="thumb"></span></i>
-    <span><b>${esc(x.name)}${x.version !== design(kind, x.id).version ? " · v" + x.version : ""}</b><small>${esc(x.feature || x.subcategory)}</small></span></button>`,
+    <span><b>${esc(x.name)}${x.version !== design(kind, x.id).version ? " · v" + x.version : ""}</b><small>${esc(x.layoutGroup ? layouts[x.layoutGroup] + " · " + schemes[x.tone].name : x.feature || x.subcategory)}</small></span></button>`,
       )
       .join("");
     prev.disabled = !page;
@@ -229,6 +261,8 @@ export function browse(
         group: g.value,
         category: c.value,
         photo: p?.value,
+        layoutGroup: structure?.value,
+        toneGroup: tones?.value,
         editionFor,
       },
       state,
@@ -339,7 +373,7 @@ export function prepareEditions(rows) {
       if (site) themes[slot] = item.name;
       else
         cards[slot] = {
-          ...cards[row.base_id],
+          ...byPrintSummary(row.base_id),
           id: slot,
           name: item.name,
           color: row.color,

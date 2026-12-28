@@ -1,3 +1,6 @@
+import { levelNames, levelText } from "./levels.mjs";
+import { enhance } from "./field-kit";
+import { rich } from "./emphasis.mjs";
 import {
   createElement,
   Plus,
@@ -39,9 +42,10 @@ export function recordGroup(data, key, legacy) {
         ? `<div class="recordHeading"><b>${kind.label}</b><span>${rows.length}</span></div>
     ${rows
       .map((item, i) => {
-        const lines = displayRecord(key, item).split("\n");
+        const visible = displayRecord(key, item);
+        const lines = (kind.level ? levelText(visible) : visible).split("\n");
         return `<article class="recordCard">
-        <button ${action(key, "edit", i)} aria-label="Editar ${kind.one} ${i + 1}"><span><b>${esc(lines[0])}</b>${lines.length > 1 ? "<small>" + esc(lines.slice(1).join("\n")) + "</small>" : ""}</span>${icon(PenLine)}</button>
+        <button ${action(key, "edit", i)} aria-label="Editar ${kind.one} ${i + 1}"><span><b>${esc(lines[0])}</b>${lines.length > 1 ? "<small>" + rich(lines.slice(1).join("\n"), esc) + "</small>" : ""}</span>${icon(PenLine)}</button>
         <div class="recordActions">
           ${rows.length > 1 ? `<button ${action(key, "up", i)} aria-label="Subir ${kind.one} ${i + 1}" ${i === 0 ? "disabled" : ""}>${icon(ArrowUp)}</button><button ${action(key, "down", i)} aria-label="Descer ${kind.one} ${i + 1}" ${i === rows.length - 1 ? "disabled" : ""}>${icon(ArrowDown)}</button>` : ""}
           <button ${action(key, "remove", i)} aria-label="Remover ${kind.one} ${i + 1}">${icon(Trash2)}Remover</button>
@@ -86,7 +90,7 @@ function form(key, old, portfolio, profile, existing, seed) {
           )
         : "") +
       (kind.period
-        ? `<div class="recordDates">${input("start", "Início", value.start, "03/2022", true)}${input("end", "Fim", value.end, "2025", true)}</div>
+        ? `<div class="recordDates"><div>${input("start", "Início", value.start, "03/2022", true)}</div><div>${input("end", "Fim", value.end, "2025", true)}</div></div>
     <small>Use mês e ano ou só o ano. Pode deixar em branco.</small>
     ${paperCheck({ title: kind.current, id: "entryCurrent", checked: value.current })}`
         : "") +
@@ -102,8 +106,9 @@ function form(key, old, portfolio, profile, existing, seed) {
         : "") +
       (kind.level
         ? `<fieldset><legend>Nível (opcional)</legend>
-     <div class="levelChoices">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-level="${n}" aria-label="Nível ${n} de 5" aria-pressed="${value.level === n}">${n}</button>`).join("")}</div>
-     <small>De 1 (básico) a 5 (avançado). Toque de novo para tirar o nível.</small></fieldset>`
+     <div class="levelChoices">${levelNames.map((name, i) => `<button type="button" data-level="${i + 1}" aria-label="${name}" title="${name}" aria-pressed="${value.level === i + 1}"><span class="miniLevel" aria-hidden="true" style="--amount:${(i + 1) * 20}%"></span></button>`).join("")}</div>
+     <output class="levelName" aria-live="polite"></output>
+     <small>Toque na barra que combina com você. Toque de novo para tirar o nível.</small></fieldset>`
         : "");
   d.innerHTML = `<header><h2 id="entryTitle">${title}</h2><button data-close aria-label="Cancelar">${icon(X)}</button></header>
   <form><div class="recordFields">${legacyJob ? "<small>Seu texto está em “O que você fazia?”. Confira antes de salvar.</small>" : ""}${fields}
@@ -134,10 +139,15 @@ function form(key, old, portfolio, profile, existing, seed) {
     if (current) {
       const end = field("end");
       end.disabled = current.checked;
-      end.parentElement.hidden = current.checked;
+      end.parentElement.parentElement.hidden = current.checked;
     }
-    $(".recordExample p").textContent =
-      displayRecord(key, collect()) || "Preencha os dados para ver como fica.";
+    const item = collect(),
+      visible = displayRecord(key, item);
+    if ($(".levelName"))
+      $(".levelName").textContent = levelNames[item.level - 1] || "Sem nível";
+    $(".recordExample p").innerHTML =
+      rich(kind.level ? levelText(visible) : visible, esc) ||
+      "Preencha os dados para ver como fica.";
   }
   return new Promise((resolve) => {
     d.onclose = () => {
@@ -183,6 +193,7 @@ function form(key, old, portfolio, profile, existing, seed) {
           return;
         }
         original.value = proposal.value;
+        original.dispatchEvent(new Event("refreshHelp"));
         celebrate(icon(Check), false, d);
         suggestion.hidden = true;
         preview();
@@ -215,9 +226,15 @@ function form(key, old, portfolio, profile, existing, seed) {
         return;
       }
       result = item;
+      if (d.querySelector("textarea[data-formatted]"))
+        Object.defineProperty(result, "formattedText", { value: true });
       d.close();
     };
     document.body.append(d);
+    enhance(
+      d,
+      "input[name=title],input[name=org],input[name=start],input[name=end],textarea[name=description],textarea[name=text]",
+    );
     preview();
     d.showModal();
   });
@@ -250,6 +267,8 @@ export async function changeRecord(data, key, op, i, portfolio, profile, seed) {
       seed,
     );
     if (!record) return;
+    if (record.formattedText)
+      Object.defineProperty(rows, "formattedText", { value: true });
     if (op === "edit") rows[i] = record;
     else rows.push(record);
     return rows;
@@ -259,7 +278,13 @@ export async function changeRecord(data, key, op, i, portfolio, profile, seed) {
     if (
       !(await ask(
         "Remover " + kinds[key].one + "?",
-        "<p>" + esc(displayRecord(key, rows[i])) + "</p>",
+        "<p>" +
+          esc(
+            kinds[key].level
+              ? levelText(displayRecord(key, rows[i]))
+              : displayRecord(key, rows[i]),
+          ) +
+          "</p>",
         "Remover",
       ))
     )

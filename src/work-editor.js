@@ -1,3 +1,4 @@
+import { enhance } from "./field-kit";
 import {
   createElement,
   Plus,
@@ -303,11 +304,14 @@ function form(data, index, profile, sync, coral) {
       if (old) workGroups[index] = group;
       else workGroups.push(group);
       output = { gallery, workGroups };
+      if (!profile && d.querySelector("textarea[data-formatted]"))
+        output.typeset = "v1";
       d.close();
     };
     const galleryStart = data.gallery.length;
     document.body.append(d);
     draw();
+    enhance(d, "input[name=title],textarea[name=description]");
     d.showModal();
   });
 }

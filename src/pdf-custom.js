@@ -1,6 +1,10 @@
+import { parseLevel } from "./levels.mjs";
+import { schemes } from "./cv-design.mjs";
+import { styledLines, drawStyled, linkArea } from "./print-text";
 import { printWorks } from "./work-print";
 import {
   PDFDocument,
+  LineCapStyle,
   rgb,
   pushGraphicsState,
   popGraphicsState,
@@ -24,23 +28,34 @@ const W = 595.28,
 export async function generateCustom(d, m, portfolio, prefs) {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(kit);
-  const serif = prefs.font ? prefs.font === "lora" : m.category === "Elegante";
+  const serif = prefs.font
+    ? prefs.font === "lora"
+    : m.face
+      ? m.face === "lora"
+      : m.category === "Elegante";
   const [normal, strong] = await Promise.all(
     (serif ? [lora, serifBold] : [inter, bold]).map((x) =>
       pdf.embedFont(x, { subset: true }),
     ),
   );
+  const scheme = m.layoutGroup ? schemes[m.color] : null;
   const motif = m.detail,
-    coral = color("ff6b4a"),
-    mint = color("e3f5ec"),
-    green = color("0fa36b");
-  const paper =
-    motif === "warm" ? color("fff8ec") : motif ? mint : color("eff3f4");
-  const ink = color(motif ? "12211b" : "1e2936");
+    coral = color(scheme?.line || "ff6b4a"),
+    mint = color(scheme?.paper || "e3f5ec"),
+    green = color(scheme?.accent || "0fa36b");
+  const paper = scheme
+    ? mint
+    : motif === "warm"
+      ? color("fff8ec")
+      : motif
+        ? mint
+        : color("eff3f4");
+  const ink = scheme ? color(scheme.ink) : color(motif ? "12211b" : "1e2936");
   const accent = color(colors[m.color]),
     side = (Math.abs(m.side) * W) / 100,
     left = m.side > 0;
   const dark = ["solid", "angle", "split", "window", "corner"].includes(m.head);
+  const headingInk = scheme ? color(scheme.heading) : accent;
   const mainX = left ? side + 22 : 32,
     mainW = W - side - (side ? 54 : 64),
     sideX = left ? 19 : W - side + 18;
@@ -73,7 +88,7 @@ export async function generateCustom(d, m, portfolio, prefs) {
         p.drawSvgPath("M0 0 L140 0 L0 128 Z", {
           x: 0,
           y: H,
-          color: color("0fa36b"),
+          color: scheme ? color(scheme.heading) : color("0fa36b"),
         });
       if (["frame", "row", "window"].includes(m.head)) {
         rect(p, 0, 0, W, m.head === "frame" ? 18 : 6, accent);
@@ -110,7 +125,8 @@ export async function generateCustom(d, m, portfolio, prefs) {
         });
         rect(p, 0, 0, 7, H, green);
       }
-      if (motif === "silver") rect(p, 13, 0, 3, H, color("a8b3ae"));
+      if (motif === "silver")
+        rect(p, 13, 0, 3, H, scheme ? color(scheme.line) : color("a8b3ae"));
       if (motif === "foot" || motif === "corner")
         p.drawSvgPath("M0 0 L-90 0 L0 -24 Z", {
           x: W,
@@ -132,7 +148,8 @@ export async function generateCustom(d, m, portfolio, prefs) {
         dot(p, W / 2, 18, 4, ink);
       }
       if (motif === "compact") rect(p, 32, H - 27, W - 64, 1, ink);
-      if (motif === "warm") rect(p, 0, 0, 18, H, color("ffe9e2"));
+      if (motif === "warm")
+        rect(p, 0, 0, 18, H, scheme ? mint : color("ffe9e2"));
       if (motif === "splitline") rect(p, 0, 0, W * 0.38, 9, coral);
       if (i) rect(p, mainX, 23, mainW, 1, accent);
     }
@@ -166,6 +183,27 @@ export async function generateCustom(d, m, portfolio, prefs) {
     }
     return out;
   }
+  const targets = new Map(prefs.targets);
+  const meter = prefs.meter || m.meter;
+  function drawMeter(p, x, cy, width, progress, light) {
+    const fill = light ? white : accent;
+    const stroke = (length, thickness, opacity) => {
+      const radius = thickness / 2;
+      p.drawLine({
+        start: { x: x + radius, y: H - cy },
+        end: { x: x + length - radius, y: H - cy },
+        color: fill,
+        thickness,
+        opacity,
+        lineCap: LineCapStyle.Round,
+      });
+    };
+    const size = meter === "pill" ? 3.5 : meter === "marker" ? 1.8 : 1.5;
+    stroke(width, size, light ? 0.3 : 0.18);
+    stroke(width * progress, size, 1);
+    if (meter === "marker")
+      dot(p, x + Math.min(width - 2.5, width * progress), cy, 2.5, fill);
+  }
   function column(x, w, y, fg = ink) {
     let i = 0;
     function room(h) {
@@ -175,33 +213,104 @@ export async function generateCustom(d, m, portfolio, prefs) {
       }
       return page(i);
     }
-    function text(value, explicitSize, font = normal, c = fg, center = false) {
+    function text(
+      value,
+      explicitSize,
+      font = normal,
+      c = fg,
+      center = false,
+      href,
+      tail = 0,
+    ) {
       const size = explicitSize ?? m.size;
       const leading =
         size *
         (side || size > 14 ? 1.44 : 1.3) *
         (explicitSize === undefined ? prefs.spacing : 1);
-      const lines = wrap(value, font, size, w);
-      if (lines.length > 1) room(leading * 2);
+      const styled =
+        d.typeset === "v1" &&
+        explicitSize === undefined &&
+        !href &&
+        styledLines(value, normal, strong, size, w);
+      const lines = styled || wrap(value, font, size, w);
+      if (tail && lines.length * leading + tail <= H - 72)
+        room(lines.length * leading + tail);
+      else if (lines.length > 1) room(leading * 2);
       for (const [index, line] of lines.entries()) {
-        if (lines.length - index === 2) room(leading * 2);
-        const p = room(leading);
-        p.drawText(line, {
-          x: x + (center ? (w - font.widthOfTextAtSize(line, size)) / 2 : 0),
-          y: H - y - size,
-          size,
-          font,
-          color: c,
-        });
+        if (lines.length - index === 2) room(leading * 2 + tail);
+        const p = room(leading + (index === lines.length - 1 ? tail : 0));
+        if (styled) drawStyled(p, line, x, H - y - size, size, c);
+        else {
+          if (href)
+            linkArea(
+              pdf,
+              p,
+              href,
+              x,
+              H - y - size,
+              font.widthOfTextAtSize(line, size),
+              size,
+            );
+          p.drawText(line, {
+            x: x + (center ? (w - font.widthOfTextAtSize(line, size)) / 2 : 0),
+            y: H - y - size,
+            size,
+            font,
+            color: c,
+          });
+        }
         y += leading;
       }
     }
     function section(label, value, levels = false) {
       if (!value?.trim()) return;
+      const entryText = (entry) => {
+        const rated = levels && meter && parseLevel(entry);
+        if (rated) {
+          const { title, level, label: description } = rated;
+          if (meter === "words") return text(title + " · " + description);
+          // Short labels share a baseline. In sidebars the bar stays under the last line.
+          const width = Math.min(meter === "line" ? 82 : 74, w * 0.62);
+          const offset = Math.min(154, w - width - 6);
+          const inline =
+            w >= 222 &&
+            !title.includes("*") &&
+            normal.widthOfTextAtSize(title, m.size) <= offset - 10;
+          if (inline) {
+            text(title);
+            drawMeter(
+              page(i),
+              x + offset,
+              y - m.size * (1.3 * prefs.spacing - 0.63),
+              width,
+              level / 5,
+              fg === white,
+            );
+          } else {
+            text(title, undefined, normal, fg, false, undefined, 9);
+            drawMeter(page(i), x, y + 3.5, width, level / 5, fg === white);
+            y += 9;
+          }
+          return;
+        }
+        text(
+          entry,
+          undefined,
+          normal,
+          fg,
+          false,
+          label === "Contato" ? targets.get(entry.trim()) : undefined,
+        );
+      };
       if (!side && ["label", "time"].includes(m.style)) {
         const labelWidth = 112;
         const headingLines = wrap(label, strong, 11, labelWidth - 8);
-        let p = room(headingLines.length * 16 + 34);
+        let p = room(
+          Math.max(
+            headingLines.length * 16 + 34,
+            d.typeset ? 15 + 2 * m.size * 1.3 * prefs.spacing : 0,
+          ),
+        );
         y += 8;
         rect(p, x, y, w, 0.6, paper);
         y += 7;
@@ -219,14 +328,22 @@ export async function generateCustom(d, m, portfolio, prefs) {
         if (m.style === "time") dot(p, x + labelWidth + 1, y + 8, 3.5, accent);
         x += labelWidth + 14;
         w -= labelWidth + 14;
-        text(value);
+        if (d.typeset || (levels && meter))
+          for (const line of value.trim().split("\n")) {
+            if (line.trim()) entryText(line);
+            else y += m.size * 0.45 * prefs.spacing;
+          }
+        else text(value);
         x -= labelWidth + 14;
         w += labelWidth + 14;
         if (oldI === i) y = Math.max(y, oldY + headingLines.length * 16);
         y += 5;
         return;
       }
-      let heading = m.style === "tag" ? label.toUpperCase() : label;
+      let heading =
+        m.style === "tag" || (m.layoutGroup === "ats" && m.style === "line")
+          ? label.toUpperCase()
+          : label;
       let style = m.style,
         box = ["bar", "tag", "stripe"].includes(style),
         offset = ["dot", "time"].includes(style) ? 14 : box ? 6 : 0;
@@ -243,7 +360,7 @@ export async function generateCustom(d, m, portfolio, prefs) {
           ),
       );
       y += (side ? 10 : 4) * prefs.spacing;
-      const tint = fg === white ? white : accent;
+      const tint = fg === white ? white : headingInk;
       if (motif === "coral") rect(p, x - 4, y, 4, height, coral);
       if (box)
         rect(
@@ -259,7 +376,12 @@ export async function generateCustom(d, m, portfolio, prefs) {
       else if (offset) {
         dot(p, x + 5, y + 10, 4, tint);
         if (style === "time") rect(p, x + 4.5, y + 11, 1, 13, tint);
-      } else rect(p, x, y + height - 1, w, style === "label" ? 0.6 : 1, tint);
+      } else if (m.layoutGroup === "grid") rect(p, x, y, w, height, paper);
+      else if (
+        m.layoutGroup !== "minimal" &&
+        (m.layoutGroup !== "ats" || m.style === "rule")
+      )
+        rect(p, x, y + height - 1, w, style === "label" ? 0.6 : 1, tint);
       for (const [j, line] of lines.entries())
         p.drawText(line, {
           x: x + offset,
@@ -268,15 +390,20 @@ export async function generateCustom(d, m, portfolio, prefs) {
           size: fs,
           color: box
             ? fg === white || style === "stripe"
-              ? accent
+              ? headingInk
               : white
             : tint,
         });
       y += height + (side ? 6 : 4);
-      for (const entry of value.split("\n")) {
-        const parts = levels
-          ? entry.match(/^(.+?)\s*[:–-]\s*([1-5])\/5$/)
-          : null;
+      for (const entry of (d.typeset ? value.trim() : value).split("\n")) {
+        if (d.typeset && !entry.trim()) {
+          y += m.size * 0.45 * prefs.spacing;
+          continue;
+        }
+        const parts =
+          levels && !meter && m.layoutGroup !== "ats"
+            ? entry.match(/^(.+?)\s*[:–-]\s*([1-5])\/5$/)
+            : null;
         if (parts) {
           room(32);
           text(parts[1]);
@@ -305,9 +432,12 @@ export async function generateCustom(d, m, portfolio, prefs) {
           motif &&
           style === "time" &&
           label === "Experiência" &&
+          !(d.typeset && /^\s*(?:•|\d+\.) /.test(entry)) &&
           entry.trim()
         ) {
-          const pp = room(22);
+          const pp = room(
+            d.typeset ? Math.max(22, 2 * m.size * 1.44 * prefs.spacing) : 22,
+          );
           dot(pp, x + 5, y + 6, 3, green);
           const oy = y,
             oi = i;
@@ -318,7 +448,7 @@ export async function generateCustom(d, m, portfolio, prefs) {
           w += 16;
           if (oi === i)
             rect(pp, x + 4.6, oy + 10, 0.8, Math.max(1, y - oy - 8), green);
-        } else text(entry);
+        } else entryText(entry);
         y += 3 * prefs.spacing;
       }
     }
@@ -347,8 +477,15 @@ export async function generateCustom(d, m, portfolio, prefs) {
   const monogram =
     m.photo === "initials" || m.head === "mono" || m.head === "seal";
   const inSide = side && !["banner", "row", "box", "window"].includes(m.head);
+  const largePhoto = m.layoutGroup === "portrait";
   const sz =
-    portrait || monogram ? (inSide ? Math.min(side - 44, 118) : 76) : 0;
+    portrait || monogram
+      ? inSide
+        ? Math.min(side - (scheme ? 48 : 44), largePhoto ? 152 : 118)
+        : largePhoto
+          ? 105
+          : 76
+      : 0;
   const full = ["banner", "box"].includes(m.head);
   let hx = full ? 30 : mainX,
     hw = full ? W - 60 : mainW,
@@ -369,7 +506,10 @@ export async function generateCustom(d, m, portfolio, prefs) {
     }
   }
   const inverse = ["banner", "window"].includes(m.head);
-  let size = m.head === "center" ? 24 : 26;
+  let size =
+    { editorial: 30, ats: 21, academic: 23, minimal: 28, executive: 27 }[
+      m.layoutGroup
+    ] ?? (m.head === "center" ? 24 : 26);
   while (size > 17 && wrap(d.name, strong, size, hw).length > 2) size--;
   const hh = Math.max(
     hy +
@@ -467,15 +607,31 @@ export async function generateCustom(d, m, portfolio, prefs) {
       );
     }
   }
+  if (m.layoutGroup === "editorial") {
+    rect(p, mainX, hh - 7, mainW, 1.4, accent);
+    rect(p, mainX, hh - 3, mainW, 0.55, accent);
+  }
+  if (m.layoutGroup === "academic")
+    rect(p, mainX, hh - 5, mainW * 0.28, 3, accent);
+  const gridWidth = (mainW - 22) * ((m.gridShare ?? 50) / 100);
+  if (m.layoutGroup === "grid")
+    rect(
+      p,
+      mainX + gridWidth + 10.5,
+      hh + 6,
+      1,
+      Math.max(0, H - hh - 55),
+      color(scheme.secondary),
+    );
   let title = column(hx, hw, hy);
   title.text(d.name, size, strong, inverse ? white : accent, center);
   title.text(d.role, 13, normal, inverse ? white : ink, center);
   let start = hh + (m.head === "window" ? 18 : 0);
 
   const grid = !side && m.style === "grid";
-  const main = column(mainX, grid ? (mainW - 22) / 2 : mainW, start);
+  const main = column(mainX, grid ? gridWidth : mainW, start);
   const rightGrid = grid
-    ? column(mainX + (mainW + 22) / 2, (mainW - 22) / 2, start)
+    ? column(mainX + gridWidth + 22, mainW - 22 - gridWidth, start)
     : null;
   const aux = side
     ? column(
@@ -508,14 +664,14 @@ export async function generateCustom(d, m, portfolio, prefs) {
         pdf,
         main,
         mainX,
-        grid ? (mainW - 22) / 2 : mainW,
+        grid ? gridWidth : mainW,
         H,
         strong,
         accent,
       );
   }
   if (!d.works && (portfolio || m.category === "Portfólio Visual")) {
-    const width = grid ? (mainW - 46) / 4 : (mainW - 12) / 2;
+    const width = grid ? (gridWidth - 12) / 2 : (mainW - 12) / 2;
     for (let j = 0; j < (d.gallery || []).length; j += 2) {
       const space = H - 35 - main.y;
       const imageHeight = space >= 80 ? Math.min(132, space - 10) : 132;

@@ -1,6 +1,8 @@
 # Dobli · Roadmap de desenvolvimento
 
-**27 de dezembro de 2026**
+**28 de dezembro de 2026**
+
+O Ciclo 12.6 faz parte do editor 5.12.7, com as melhorias de formatação dos ciclos 12.3 e 12.4.
 O Ciclo 12.2 está em piloto web restrito. As pendências do Ciclo 11 e o painel administrativo permanecem em pausa. A edição local continua disponível sem conta ou conexão.
 
 Veja a [entrega dos 12 itens internos](Dobli-Estrutura.md) para conferir o perfil, os espaços locais, as versões de modelos e o roteiro de testes.
@@ -123,7 +125,33 @@ A versão 5.11.0 permite comparar dados locais e remotos antes de escolher infor
 
 ## Ciclo 12 · Publicação de sites e currículos online
 
-O piloto 5.12.1 está disponível em [dobli.kavri.site](https://dobli.kavri.site/). A publicação está restrita à conta de teste. O editor permite escolher o endereço, a validade e os dados visíveis, proteger com senha e confirmar antes do envio. O leitor de PDF e a tela de proteção do portfólio foram verificados com exemplos fictícios já retirados. Faltam a validação do envio pela sessão real em aparelhos físicos e os controles para ampliar o piloto. Veja o [roteiro atualizado](Dobli-Publicacao.md).
+O piloto 5.12.7 está disponível em [dobli.kavri.site](https://dobli.kavri.site/). A publicação está restrita à conta de teste. O editor permite escolher o endereço, a validade e os dados visíveis, proteger com senha e confirmar antes do envio. O leitor de PDF e a tela de proteção do portfólio foram verificados com exemplos fictícios já retirados. Faltam a validação do envio pela sessão real em aparelhos físicos e os controles para ampliar o piloto. Veja o [roteiro atualizado](Dobli-Publicacao.md).
+
+### 12.3 · Preenchimento e revisão
+
+O editor, o perfil e a conferência da importação compartilham a validação local. Os campos de telefone e mês/ano recebem máscaras conforme a digitação. O ano isolado continua válido. A revisão identifica datas impossíveis, períodos invertidos e trechos repetidos entre seções. Os avisos de DDD e de domínio de e-mail não comprovam que o contato está ativo.
+
+A sugestão de cidade exige correspondência do município com a UF. Um nome iniciado por @ pode ser apresentado como possível Instagram. Nenhuma rede é consultada. O documento importado original fica separado das edições. A função para CEP permanece disponível no código sem criar um novo campo de endereço.
+
+### 12.4 · Texto e saída
+
+A pessoa pode experimentar estilos, revisar a versão em tópicos de uma experiência reconhecida, desfazer e refazer antes de confirmar. O PDF mede os trechos com as fontes usadas e acrescenta links aos contatos exibidos. Os novos documentos identificam o modo de formatação em seus dados. Abrir um documento anterior preserva a renderização original. Aceitar a formatação de texto permite usar o novo modo.
+
+As verificações automáticas cobrem o catálogo de 113 currículos, 29 portfólios, exportações, campos privados e funcionamento offline. A revisão visual em aparelhos reais permanece pendente.
+
+### 12.5 · Próxima validação
+
+Testar em Android e iPhone físicos a posição do cursor com o teclado aberto, colar e corrigir números, alternar de aplicativo, reabrir o rascunho e tocar nos contatos em leitores de PDF. Conferir a versão web em sessão autorizada antes de ampliar o piloto. Cada publicação continua dependendo de aprovação.
+
+### 12.6 · Variedade dos currículos
+
+- **A** · 36 cores em seis paletas com texto, títulos, linhas e fundos coordenados.
+- **B** · 12 estruturas distribuídas pelos mesmos 113 nomes. A edição usada em documentos antigos permanece disponível.
+- **C** · Recomendações para 15 áreas e pesquisa por área, estrutura e paleta.
+- **D** · Três alternativas com prioridade para cores e estruturas diferentes. A escolha depende de um toque da pessoa.
+- **E** · Verificação na compilação e testes de semelhança entre pares, miniaturas, limites A4, modelos anteriores e exportação.
+
+A versão 5.12.7 preserva os 29 portfólios e acrescenta níveis compactos de habilidades e idiomas aos 113 currículos. A validação com e sem foto em aparelhos físicos continua pendente.
 
 ## Ciclo 13 · Inteligência artificial Dobli
 

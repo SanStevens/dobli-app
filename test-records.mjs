@@ -211,6 +211,11 @@ try {
     await fill("title", title);
     if (k === "skills" || k === "languages") {
       await p.click("[data-level='4']");
+      assert.equal(await p.innerText(".levelName"), "Intermediário superior");
+      assert.doesNotMatch(await p.innerText(".recordForm"), /4\s*\/\s*5/);
+      await p.click("[data-level='4']");
+      assert.equal(await p.innerText(".levelName"), "Sem nível");
+      await p.click("[data-level='4']");
       await widths();
       if (k === "languages") await shot("level");
     } else await fill("start", "2022");

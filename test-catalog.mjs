@@ -10,8 +10,8 @@ const countSites = new Set(data.sites.map((x) => x.id)).size;
 const baseline = data.entries.find((x) => x.id === 77 && x.version === 1);
 const updated = {
   ...baseline,
-  version: 2,
-  raw: JSON.stringify({ ...JSON.parse(baseline.raw), side: -40 }),
+  version: 4,
+  raw: JSON.stringify({ ...JSON.parse(baseline.raw), version: 4, side: -40 }),
 };
 data.entries.push(updated);
 const available = 110;
@@ -37,6 +37,17 @@ const { design, catalog, searchDesigns, createEditor } = await import(
 );
 assert.equal(catalog.length, 3000 + countLocal + countSites);
 // Search only summary fields, even if no print definition is available.
+const linear = searchDesigns(
+  false,
+  { text: "tecnologia", layoutGroup: "ats", toneGroup: "Minimalista" },
+  {},
+);
+assert.ok(
+  linear.length >= 2 &&
+    linear.every(
+      (x) => x.layoutGroup === "ats" && x.areas.includes("Tecnologia"),
+    ),
+);
 const lazy = catalog.find((x) => x.key === "cv-2998");
 const names = ["cv-2998", "cv-77", "cv-134"];
 const expected = [2998, 77, 134];
@@ -58,6 +69,8 @@ assert.deepEqual(
 );
 assert.equal(searchDesigns(false, { text: "" }, {}).length, 3000 + countLocal);
 assert.equal(design(false, 77, 1).print.side, 34);
+assert.equal(design(false, 77, 2).print.layoutGroup, "timeline");
+assert.equal(design(false, 77, 3).print.meter, "marker");
 assert.equal(design(false, 77).print.side, -40);
 assert.equal(design(false, 2999).print.id, 2999);
 const { editor, activate, selected, visibleData } = createEditor(
@@ -102,5 +115,5 @@ assert.equal(
 console.log(
   "OK catálogo sintético com",
   catalog.length,
-  "itens e duas versões de Cadência",
+  "itens e quatro versões de Cadência",
 );

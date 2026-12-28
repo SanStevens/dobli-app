@@ -97,13 +97,22 @@ try {
         window.sample.photo = window.sample.gallery[0];
         window.sample.name = "Lia Duarte da Silva Oliveira";
       }
+      const typeset = {
+        ...window.sample,
+        typeset: "v1",
+        contact: "(11) 98765-4321",
+        works: works.map((w) => ({
+          ...w,
+          description: "**Projeto** de *teste*",
+        })),
+      };
       const html = website(
-        { ...window.sample, projects: id % 2 ? "Texto anterior" : "" },
+        { ...typeset, projects: id % 2 ? "Texto anterior" : "" },
         style,
       );
       const doc = await openPDF(
         await printBytes(
-          window.sample,
+          typeset,
           style.print,
           true,
           id % 2 ? { font: "lora", points: 11 } : {},
@@ -125,6 +134,11 @@ try {
       problems.push([id, result.checks.warnings]);
     for (const term of ["Antes", "Depois", "Jardim", "Estúdio"])
       assert.ok(result.text.includes(term), id + " " + term);
+    assert(
+      !result.text.includes("*") && result.text.includes("Projeto"),
+      "Formatação no PDF " + id,
+    );
+    assert(result.html.includes('href="tel:+5511987654321"'), "Telefone " + id);
     pages += result.checks.pages;
     await p.goto("about:blank");
     await p.setContent(result.html);
@@ -141,6 +155,8 @@ try {
     }
     if (id === 5) await p.click('.desk [data-open="fotos"]');
     if (id === 11) await p.click('[data-panel="fotos"]');
+    assert.equal(await p.locator(".workCopy p b").count(), 2);
+    assert.equal(await p.locator(".workCopy p i").count(), 2);
     assert.equal(await p.locator(".workStory").count(), 2);
     const input = p.locator(".splitView input");
     await input.press("ArrowLeft");

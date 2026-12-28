@@ -40,7 +40,7 @@ try {
         [
           document.documentElement,
           ...document.querySelectorAll(
-            "dialog[open],.pairGrid,.modelHit,.filterLine,.pairPaper",
+            "dialog[open],.pairGrid,.modelHit,.filterLine,.pairPaper,.cvTones,.cvFilter",
           ),
         ]
           .filter((n) => n.clientWidth && n.scrollWidth > n.clientWidth + 2)
@@ -76,6 +76,28 @@ try {
       await hit("models");
       await ready();
       const first = await p.inputValue(selector);
+      if (!web) {
+        await hit("browse");
+        await p.selectOption('[aria-label="Estrutura"]', "ats");
+        await p.selectOption('[aria-label="Paleta"]', "Minimalista");
+        const matches = await p.locator(".modelHit").allTextContents();
+        assert.ok(
+          matches.length >= 2 &&
+            matches.every((x) => x.includes("Leitura linear")),
+        );
+        await shot("filters");
+        await tap(".modelFinder [data-close]");
+        await hit("customize");
+        const swatches = p.locator(".cvTones input[name=color]");
+        assert.equal(await swatches.count(), 37);
+        await p.check('.cvTones input[value="indigo"]');
+        await p.waitForSelector(".studio [data-apply]:enabled");
+        assert.match(await p.innerText(".currentTone"), /Índigo/);
+        await p.locator(".currentTone").scrollIntoViewIfNeeded();
+        await shot("colors");
+        await tap(".studio [data-close]");
+        await ready();
+      }
       await hit("collections");
       await p.waitForSelector(".modelHit " + (web ? "iframe" : ".sample"));
       const families = new Set(
@@ -129,6 +151,22 @@ try {
       await hit("recommend");
       await p.waitForSelector(".suggestions " + (web ? "iframe" : ".sample"));
       await shot("tips");
+      if (!web) {
+        const ids = await p
+          .locator('.suggestions [data-action^="try:"]')
+          .evaluateAll((items) =>
+            items.map((item) => Number(item.dataset.action.slice(4))),
+          );
+        const choices = ids.map((id) =>
+          definitions.entries.filter((m) => m.id === id).at(-1),
+        );
+        for (const key of ["layoutGroup", "color"])
+          assert.equal(
+            new Set(choices.map((m) => m[key])).size,
+            3,
+            JSON.stringify(ids),
+          );
+      }
       await p.getByRole("button", { name: "Fechar", exact: true }).tap();
       if (web) {
         await hit("pdfView");

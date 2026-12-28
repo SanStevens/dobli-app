@@ -67,7 +67,7 @@ try {
   p.on("console", (m) => {
     if (m.text().startsWith("A4 ")) console.log(m.text());
   });
-  const results = await p.evaluate(async () => {
+  const results = await p.evaluate(async (styled) => {
     const { models, printBytes, openPDF, inspectPDF } = window.check;
     const data = {
       name: "Beatriz Ribeiro da Silva",
@@ -86,6 +86,12 @@ try {
           "Atendimento ao público e organização de produtos. ".repeat(9) + "\n"
         ).repeat(8) + "TERMINOU",
     };
+    if (styled)
+      Object.assign(data, {
+        typeset: "v1",
+        bio: "**Trabalho** com *organização de documentos* e estoque.\n\n• Atendimento ao público",
+        networks: "https://example.org/portfolio",
+      });
     let pages = 0,
       total = 0;
     const errors = [];
@@ -122,10 +128,15 @@ try {
         );
         try {
           const report = await inspectPDF(doc);
+          const links = new Set();
           let text = "",
             match = false;
           for (let i = 1; i <= doc.numPages; i++) {
-            const items = (await (await doc.getPage(i)).getTextContent()).items;
+            const current = await doc.getPage(i);
+            if (styled)
+              for (const a of await current.getAnnotations())
+                links.add(a.unsafeUrl);
+            const items = (await current.getTextContent()).items;
             text += items.map((it) => it.str).join("");
             match ||= items.some(
               (it) =>
@@ -137,6 +148,13 @@ try {
             (w) => !w.includes("pouco texto"),
           );
           if (
+            (styled &&
+              (text.includes("*") ||
+                !text.includes("Trabalho") ||
+                !links.has("tel:+5581988880000") ||
+                !links.has("https://example.org/portfolio") ||
+                !links.has("mailto:contato@example.com"))) ||
+            /[1-5]\s*\/\s*5/.test(text) ||
             !match ||
             !text.includes("Inglês") ||
             !text.includes("inventário") ||
@@ -152,7 +170,7 @@ try {
       if (total % 40 === 0) console.log("A4 " + total);
     }
     return { total, pages, errors };
-  });
+  }, process.argv.includes("--styled"));
   console.log(
     results.total +
       " PDFs, " +

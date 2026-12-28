@@ -7,7 +7,7 @@ const entries = [
   ],
   [
     "Operação de caixa",
-    "mexia no caixa|mexia com o caixa|mexendo no caixa|mexendo com o caixa|operava o caixa|operava caixa|operando o caixa|trabalhava no caixa|trabalhei no caixa|operava no caixa|mexia no caxa|operação do caixa",
+    "ficava no caixa|mexia no caixa|mexia com o caixa|mexendo no caixa|mexendo com o caixa|operava o caixa|operava caixa|operando o caixa|trabalhava no caixa|trabalhei no caixa|operava no caixa|mexia no caxa|operação do caixa",
   ],
   [
     "Organização de estoque",
@@ -371,6 +371,22 @@ export function formats(input) {
   let tasks = activities(rest.slice(place.length).replace(/^[,;\s—]+/, ""));
   if (!tasks) {
     // Keep the spelling of a named workplace. Unclear free text stays intact.
+    if (start) {
+      const named = rest
+        .slice(location.length)
+        .match(
+          /^ ((?:[A-ZÀ-ÖØ-Þ0-9][\p{L}\d'&-]*|exemplo)(?: [A-ZÀ-ÖØ-Þ0-9][\p{L}\d'&-]*){0,3}) (.+)$/u,
+        );
+      if (named) {
+        const items = activities(named[2]);
+        if (items)
+          return options(
+            upper(location) + " " + upper(named[1]),
+            items,
+            period?.[1],
+          );
+      }
+    }
     const end = rest.search(/[,;\n]| — /);
     if (end <= location.length || end > 90) return;
     const suffix = rest.slice(location.length, end).trim();

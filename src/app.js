@@ -1,3 +1,7 @@
+import { affinity, varied } from "./cv-design.mjs";
+import { rich } from "./emphasis.mjs";
+import { enhance } from "./field-kit";
+import fieldStyle from "./field-kit.css";
 import { warmPrint, releaseIdlePrint } from "./print-client";
 import { warmReader } from "./read";
 import { compareDesigns } from "./compare";
@@ -131,6 +135,7 @@ style.textContent =
   stageStyle +
   reviewStyle +
   explorerStyle +
+  fieldStyle +
   `main[data-screen=start],.previewLoad{--fold:url("${fold}")}`;
 document.head.append(style);
 const svg = (i) => createElement(i).outerHTML;
@@ -211,20 +216,40 @@ function available() {
 }
 function ordered() {
   const favorites = new Set(lib.state().favorites);
+  const guide = guidance(editor.data, editor.goal);
   const preferred =
     !editor.goal &&
     editor.data.role === "Auxiliar administrativo" &&
     editor.data.area === "Serviços"
       ? "Simples e Seguro"
-      : guidance(editor.data, editor.goal).cv;
+      : guide.cv;
   const rank = (m) =>
     Number(favorites.has("cv-" + m.id)) * 100 + score(m, preferred);
   const matches = available().filter(
     (m) => !editor.subfilter || m.subcategory === editor.subfilter,
   );
-  // Stable order within a score keeps the original catalog order.
-  const ranks = new Map(matches.map((m) => [m, rank(m)]));
-  return matches.sort((a, b) => ranks.get(b) - ranks.get(a));
+  const ranked = matches
+    .map((card) => {
+      const style = styleFor(false, card.id);
+      const pinned = style.version !== card.version ? style.print : card;
+      const color = formatFor(editor.custom, style).color || pinned.color;
+      return {
+        original: card,
+        card: { ...pinned, color },
+        rank:
+          rank(card) +
+          affinity(card, guide.area) +
+          (editor.data.experience?.length > 600 &&
+          !card.side &&
+          card.style !== "grid"
+            ? 4
+            : 0),
+      };
+    })
+    .sort((a, b) => b.rank - a.rank);
+  return [...varied(ranked.slice(0, 48), 48), ...ranked.slice(48)].map(
+    (x) => x.original,
+  );
 }
 function options(values, selected, all) {
   return (
@@ -945,6 +970,8 @@ function decodeRemote(payload) {
     .flatMap((g) => g[1])
     .concat(["place", "duration"]))
     if (typeof fields[key] === "string") clean[key] = fields[key];
+  if (payload.kind !== "profile" && fields.typeset === "v1")
+    clean.typeset = "v1";
   restoreRecords(clean, fields.records);
   if (fields.workGroups !== undefined)
     clean.workGroups = readWorks(fields.workGroups, images.gallery.length);
@@ -1073,7 +1100,7 @@ async function manage(a, v) {
     if (a === "applyParts") {
       const checks = [...root.querySelectorAll(".part input:checked")];
       if (!checks.length) return notice("Escolha pelo menos um item.");
-      const data = { gallery: [] };
+      const data = { gallery: [], typeset: "v1" };
       for (const c of checks) {
         if (c.name.startsWith("take-")) continue;
         for (const k of groups[+c.value][1])
@@ -1984,11 +2011,11 @@ function render() {
     s +=
       title("Olha como ficou") +
       '<div class="panel"><small>Você escreveu</small>' +
-      esc(editor.raw) +
+      rich(editor.raw, esc) +
       "</div>" +
       formatChoices() +
       '<div class="panel suggest" aria-live="polite"><b>Sugestão do Dobli</b>' +
-      esc(editor.proposal) +
+      rich(editor.proposal, esc) +
       "</div><p>" +
       (editor.proposal === editor.raw
         ? "Mantive suas palavras. Se quiser, toque em Editar."
@@ -2072,7 +2099,12 @@ function render() {
       recordGroup(
         editor.data,
         "skills",
-        field("skills", "Habilidades", "Uma por linha. Ex.: Excel: 4/5", true),
+        field(
+          "skills",
+          "Habilidades",
+          "Uma por linha. Ex.: Excel – Avançado",
+          true,
+        ),
       ) +
       recordGroup(
         editor.data,
@@ -2235,17 +2267,20 @@ function render() {
               "choice " + (i === editor.theme ? "active" : ""),
             ),
           )
-        : around(list, editor.model).map((o) =>
-            btn(
+        : around(list, editor.model).map((entry) => {
+            const style = styleFor(false, entry.id);
+            const o = style.version === entry.version ? entry : style.print;
+            const tone = formatFor(editor.custom, style).color || o.color;
+            return btn(
               "model:" + o.id,
               '<span class="thumb" style="--color:#' +
-                colors[o.color] +
+                colors[tone] +
                 ";background:" +
                 (o.side
                   ? "linear-gradient(" +
                     (o.side > 0 ? 90 : 270) +
                     "deg,#" +
-                    colors[o.color] +
+                    colors[tone] +
                     "55 " +
                     Math.abs(o.side) +
                     "%,white 0)"
@@ -2253,8 +2288,8 @@ function render() {
                 '"></span>' +
                 esc(displayName(o.id, o.name)),
               "choice " + (o.id === editor.model ? "active" : ""),
-            ),
-          )
+            );
+          })
       ).join("") +
       "</div>" +
       '<div class="row buttons modelOptions">' +
@@ -2327,6 +2362,7 @@ function render() {
   if (["home", "documents", "help"].includes(editor.step))
     s += tabs(editor.step, svg);
   root.innerHTML = s;
+  enhance(root);
   reviewTarget();
   updateTravel();
   localStatus();
@@ -2499,7 +2535,7 @@ function recommend() {
             ? "Mais espaço para contar sua trajetória."
             : "";
   const favorites = new Set(lib.state().favorites);
-  const choices = catalog
+  const candidates = catalog
     .filter((x) => x.portfolio === kind)
     .map((entry) => {
       const x = editionFor(kind, entry.id);
@@ -2531,7 +2567,7 @@ function recommend() {
       }
       if (!kind) {
         const m = entry.version === x.version ? cardFor(x.id) : x.print;
-        if (large && !m.side) {
+        if (large && !m.side && m.style !== "grid") {
           rank += 5;
           reasons.push("Mais espaço para experiências");
         }
@@ -2548,11 +2584,21 @@ function recommend() {
         rank += 2;
         reasons.push("Entre seus favoritos");
       }
-      return { x, rank, reasons };
+      if (kind) return { x, rank, reasons };
+      const original = entry.version === x.version ? cardFor(x.id) : x.print;
+      const color = formatFor(editor.custom, x).color || original.color;
+      const card = { ...original, color };
+      rank +=
+        affinity(card, guide.area) *
+        (editor.goal === "first" || editor.goal === "change" ? 0.5 : 1);
+      if (editor.goal === "first" && x.category === "Primeiro Emprego")
+        rank += 10;
+      return { x, rank, reasons, card };
     })
     .sort((a, b) => b.rank - a.rank)
-    .filter((c) => c.x.key !== style.key)
-    .slice(0, 3);
+    .filter((c) => c.x.key !== style.key);
+  const choices = kind ? candidates.slice(0, 3) : varied(candidates);
+
   const dialog = document.createElement("dialog");
   dialog.className = "review suggestions";
   dialog.innerHTML =
@@ -2562,12 +2608,18 @@ function recommend() {
     (focus ? focus + " " : "") +
     "Toque para ver com seus dados.</small>" +
     choices
-      .map(({ x, reasons }) =>
+      .map(({ x, reasons, card }) =>
         opt(
           "try:" + x.id,
           Sparkles,
           esc(x.name),
-          esc([designFeature(x), ...reasons].join(" · ")),
+          esc(
+            [
+              designFeature(x),
+              ...(card ? [palette[card.color]] : []),
+              ...reasons,
+            ].join(" · "),
+          ),
         ),
       )
       .join("") +
@@ -2973,7 +3025,8 @@ root.oninput = (e) => {
     else editor.data[e.target.dataset.field] = e.target.value;
     editor.fileBytes = null;
   }
-  checkpoint(e.target.dataset.field || e.target.id);
+  if (e.formattedText) editor.data.typeset = "v1";
+  checkpoint(e.smartEdit ? undefined : e.target.dataset.field || e.target.id);
   updateTravel();
 };
 function updateTravel() {
@@ -3257,6 +3310,7 @@ async function act(action) {
     if (!rows || rev !== revision) return;
     setRecords(data, key, rows);
     if (!profile) {
+      if (rows.formattedText) data.typeset = "v1";
       editor.fileBytes = null;
       clearPreviews();
     }
@@ -3297,7 +3351,7 @@ async function act(action) {
     const media = await lib.pictures("profile");
     if (rev !== revision) return;
     activate();
-    editor.data = { ...x.fields, ...media };
+    editor.data = { ...x.fields, ...media, typeset: "v1" };
     editor.step = "profile";
     editor.history.push("choose");
     return render();
@@ -3325,7 +3379,7 @@ async function act(action) {
     }
     editor.portfolio = style.portfolio;
     activate();
-    if (data) editor.data = data;
+    if (data) editor.data = { ...data, typeset: "v1" };
     editor.chosen = true;
     if (editor.portfolio) editor.theme = style.id;
     else editor.model = style.id;
@@ -3447,6 +3501,7 @@ async function act(action) {
       uncertain,
     );
     if (!approved || rev !== revision) return;
+    if (approved.formattedText) editor.data.typeset = "v1";
     editor.fileBytes = null;
     clearPreviews();
     for (const [key, value] of Object.entries(approved))
@@ -3473,6 +3528,7 @@ async function act(action) {
       return;
     if (revision !== rev) return;
     editor.raw = document.querySelector("#raw").value = example;
+    document.querySelector("#raw").dispatchEvent(new Event("refreshHelp"));
     checkpoint();
     return;
   }
@@ -3590,6 +3646,9 @@ async function act(action) {
     const value = foldText(editor.data.role) === foldText(v) ? "" : v;
     root.querySelector('[data-field="role"]').value = value;
     changeRole(value, true);
+    root
+      .querySelector('[data-field="role"]')
+      .dispatchEvent(new Event("refreshHelp"));
     checkpoint();
     updateTravel();
     return;

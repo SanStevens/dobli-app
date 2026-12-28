@@ -22,7 +22,7 @@ export const editorSteps = [
 
 export function createEditor(ordered, clearCache) {
   const editor = {
-    data: { gallery: [] },
+    data: { gallery: [], typeset: "v1" },
     step: "start",
     history: [],
     portfolio: false,
@@ -153,7 +153,7 @@ export function createEditor(ordered, clearCache) {
       !editor.picked.length &&
       !photo &&
       !gallery.length &&
-      !Object.values(fields).some(Boolean)
+      !Object.entries(fields).some(([k, v]) => k !== "typeset" && v)
     ) {
       last = snapshot();
       return;
@@ -292,6 +292,7 @@ export function createEditor(ordered, clearCache) {
       : null;
     editor.label = x.label || "";
     editor.data = {
+      ...(!x.id && !x.fields ? { typeset: "v1" } : {}),
       ...x.fields,
       photo: media.photo,
       gallery: [...media.gallery],
