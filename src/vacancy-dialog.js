@@ -1,3 +1,4 @@
+import { editorOrigin } from "../publication/editor-origin.mjs";
 import {
   createElement,
   ArrowLeft,
@@ -48,13 +49,13 @@ const urls = (value) => {
 const brief = (t) => (t.length > 180 ? t.slice(0, 178) + "…" : t);
 
 // A single transient dialog. No ad, link or practice answer enters draft storage.
-export function reviewVacancy({ data, goal }) {
+export function reviewVacancy({ data, goal, initialLink = "" }) {
   const d = document.createElement("dialog");
   d.className = "review jobDialog";
   d.setAttribute("aria-labelledby", "jobTitle");
   const $ = (s) => d.querySelector(s);
   const act = (id) => $('[data-job="' + id + '"]');
-  let raw = "",
+  let raw = initialLink,
     report,
     fetched,
     result,
@@ -110,7 +111,7 @@ export function reviewVacancy({ data, goal }) {
             : "Ainda não consigo ler esse link. Cole o texto da vaga aqui.";
       if (supported.some((job) => !job))
         guide.innerHTML +=
-          "<small>Use links públicos da Gupy, Vagas.com.br, Greenhouse ou Lever.</small>";
+          "<small>Use links públicos da Gupy, Vagas.com.br, Greenhouse, Joonow ou Lever.</small>";
       actions.innerHTML =
         (!offline && links.length <= 5
           ? supported
@@ -153,7 +154,7 @@ export function reviewVacancy({ data, goal }) {
       const response = await readPublicJob(
         job.url,
         controller.signal,
-        location.origin === "https://dobli.kavri.site" ||
+        location.origin === editorOrigin ||
           (location.origin === "https://dobli.invalid" &&
             !!window.ReactNativeWebView),
       );

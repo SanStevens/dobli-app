@@ -131,7 +131,7 @@ const terms = [
   ["AutoCAD"],
 ];
 let vocabulary;
-function concepts(text, custom) {
+export function concepts(text, custom) {
   if (!vocabulary) {
     vocabulary = new Map();
     for (const [name, ...aliases] of [...activityVocabulary(), ...terms])

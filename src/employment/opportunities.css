@@ -1,0 +1,361 @@
+body.showOpportunities {
+  overflow: hidden;
+}
+.showOpportunities > main {
+  visibility: hidden;
+}
+.opportunities {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--cream);
+  overflow: auto;
+  overscroll-behavior: contain;
+  --deep: #08724f;
+  --edge: #c7e6d7;
+  --soft: #e5f6ed;
+}
+.opportunities button[hidden],
+.opportunities small:empty,
+.opportunities .findCards:empty {
+  display: none;
+}
+.oppShell {
+  max-width: 610px;
+  margin: auto;
+  padding: max(12px, env(safe-area-inset-top)) 20px
+    max(32px, env(safe-area-inset-bottom));
+}
+.oppTop {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.oppTop button {
+  border-radius: 99px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  justify-self: start;
+  padding: 10px 14px;
+  font-size: 14px;
+  gap: 5px;
+}
+.oppTop button:last-child {
+  justify-self: end;
+  width: 56px;
+}
+.opportunities svg {
+  width: 20px;
+  height: 20px;
+}
+.opportunities :is(button, select, summary) {
+  touch-action: manipulation;
+}
+.oppLayout,
+.oppSide,
+.oppBody,
+.oppGroup,
+.oppCard,
+.oppResults,
+.opportunities .findCards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+.oppSide {
+  gap: 0;
+}
+.oppHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 84px;
+}
+.oppHeading h1 {
+  font-size: clamp(24px, 7.1vw, 32px);
+  outline: none;
+}
+.oppHeading .pose {
+  width: min(20%, 76px);
+  margin: 0 5px -6px 0;
+  align-self: end;
+}
+.oppSummary {
+  background: var(--soft);
+  border-radius: 24px;
+  border: 1px solid var(--edge);
+  padding: 16px 16px 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.oppSummary h2 {
+  font-size: 20px;
+}
+.oppSummary label {
+  font: 700 14px Jakarta;
+  margin: 0;
+}
+.oppSummary select {
+  width: 100%;
+  min-width: 0;
+  margin: 6px 0 0;
+  font: 700 16px Jakarta;
+  border: 1px solid var(--edge);
+  background-color: white;
+}
+.oppSummary > span,
+.oppHint {
+  display: flex;
+  color: #264e3e;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.oppHint {
+  margin: 0;
+  color: #445e52;
+}
+.oppSummary > span svg,
+.oppHint svg {
+  color: var(--deep);
+  height: 18px;
+  width: 18px;
+}
+.oppEdit,
+.oppTabs,
+.oppActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.oppEdit {
+  border-top: 1px solid var(--edge);
+  margin: 2px -5px 0;
+}
+.oppEdit button,
+.oppTabs button {
+  background: transparent;
+  color: #075e42;
+  font-size: 14px;
+  padding: 6px;
+  gap: 6px;
+}
+.oppEdit button svg,
+.oppTabs button svg {
+  width: 17px;
+  height: 17px;
+}
+.oppTabs {
+  border-radius: 21px;
+  padding: 4px;
+  background: #eeeadd;
+}
+.oppTabs button {
+  color: var(--ink);
+}
+.oppTabs button[aria-pressed="true"],
+.opportunities .primary {
+  background: var(--deep);
+  color: white;
+}
+.oppGroup {
+  gap: 9px;
+}
+.oppGroup h2,
+.oppResults h2,
+.oppCard h2 {
+  font-size: 19px;
+}
+.oppGroup > div,
+.oppCard,
+.oppResults details {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 4px 15px #44311a08;
+  min-width: 0;
+}
+.oppGroup > div {
+  padding: 0 14px;
+}
+.oppLink {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 11px;
+  text-align: left;
+  padding: 16px 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.oppLink + .oppLink {
+  border-top: 1px solid var(--line);
+}
+.oppLink b {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.oppLink small {
+  line-height: 1.4;
+  margin: 4px 0 0;
+}
+.oppSymbol {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: var(--soft);
+  color: var(--deep);
+}
+.oppLink > svg {
+  color: var(--deep);
+}
+.oppCard,
+.oppResults details {
+  padding: 16px;
+  gap: 12px;
+}
+.oppCard p,
+.oppResults details p {
+  font-size: 15px;
+}
+.oppCard h3 {
+  font-size: 19px;
+  line-height: 1.25;
+}
+.oppCard small,
+.oppResults small {
+  margin: 0;
+}
+.oppCard .oppDate,
+.oppCard .oppMatch {
+  color: var(--deep);
+  font-weight: 600;
+}
+.opportunities .oppCredit {
+  color: var(--deep);
+  text-decoration: underline;
+  justify-self: start;
+  padding: 0 5px;
+  font-size: 14px;
+}
+.oppActions {
+  gap: 10px;
+}
+.oppActions button,
+.oppSecondary {
+  font-size: 15px;
+  padding: 10px;
+  gap: 6px;
+}
+.oppActions button:not(.primary),
+.oppSecondary {
+  background: var(--soft);
+  color: #05593e;
+}
+.opportunities summary {
+  font: 800 16px Jakarta;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  gap: 10px;
+}
+.opportunities summary::-webkit-details-marker {
+  display: none;
+}
+.opportunities details[open] summary svg {
+  transform: rotate(180deg);
+}
+.oppResults details {
+  padding-block: 4px;
+}
+.oppResults details[open] {
+  padding-bottom: 14px;
+}
+.oppLoading {
+  text-align: center;
+}
+.oppLoading .pose {
+  max-width: 140px;
+}
+.opportunities :focus-visible:not(h1) {
+  outline: 3px solid #08724f;
+  outline-offset: 2px;
+}
+html.large .oppActions,
+html.large .oppTabs,
+html.large .oppEdit {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 370px) {
+  .oppEdit button svg,
+  .oppTabs button svg {
+    display: none;
+  }
+  .oppActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oppLink {
+    gap: 8px;
+  }
+  .oppSymbol {
+    width: 32px;
+    height: 32px;
+  }
+  .oppHeading .pose {
+    width: 18%;
+    margin-inline: 0;
+  }
+}
+@media (min-width: 860px) {
+  .oppShell {
+    max-width: 1050px;
+    padding-top: 22px;
+  }
+  .oppTop {
+    margin-bottom: 24px;
+  }
+  .oppLayout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 30px;
+    align-items: start;
+  }
+  .oppHeading h1 {
+    font-size: 28px;
+  }
+}
+@media (min-width: 860px) and (min-height: 650px) {
+  html:not(.large) .oppSide {
+    position: sticky;
+    top: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .oppBody {
+    animation: enter 0.18s ease-out;
+  }
+  html:not(.quiet) .oppLink > svg {
+    transition: transform 0.18s ease;
+  }
+  html:not(.quiet) .oppLink:is(:hover, :focus-visible) > svg {
+    transform: translate(2px, -2px);
+  }
+  html:not(.quiet) .oppLoading .pose {
+    animation: breathe 2s ease-in-out infinite;
+  }
+}
+@media (hover: hover) {
+  .oppLink:hover b {
+    color: var(--deep);
+    text-decoration: underline;
+  }
+}

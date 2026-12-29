@@ -41,7 +41,14 @@ function publicInfo(editor, enabled) {
             : "Última publicação",
   };
 }
-export function finishScreen({ editor, svg, btn, report, manageOnline }) {
+export function finishScreen({
+  editor,
+  svg,
+  btn,
+  report,
+  manageOnline,
+  findWorkButton,
+}) {
   const info = publicInfo(editor, manageOnline);
   const { portfolio, data, deleteToken } = editor;
   const link = editor.outdated ? "" : editor.link;
@@ -81,6 +88,7 @@ export function finishScreen({ editor, svg, btn, report, manageOnline }) {
       ${portfolio ? btn("publish", svg(Share2) + "Compartilhar meu site", "siteShare") + btn("html", svg(Globe) + "Salvar meu site", "siteSave") : ""}
     </div>
     <div id="fileFeedback" role="status" hidden></div>
+    ${portfolio ? "" : findWorkButton()}
     ${btn("home", svg(House) + "Voltar para o início", "goStart")}`;
 }
 

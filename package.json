@@ -28,6 +28,7 @@
     "test:personalization": "node build.mjs && node test-personalization.mjs",
     "test:reading": "node build.mjs && node test-reading.mjs",
     "test:writing": "node build.mjs && node test-writing.mjs",
+    "test:employment": "node build.mjs && node test-employment.mjs",
     "test:vacancy": "node build.mjs && node test-vacancy.mjs",
     "test:assistant": "node build.mjs && node test-assistant.mjs",
     "test:review": "node build.mjs && node test-document-review.mjs",

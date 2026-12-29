@@ -1,3 +1,4 @@
+import { trusted } from "./src/employment/destinations.mjs";
 import * as Speech from "expo-speech";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
@@ -248,6 +249,8 @@ function App() {
         }
         return;
       }
+      if (action === "jobLink" && trusted(data, true))
+        return await Linking.openURL(data);
       if (action === "link" && /^https:\/\/wa.me\//.test(data))
         return await Linking.openURL(data);
       if (!["pdf", "savePdf", "html"].includes(action)) return;

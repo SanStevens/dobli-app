@@ -1,0 +1,126 @@
+.findWork .findGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.findWork .findRoles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.findWork .findRoles:empty,
+.findWork small:empty {
+  display: none;
+}
+.findWork .findRoles {
+  max-height: 36dvh;
+  overflow: auto;
+  padding: 3px;
+  scroll-padding: 4px;
+  overscroll-behavior: contain;
+}
+.findWork .findGrid button {
+  font-size: 14px;
+  padding: 10px;
+  gap: 5px;
+}
+.findWork .findGrid svg,
+.findWork .findRoles svg {
+  width: 19px;
+}
+.findWork .findRoles button,
+.findWork .findDoc {
+  justify-content: space-between;
+  text-align: left;
+  border: 1px solid var(--line);
+}
+.findWork button[aria-pressed="true"] {
+  background: var(--t);
+  border: 1px solid #0fa36b;
+  color: #075d42;
+}
+.findWork .findChosen {
+  font: 700 14px Jakarta;
+  color: #086443;
+}
+.findWork .jobBlock h3 {
+  font-size: 17px;
+  line-height: 1.3;
+}
+@media (max-width: 350px) {
+  .findWork .findGrid svg {
+    display: none;
+  }
+}
+html.large .findWork .findGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.findGeo,
+.geoOptions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.findWork .findField,
+.geoOptions button {
+  border: 1px solid var(--line);
+  text-align: left;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 15px;
+  font-size: 16px;
+}
+.findWork .findField span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 4px;
+}
+.findWork .findField svg {
+  color: #087450;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.findWork .findField small {
+  font: 400 14px/1.4 Inter;
+  color: #485e53;
+}
+.findWork .findQuery {
+  position: relative;
+}
+.findWork .findQuery input {
+  padding-left: 44px;
+  margin: 0;
+}
+.findWork .findQuery svg {
+  position: absolute;
+  left: 14px;
+  top: 17px;
+  color: #087450;
+  width: 20px;
+}
+.findWork .geoOptions {
+  max-height: 52dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+.findWork .geoOptions button {
+  justify-content: flex-start;
+}
+.findWork button[hidden] {
+  display: none;
+}
+.findWork .jobPrivacy svg {
+  flex: none;
+}
+@media (hover: hover) {
+  .findWork .findField:hover,
+  .findWork .geoOptions button:hover {
+    border-color: #0fa36b;
+    background: #effaf4;
+  }
+}

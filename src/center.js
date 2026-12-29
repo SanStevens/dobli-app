@@ -6,6 +6,7 @@ import { paperCheck } from "./paper-check";
 import * as lib from "./library";
 import { createStore } from "zustand/vanilla";
 import {
+  BriefcaseBusiness,
   UserRound,
   FileText,
   FolderOpen,
@@ -152,6 +153,12 @@ export function center({
           profile
             ? "Editar informações e fotos"
             : "Preencher uma vez e usar quando quiser",
+        ) +
+        item(
+          "findWork",
+          BriefcaseBusiness,
+          "Procurar emprego",
+          "Buscar vagas com meu currículo",
         ) +
         item(
           "documents",

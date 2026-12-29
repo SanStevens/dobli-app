@@ -29,6 +29,7 @@ import {
 } from "./records.mjs";
 import { checkPhoto } from "./scan";
 import { reviewImport } from "./import-review";
+import { preview as guestPreview } from "../publication/editor-origin.mjs";
 import { loadCatalog, updateCatalog } from "./distribution";
 import { startSync, syncPanel } from "./sync";
 import { monitor, report } from "./diagnostics";
@@ -45,6 +46,13 @@ import {
 } from "./format";
 import { Settings, Sparkles, FileCheck2 } from "lucide";
 import { reviewVacancy } from "./vacancy-dialog";
+import { findWork } from "./employment/dialog";
+import {
+  backFromOpportunities,
+  closeOpportunities,
+} from "./employment/opportunities";
+import opportunitiesStyle from "./employment/opportunities.css";
+import findStyle from "./employment/styles.css";
 import jobStyle from "./vacancy.css";
 import { reviewSummary } from "./summary-dialog";
 import { paperCheck } from "./paper-check";
@@ -141,6 +149,8 @@ style.textContent =
   explorerStyle +
   fieldStyle +
   jobStyle +
+  findStyle +
+  opportunitiesStyle +
   `main[data-screen=start],.previewLoad{--fold:url("${fold}")}`;
 document.head.append(style);
 const svg = (i) => createElement(i).outerHTML;
@@ -297,13 +307,17 @@ function notice(msg) {
   timer = setTimeout(() => el.remove(), 3800);
 }
 function go(s) {
+  if (guestPreview && s === "cloud")
+    return notice("Teste em modo visitante. Use dados fictícios neste aparelho.");
   if (s === editor.step) return;
   document.querySelector("#toast")?.remove();
   editor.history.push(editor.step);
   editor.step = s;
   render();
 }
+let prepareForWork = false;
 function home() {
+  prepareForWork = false;
   document.querySelector("#toast")?.remove();
   editor.history = [];
   editor.step = "home";
@@ -332,6 +346,7 @@ window.goBack = async () => {
       modal.close();
     return;
   }
+  if (backFromOpportunities()) return;
   if (
     editorSteps.includes(editor.step) &&
     !editorSteps.includes(editor.history.at(-1)) &&
@@ -508,6 +523,7 @@ function replaceCenter(page) {
 async function changeSpace(owner, email) {
   if (!owner && email) throw Error("Conta sem identificador");
   switching = true;
+  closeOpportunities();
   releasePreviews();
   revision++;
   root.innerHTML = '<p role="status">Abrindo seus documentos…</p>';
@@ -662,6 +678,8 @@ const groups = [
   ["Fotos dos trabalhos", ["gallery"]],
 ];
 let source;
+const findWorkButton = () =>
+  btn("findWork", svg(BriefcaseBusiness) + "Procurar emprego", "jobOpen");
 function desk() {
   const items = lib.sorted(editor.portfolio),
     latest = items[0];
@@ -681,6 +699,7 @@ function desk() {
           ) +
           "</section>"
         : "") +
+      (editor.portfolio ? "" : findWorkButton()) +
       opt("new", PenLine, "Criar do zero", "Começar com uma folha em branco.") +
       (lib.state().profile
         ? '<section class="draft"><h2>Vamos aproveitar seus dados?</h2><p>' +
@@ -1771,6 +1790,11 @@ async function dataReview(pdf) {
   notice("Repetição removida. Você pode desfazer.");
 }
 function render() {
+  if (
+    editor.portfolio ||
+    ["home", "desk", "hub", "library", "trash", "cloud"].includes(editor.step)
+  )
+    prepareForWork = false;
   stopSpeech();
   for (const key of ["large", "contrast"])
     document.documentElement.classList.toggle(key, lib.state()[key]);
@@ -1907,6 +1931,7 @@ function render() {
     s +=
       "<small>O Dobli salva rascunhos neste aparelho. Quem usa este aparelho pode vê-los.</small>" +
       btn("cloud", svg(Cloud) + "Recuperar da nuvem");
+    if (!editor.portfolio && !prepareForWork) s += findWorkButton();
     if (editor.data.name) s += btn("profile", "Usar meus dados preenchidos");
     else if (!editor.data.experience)
       s += btn(
@@ -2071,7 +2096,11 @@ function render() {
       goalCard() +
       (editor.portfolio
         ? ""
-        : btn("analyzeJob", svg(BriefcaseBusiness) + "Analisar vaga", "jobOpen")) +
+        : btn(
+            "analyzeJob",
+            svg(BriefcaseBusiness) + "Analisar vaga",
+            "jobOpen",
+          )) +
       field("email", "E-mail") +
       field("contact", "Telefone ou WhatsApp") +
       field("city", "Cidade") +
@@ -2320,8 +2349,10 @@ function render() {
         svg,
         btn,
         manageOnline: PUBLICATION_ENABLED && !!account,
+        findWorkButton,
         report: reportFor(editor),
       });
+
     if (editor.step === "publish")
       s =
         top(4) +
@@ -3070,25 +3101,85 @@ root.onchange = (e) => {
     render();
   }
 };
+function applySummary(result) {
+  editor.data.bio = result;
+  const field = root.querySelector('[data-field="bio"]');
+  field.value = result;
+  field.scrollTop = 0;
+  editor.fileBytes = null;
+  clearPreviews();
+  checkpoint();
+  updateTravel();
+  field.scrollIntoView({ block: "center" });
+  celebrate(svg(Check));
+}
+async function employment() {
+  if (
+    !["choose", "desk", "export", "hub"].includes(editor.step) ||
+    document.querySelector("dialog[open]")
+  )
+    return;
+  const rev = revision,
+    generation = lib.generation();
+  const fromCurrent = editor.step === "export" && !editor.portfolio;
+  const docs = fromCurrent
+    ? [
+        {
+          id: editor.current,
+          fields: editor.data,
+          goal: editor.goal,
+          label: editor.label,
+        },
+      ]
+    : lib.sorted(false);
+  const choice = await findWork(
+    docs,
+    () => rev === revision && generation === lib.generation(),
+  );
+  if (!choice || rev !== revision || generation !== lib.generation()) return;
+  if (choice.id && !fromCurrent) {
+    const doc = docs.find((x) => x.id === choice.id);
+    const saved = lib.sorted(false).find((x) => x.id === choice.id);
+    if (!doc || !saved || saved.updated !== doc.updated)
+      return notice("O currículo mudou. Confira a versão mais recente.");
+    await manage("open", choice.id);
+    if (
+      editor.current !== choice.id ||
+      editor.portfolio ||
+      generation !== lib.generation()
+    )
+      return;
+  }
+  if (choice.prepare) {
+    if (!choice.id) {
+      editor.portfolio = false;
+      activate();
+    } else if (
+      fromCurrent ||
+      ["export", "publish", "models"].includes(editor.step)
+    ) {
+      editor.step = "details";
+      editor.history = ["home", "profile"];
+    }
+    prepareForWork = true;
+    render();
+    notice("Vamos preparar seu currículo agora mesmo!");
+  } else if (choice.summary && choice.id === editor.current) {
+    returnFromFinish();
+    if (editor.step !== "details") go("details");
+    if (choice.summary !== editor.data.bio) applySummary(choice.summary);
+  }
+}
 async function act(action) {
   const [a, v] = action.split(":");
   if (switching || publishing) return;
+  if (a === "findWork") return employment();
   const job = a === "analyzeJob" && !editor.portfolio;
   if ((a === "buildSummary" || job) && editor.step === "details") {
     const rev = revision;
     const result = await (job ? reviewVacancy(editor) : reviewSummary(editor));
     if (!result || rev !== revision || result === editor.data.bio) return;
-    editor.data.bio = result;
-    const field = root.querySelector('[data-field="bio"]');
-    field.value = result;
-    field.scrollTop = 0;
-    editor.fileBytes = null;
-    clearPreviews();
-    checkpoint();
-    updateTravel();
-    field.scrollIntoView({ block: "center" });
-    celebrate(svg(Check));
-    return;
+    return applySummary(result);
   }
   if (a === "firstJob" && editor.step === "choose") {
     editor.goal = "first";
@@ -3437,6 +3528,7 @@ async function act(action) {
       },
       ask,
     );
+
   if (a === "desk") {
     editor.history = ["home"];
     editor.step = "desk";
@@ -4145,6 +4237,10 @@ async function act(action) {
     return;
   }
   go(a);
+  if (a === "export" && prepareForWork && !editor.portfolio) {
+    prepareForWork = false;
+    return employment();
+  }
 }
 root.onclick = (e) => {
   const button = e.target.closest("button");
@@ -4174,11 +4270,13 @@ if (TEST_MODE)
     act,
   };
 async function boot() {
-  loadCatalog();
-  monitor();
-  startSync(notice);
+  if (!guestPreview) {
+    loadCatalog();
+    monitor();
+    startSync(notice);
+  }
   let problem = false;
-  const owner = await cloud.resume().catch(() => {
+  const owner = guestPreview ? null : await cloud.resume().catch(() => {
     problem = true;
   });
   if (owner) {

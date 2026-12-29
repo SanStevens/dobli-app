@@ -1,3 +1,4 @@
+import { host, previewDefine } from "./publication/preview-build.mjs";
 import { packedCatalog } from "./catalog-build.mjs";
 import { build } from "esbuild";
 import fs from "node:fs";
@@ -22,6 +23,7 @@ const factory =
   "\nreturn printAPI;}\n";
 // Include offline notices with the data used by the local field helpers.
 const fieldNotices = [
+  fs.readFileSync("docs/iso-codes.txt", "utf8"),
   "estados-cidades · MIT · Airton Espindola",
   "libphonenumber-js",
   fs.readFileSync("node_modules/libphonenumber-js/LICENSE", "utf8"),
@@ -33,7 +35,7 @@ const fieldNotices = [
 const webPublish = process.env.DOBLI_PUBLICATION_STAGE === "enabled";
 if (webPublish && process.env.EXPO_PUBLIC_DOBLI_URL)
   throw Error("Escolha um único serviço de publicação.");
-for (const entry of webPublish ? ["app"] : ["app", "admin"]) {
+for (const entry of webPublish || host ? ["app"] : ["app", "admin"]) {
   let out = await build({
     target: "es2020",
     entryPoints: ["src/" + entry + ".js"],
@@ -78,6 +80,7 @@ for (const entry of webPublish ? ["app"] : ["app", "admin"]) {
           ]
         : [],
     define: {
+      ...previewDefine,
       CATALOG_DATA: JSON.stringify(packedCatalog()),
       TEST_MODE: JSON.stringify(process.env.TEST_MODE === "1"),
       OCR_WORKER: JSON.stringify(
@@ -104,6 +107,11 @@ for (const entry of webPublish ? ["app"] : ["app", "admin"]) {
     fieldNotices +
     "--></body></html>";
   fs.mkdirSync("build", { recursive: true });
+  if (host) {
+    fs.mkdirSync("build/preview", { recursive: true });
+    fs.writeFileSync("build/preview/index.html", html.replace("<title>Dobli", "<title>Dobli · Teste 5.13.5"));
+    continue;
+  }
   if (webPublish) {
     fs.mkdirSync("build/online", { recursive: true });
     fs.writeFileSync("build/online/index.html", html);

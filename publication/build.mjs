@@ -1,3 +1,4 @@
+import { host, previewDefine } from "./preview-build.mjs";
 import { build } from "esbuild";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -12,30 +13,35 @@ const font = (name) =>
       "-latin-wght-normal.woff2",
     "font/woff2",
   );
-mkdirSync("build/worker", { recursive: true });
+const output = host ? "build/preview" : "build/worker";
+mkdirSync(output, { recursive: true });
 await build({
   entryPoints: ["publication/editor.mjs"],
   bundle: true,
   format: "esm",
   target: "es2022",
-  outfile: "build/worker/editor.mjs",
+  outfile: output + "/editor.mjs",
+  define: previewDefine,
 });
-await build({
-  entryPoints: ["publication/worker.mjs"],
-  bundle: true,
-  minify: true,
-  format: "esm",
-  target: "es2022",
-  define: {
-    DOBLI_GATE_ASSETS: JSON.stringify({
-      inter: font("inter"),
-      title: font("plus-jakarta-sans"),
-      mascot: embed("assets/poses/mostrar.webp", "image/webp"),
-    }),
-  },
-  outfile: "build/worker/reader.mjs",
-});
-const data = readFileSync("build/online/index.html");
+if (!host)
+  await build({
+    entryPoints: ["publication/worker.mjs"],
+    bundle: true,
+    minify: true,
+    format: "esm",
+    target: "es2022",
+    define: {
+      DOBLI_GATE_ASSETS: JSON.stringify({
+        inter: font("inter"),
+        title: font("plus-jakarta-sans"),
+        mascot: embed("assets/poses/mostrar.webp", "image/webp"),
+      }),
+    },
+    outfile: "build/worker/reader.mjs",
+  });
+const data = readFileSync(
+  host ? output + "/index.html" : "build/online/index.html",
+);
 
 const manifest = {};
 // Each asset remains below 4 MiB even when transported as Base64.
@@ -48,4 +54,4 @@ for (let i = 0; i < 4; i++) {
     size: part.length,
   };
 }
-writeFileSync("build/worker/manifest.json", JSON.stringify(manifest));
+writeFileSync(output + "/manifest.json", JSON.stringify(manifest));

@@ -1,8 +1,8 @@
 # Dobli · Roadmap de desenvolvimento
 
-**28 de dezembro de 2026**
+**29 de dezembro de 2026**
 
-Os ciclos 13.1 e 13.2 estão disponíveis para testes locais na versão 5.13.2. A consulta de vagas pela web ainda depende de implantação e testes com os portais.
+Os ciclos 13.1 a 13.5 estão disponíveis na versão local 5.13.5. O roteiro de vagas foi testado com dados públicos e respostas simuladas. A implantação da versão web continua pendente.
 O Ciclo 12.6 faz parte do editor 5.12.7, com as melhorias de formatação dos ciclos 12.3 e 12.4.
 O Ciclo 12.2 está em piloto web restrito. As pendências do Ciclo 11 e o painel administrativo permanecem em pausa. A edição local continua disponível sem conta ou conexão.
 
@@ -174,7 +174,7 @@ Para validar, execute `npm run test:writing`, `npm run test:assistant` e `npm ru
 
 ### Ciclo 13.2 · Análise de vaga e revisão do resumo
 
-A única entrada é **Analisar vaga**, na etapa **Confira seus dados** do currículo. A tela inicial e o portfólio permanecem iguais. O assistente usa regras locais, considera apenas o currículo em edição e não atribui notas de compatibilidade.
+A entrada inicial é **Analisar vaga**, na etapa **Confira seus dados** do currículo. A tela inicial e o portfólio permanecem iguais. O assistente usa regras locais, considera apenas o currículo em edição e não atribui notas de compatibilidade.
 
 1. Desconecte a rede e cole uma descrição de até 12 mil caracteres. Verifique os requisitos, diferenciais e atividades. Abra um termo para comparar os trechos. Faça o teste com Excel básico no currículo e avançado na vaga.
 2. Em **Treinar entrevista**, responda e peça uma dica. A resposta não entra no currículo. Em **Adaptar meu resumo**, os trechos começam desmarcados. Compare a sugestão com o original, edite e cancele. Aceite uma segunda proposta e teste **Desfazer** e **Refazer**.
@@ -184,6 +184,22 @@ A única entrada é **Analisar vaga**, na etapa **Confira seus dados** do currí
 A consulta envia apenas o endereço canônico escolhido, sem os parâmetros de campanha. O editor web usa `POST /api/vaga` e o WebView do aplicativo usa o mesmo serviço em `dobli.kavri.site`. O HTML local consulta o portal diretamente e fica sujeito às permissões do navegador. O serviço aceita rotas públicas específicas, sem credenciais ou redirecionamentos. Ele lê texto estruturado ou dados públicos da vaga. A etapa de comparação continua no dispositivo.
 
 Para empacotar a versão web, use `DOBLI_PUBLICATION_STAGE=enabled node build.mjs` e `node publication/build.mjs`. O arquivo `build/worker/editor.mjs` inclui o leitor de vagas. A compilação não implanta o serviço. O teste de integração usa respostas simuladas dos portais. A verificação com links reais ainda está pendente.
+
+### Ciclo 13.3 · Procurar emprego
+
+A busca parte de um currículo escolhido pela pessoa. Sem um documento pronto, o Dobli orienta a criação e volta à confirmação depois da escolha do modelo. A busca padrão aceita um cargo. A avançada permite até cinco. A pessoa escolhe entre 24 horas, 3, 7 ou 30 dias e confere os filtros e fontes antes de consultar.
+
+O [guia de busca](Dobli-Busca-de-Emprego.md) separa recomendações locais, fontes de vagas e posts públicos. A candidatura é sempre manual. Para validar o ciclo em produção, faltam a implantação autorizada, a verificação com os portais reais e o teste nos celulares. O índice automático de posts é opcional e permanece desligado.
+
+### Ciclo 13.4 · Busca por localização e economia de dados
+
+A pessoa escolhe o país, o estado ou região e, opcionalmente, a cidade. O índice local do Brasil foi conferido com a API do IBGE. Uma mudança de país limpa a região e a cidade. Trocar de estado limpa a cidade anterior.
+
+A página de links funciona offline até a pessoa abrir um destino. As consultas integradas continuam disponíveis separadamente, com uma fonte pré-selecionada. O [guia da busca](Dobli-Busca-de-Emprego.md) registra a cobertura, os testes reais e os limites. Faltam conferir os atalhos em aparelhos físicos e implantar a versão web mediante autorização.
+
+### Ciclo 13.5 · Página Oportunidades
+
+O fluxo inicial verifica o currículo e reúne as escolhas. **Ver oportunidades** abre uma página própria com os links por categoria, a pesquisa integrada e a análise de vagas. A lista de links é local. Alternar entre links e resultados não repete a consulta. O botão de voltar retorna aos filtros. A busca em diários oficiais foi retirada do cliente e do servidor.
 
 ## Ciclo 14 · Lançamento oficial
 

@@ -1,3 +1,4 @@
+import { editorOrigin } from "./editor-origin.mjs";
 // Construct public URLs from allowed identifiers. No arbitrary proxy or redirects.
 export function publicJob(value) {
   if (typeof value !== "string" || value.length > 2048 || /[\s\\]/.test(value))
@@ -11,6 +12,17 @@ export function publicJob(value) {
   if (u.protocol !== "https:" || u.username || u.password || u.port) return;
   const { hostname: host, pathname: path } = u;
   let m;
+  if (
+    host === "www.joonow.com" &&
+    (m = path.match(
+      /^\/(?:pt-br\/vaga|en(?:-[a-z]{2})?\/job|es(?:-[a-z]{2})?\/empleo)\/[a-zA-Z0-9_%-]+-([a-zA-Z0-9]{6,48})\/?$/,
+    ))
+  )
+    return {
+      provider: "Joonow",
+      url: u.origin + path,
+      source: "https://www.joonow.com/api/v1/jobs/" + m[1],
+    };
   if (
     /^[a-z0-9][a-z0-9-]{0,61}\.gupy\.io$/.test(host) &&
     /^\/jobs\/\d{1,14}\/?$/.test(path)
@@ -140,7 +152,14 @@ function unpack(html) {
 }
 export function extractJob(provider, body) {
   let parts;
-  if (provider === "Greenhouse") {
+  if (provider === "Joonow") {
+    const obj = JSON.parse(body),
+      job = obj.data || obj;
+    parts = [
+      job.title,
+      job.descriptionText || job.description || job.descriptionHtml,
+    ];
+  } else if (provider === "Greenhouse") {
     const obj = JSON.parse(body);
     parts = [obj.title, obj.content];
   } else if (provider === "Lever") {
@@ -157,7 +176,7 @@ export function extractJob(provider, body) {
   if (text.length < 25 || text.length > 12000) throw new Error("description");
   return { title: (title || provider).slice(0, 150), text };
 }
-async function bounded(response, max) {
+export async function bounded(response, max) {
   if (
     !response.ok ||
     !response.body ||
@@ -184,7 +203,7 @@ export async function readPublicJob(link, signal, web = false) {
   const job = publicJob(link);
   if (!job) throw new Error("link");
   const reply = await fetch(
-    web ? "https://dobli.kavri.site/api/vaga" : job.source,
+    web ? editorOrigin + "/api/vaga" : job.source,
     {
       ...(web
         ? {
@@ -226,7 +245,7 @@ export async function jobEndpoint(req) {
     });
   if (
     req.method !== "POST" ||
-    (!mobile && origin !== "https://dobli.kavri.site")
+    (!mobile && origin !== editorOrigin)
   )
     return reply({}, 403);
   const controller = new AbortController();

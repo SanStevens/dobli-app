@@ -9,6 +9,28 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Dobli 5.13.5 · Oportunidades
+
+Em **Meu Dobli → Procurar emprego**, escolha o currículo e confirme a análise local. Quem ainda precisa criar ou completar o documento recebe orientação antes da busca. Escolha os cargos, a localização, o período e a modalidade. Toque em **Ver oportunidades** para abrir a página em tela cheia.
+
+- **Links de vagas** organiza posts, portais e páginas de empresas. Os links ficam prontos sem internet. Cada destino abre ao toque.
+- **Buscar no Dobli** permite revisar as fontes e confirmar a consulta onde houver cobertura. A busca em diários oficiais foi removida do aplicativo e do servidor.
+- **Voltar** preserva os cargos e filtros. **Fechar busca** encerra a sessão de pesquisa.
+
+## Dobli 5.13.4 · Links de vagas por localização
+
+Em **Meu Dobli → Procurar emprego**, confirme o currículo e escolha o cargo. Selecione o país e, se desejar, o estado e a cidade. Em **Links de vagas**, o Dobli agrupa as pesquisas por tipo de fonte e explica o que cada link abre. Troque de cargo no alto da página para atualizar os links sem acessar a rede.
+
+No Brasil, a lista de cidades depende da UF. **Todas as cidades** permite buscar no estado inteiro. No exterior, selecione a região quando disponível e digite a cidade se desejar. A busca opcional no Dobli começa com uma única fonte marcada e depende da cobertura da região. Consulte os [limites e testes da busca](docs/Dobli-Busca-de-Emprego.md).
+
+## Dobli 5.13.3 · Procurar emprego
+
+Entre em **Meu Dobli → Procurar emprego** ou use o botão no fluxo do currículo. O Dobli sugere cargos no próprio aparelho. Escolha um cargo ou ative **Busca avançada** para combinar até cinco. Confira o período, a modalidade, a região opcional e as fontes antes de pesquisar.
+
+A pessoa pode abrir vagas, buscar posts no LinkedIn e analisar um anúncio. O Dobli não envia o currículo aos buscadores nem faz candidaturas. A preparação funciona offline. Consultar oportunidades atuais exige internet.
+
+O [guia de busca](docs/Dobli-Busca-de-Emprego.md) detalha as fontes, as opções do servidor, os limites e o teste `npm run test:employment`. O histórico da validação com fontes reais está no guia da versão 5.13.5.
+
 ## Dobli 5.13.2 · Analisar vaga
 
 Em **Gerar meu Currículo → Confira seus dados**, toque em **Analisar vaga**. A janela do Dobli permite colar a descrição e comparar os trechos com o currículo, mesmo sem internet. Toque em um termo para ver onde ele aparece. Confira níveis, prazos e qualificações no anúncio. O resultado é uma ajuda de leitura e não prevê aprovação.
