@@ -1,0 +1,227 @@
+.jobOpen,
+.jobDialog .jobAsk,
+.jobDialog .jobOnline {
+  background: var(--t);
+  color: #086443;
+  border: 1px solid #c8e9da;
+}
+.jobDialog {
+  overscroll-behavior: contain;
+  padding: 0 20px 20px;
+  max-height: 92vh;
+  max-height: 92dvh;
+}
+.jobDialog .jobHead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--cream);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.jobHead h2 {
+  font-size: 21px;
+  flex: 1;
+  outline: none;
+  letter-spacing: -0.65px;
+}
+.jobHead > svg {
+  color: #087450;
+}
+.jobHead button {
+  width: 56px;
+  padding: 0;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.jobHead button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.jobContent,
+.jobContent #jobButtons,
+.jobContent .jobBlock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0;
+}
+.jobContent #jobStatus:empty,
+.jobContent #jobTip:empty,
+.jobContent #jobCount:empty {
+  display: none;
+}
+.jobContent label:not(.part) {
+  margin: 0;
+}
+.jobContent textarea {
+  min-height: 100px;
+  margin-bottom: 0;
+  border-color: #d9dfd6;
+  line-height: 1.5;
+}
+.jobContent #jobAd {
+  min-height: 174px;
+}
+.jobDialog .jobSpeech {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.jobSpeech .pose {
+  width: 24%;
+  max-width: 86px;
+  margin: 0;
+}
+.jobSpeech > div {
+  background: white;
+  border-radius: 24px 24px 24px 6px;
+  padding: 15px;
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+}
+.jobPrivacy {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.jobPrivacy svg {
+  width: 18px;
+  color: #087450;
+}
+.jobContent #jobGuide {
+  font-size: 14px;
+  color: var(--muted);
+}
+.jobContent #jobStatus {
+  color: #86381e;
+}
+.jobContent .jobOnline {
+  text-align: left;
+  justify-content: flex-start;
+}
+.jobOnline span {
+  min-width: 0;
+}
+.jobOnline small {
+  overflow-wrap: anywhere;
+}
+.jobContent .jobBlock {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: white;
+  gap: 8px;
+}
+.jobContent .jobMatch {
+  background: #effaf4;
+  border-color: #c3e9d6;
+}
+.jobContent h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 16px;
+}
+.jobContent h3 span {
+  color: #086443;
+  background: #dbf3e6;
+  border-radius: 16px;
+  padding: 3px 10px;
+}
+.jobContent ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.jobContent li + li {
+  margin-top: 8px;
+}
+.jobContent summary {
+  cursor: pointer;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  font: 700 15px Jakarta;
+  gap: 8px;
+  list-style: none;
+}
+.jobContent summary::-webkit-details-marker {
+  display: none;
+}
+.jobContent summary svg {
+  width: 18px;
+  color: #087450;
+  transition: transform 0.2s;
+}
+.jobContent details[open] > summary svg {
+  transform: rotate(90deg);
+}
+.jobPoint {
+  border-top: 1px solid #12211b16;
+}
+.jobContent details p,
+.jobContent .paperLabel small {
+  white-space: pre-line;
+}
+.jobContent details p {
+  margin: 4px 0 12px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.jobContent .jobPoint b {
+  display: block;
+  font-size: 14px;
+  color: #90432a;
+}
+.jobContent .jobActions {
+  display: flex;
+  gap: 8px;
+}
+.jobContent button {
+  min-width: 0;
+}
+.jobContent .primary {
+  color: var(--ink);
+  background: #0fa36b;
+}
+.jobContent #jobDraft[readonly] {
+  background: var(--t);
+}
+.jobContent [hidden] {
+  display: none;
+}
+@media (max-width: 360px) {
+  .jobDialog .jobHead {
+    gap: 6px;
+  }
+  .jobHead h2 {
+    font-size: 18px;
+  }
+  .jobSpeech > div {
+    padding: 12px;
+  }
+  .jobContent .jobActions {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.quiet) .jobContent {
+    animation: jobIn 0.19s ease-out;
+  }
+  @keyframes jobIn {
+    from {
+      opacity: 0.5;
+      transform: translateY(5px);
+    }
+  }
+}

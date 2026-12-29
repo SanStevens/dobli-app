@@ -149,7 +149,9 @@ try {
   await hit("cv");
   await open();
   await hit("details");
-  assert.equal(await p.inputValue("[data-field=contact]"), "1111");
+  const updatedContact = await p.inputValue("[data-field=contact]");
+  assert.equal(updatedContact, "(11) 11");
+  assert.equal(updatedContact.replace(/\D/g, ""), "1111");
   await hit("desk");
   await back();
   await hit("portfolio");

@@ -14,6 +14,13 @@ const font = (name) =>
   );
 mkdirSync("build/worker", { recursive: true });
 await build({
+  entryPoints: ["publication/editor.mjs"],
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+  outfile: "build/worker/editor.mjs",
+});
+await build({
   entryPoints: ["publication/worker.mjs"],
   bundle: true,
   minify: true,

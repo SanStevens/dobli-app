@@ -2,6 +2,7 @@
 
 **28 de dezembro de 2026**
 
+Os ciclos 13.1 e 13.2 estão disponíveis para testes locais na versão 5.13.2. A consulta de vagas pela web ainda depende de implantação e testes com os portais.
 O Ciclo 12.6 faz parte do editor 5.12.7, com as melhorias de formatação dos ciclos 12.3 e 12.4.
 O Ciclo 12.2 está em piloto web restrito. As pendências do Ciclo 11 e o painel administrativo permanecem em pausa. A edição local continua disponível sem conta ou conexão.
 
@@ -93,7 +94,7 @@ Na versão 5.9.0, **Responder tocando** cobre as 15 áreas do perfil. A busca lo
 
 Os campos ocultos do portfólio ficam fora da seleção. Ao aceitar, os trechos passam a fazer parte do resumo. Se decidir ocultar uma informação depois, revise também o resumo ou desmarque essa seção em **Escolher o que mostrar**. Nenhuma busca ou proposta pendente vai para o PDF, o site ou a sincronização.
 
-Para conferir offline, execute `npm run test:assistant`. O roteiro cobre as 100 atividades, a reabertura, a seleção em mais de uma área, o cancelamento e a exportação. Em celular físico, confira a posição do teclado, a rolagem de fichas longas e o botão de voltar.
+Para conferir offline, execute `npm run test:assistant`. O roteiro cobre as 130 atividades, a reabertura, a seleção em mais de uma área, o cancelamento e a exportação. Em celular físico, confira a posição do teclado, a rolagem de fichas longas e o botão de voltar.
 
 ### Revisão Dobli antes de compartilhar
 
@@ -157,6 +158,33 @@ A versão 5.12.7 preserva os 29 portfólios e acrescenta níveis compactos de ha
 
 Evoluir a escrita contextual, sugestões por vaga e organização de projetos. Priorizar processamento local e pedir aprovação para cada envio externo.
 
+### Ciclo 13.1 · Escrita local de experiências
+
+Na versão 5.13.1, o assistente oferece duas redações para cada uma das 130 atividades reconhecidas em 15 áreas. A busca guiada também encontra verbos como “agendar exames”. A pessoa pode trocar a redação mantendo a apresentação em tópicos ou em frase. A ficha de experiência oferece a mesma alternativa em **Melhorar meu texto**. Editar protege a versão manual de novas trocas.
+
+O rascunho conserva a proposta pendente sem aplicá-la ao documento. Negativas, períodos invertidos e relatos parcialmente reconhecidos passam pela revisão sem virar novas atribuições. O assistente funciona offline. O Ciclo 13.2 aproveita esse vocabulário para comparar o currículo com uma vaga.
+
+Para validar, execute `npm run test:writing`, `npm run test:assistant` e `npm run test:records`. Confira também em um celular físico com o teclado aberto.
+
+1. Digite “trabalhava numa loja recebia mercadoria atendia cliente e ajudava no caixa”.
+2. Toque em **Ver sugestão**, **Em tópicos** e **Outra sugestão**. Confira se o texto descreve apoio ao caixa.
+3. Aguarde o indicador de salvamento, feche e reabra o rascunho. A proposta deve continuar em tópicos e aguardando aprovação.
+4. Edite a proposta e escolha **Manter original**. Confira se o documento recebeu o relato original.
+5. Repita com “não operava o caixa” e confira se a negativa foi preservada.
+
+### Ciclo 13.2 · Análise de vaga e revisão do resumo
+
+A única entrada é **Analisar vaga**, na etapa **Confira seus dados** do currículo. A tela inicial e o portfólio permanecem iguais. O assistente usa regras locais, considera apenas o currículo em edição e não atribui notas de compatibilidade.
+
+1. Desconecte a rede e cole uma descrição de até 12 mil caracteres. Verifique os requisitos, diferenciais e atividades. Abra um termo para comparar os trechos. Faça o teste com Excel básico no currículo e avançado na vaga.
+2. Em **Treinar entrevista**, responda e peça uma dica. A resposta não entra no currículo. Em **Adaptar meu resumo**, os trechos começam desmarcados. Compare a sugestão com o original, edite e cancele. Aceite uma segunda proposta e teste **Desfazer** e **Refazer**.
+3. Cole dois links sem conexão e depois reconecte. A consulta só deve começar ao tocar na vaga desejada. Confira o texto encontrado, cancele uma segunda busca e teste um link indisponível. Cole a descrição quando o portal não permitir a leitura.
+4. Confirme em Android e iPhone físicos a rolagem, o teclado e a retomada. Teste com anúncios públicos ativos após autorização para implantar o serviço.
+
+A consulta envia apenas o endereço canônico escolhido, sem os parâmetros de campanha. O editor web usa `POST /api/vaga` e o WebView do aplicativo usa o mesmo serviço em `dobli.kavri.site`. O HTML local consulta o portal diretamente e fica sujeito às permissões do navegador. O serviço aceita rotas públicas específicas, sem credenciais ou redirecionamentos. Ele lê texto estruturado ou dados públicos da vaga. A etapa de comparação continua no dispositivo.
+
+Para empacotar a versão web, use `DOBLI_PUBLICATION_STAGE=enabled node build.mjs` e `node publication/build.mjs`. O arquivo `build/worker/editor.mjs` inclui o leitor de vagas. A compilação não implanta o serviço. O teste de integração usa respostas simuladas dos portais. A verificação com links reais ainda está pendente.
+
 ## Ciclo 14 · Lançamento oficial
 
 Preparar Android e iOS assinados, testes com convidados, política de privacidade, termos, monitoramento e materiais das lojas.
@@ -167,7 +195,7 @@ A numeração das etapas abaixo pertence ao plano técnico inicial. A sequência
 
 ### Etapa 07 · Assistente de escrita
 
-O assistente de escrita funciona no aparelho com regras locais. A pessoa pode escrever livremente ou escolher entre 100 atividades em 15 áreas, incluindo Saúde, Direito e Pesquisa e marketing, e um atalho com as mais usadas. Local e período são opcionais. Com duas atividades reconhecidas, é possível comparar a frase e os tópicos antes de escolher. A pessoa pode aceitar, editar ou manter o texto original. Uma nova experiência começa sem as escolhas anteriores.
+O assistente de escrita funciona no aparelho com regras locais. A pessoa pode escrever livremente ou escolher entre 130 atividades em 15 áreas, incluindo Saúde, Direito e Pesquisa e marketing, e um atalho com as mais usadas. Local e período são opcionais. Com duas atividades reconhecidas, é possível comparar a frase e os tópicos antes de escolher. A pessoa pode aceitar, editar ou manter o texto original. Uma nova experiência começa sem as escolhas anteriores.
 
 Para testar, abra **Gerar meu Currículo → Responder tocando → Beleza**. Marque duas atividades, toque em **Ver sugestão** e escolha **Em tópicos**. Feche o editor depois de salvar. Reabra o rascunho e confira se a proposta ainda aguarda aprovação. No portfólio, entre pela opção de escrever e escolha **Responder tocando**.
 
@@ -194,7 +222,7 @@ Os ajustes por modelo e versão, a navegação entre folhas, o tamanho do texto 
 | Etapa | Estado e próxima decisão | Como validar |
 |---|---|---|
 | 06 · Conta e backup | Projeto Supabase ativo em São Paulo. Cadastro, login e cópias manuais implementados. Confirmação, recuperação por código e login social implementados no editor. Faltam homologação e configuração externa dos provedores. | Usar duas contas de teste e dois aparelhos. Confirmar isolamento, exclusão e restauração. Validar conflitos e retomada offline em aparelhos físicos. |
-| 07 · Assistente de escrita | Escrita guiada e revisão local disponíveis. A versão em teste inclui 100 atividades e um resumo com seleção de trechos. IA externa fica para uma etapa futura, com controle de custo e consentimento por envio. | Testar profissões, datas e empresas ausentes. Rejeitar qualquer fato novo. Manter Aceitar e Editar. |
+| 07 · Assistente de escrita | Escrita guiada e revisão local disponíveis. A versão em teste inclui 130 atividades e um resumo com seleção de trechos. IA externa fica para uma etapa futura, com controle de custo e consentimento por envio. | Testar profissões, datas e empresas ausentes. Rejeitar qualquer fato novo. Manter Aceitar e Editar. |
 | 08 · Sites públicos | Prévia local e piloto web restrito no Ciclo 12.2. | Testar prévia, aprovação, publicação, remoção e expiração em ambiente separado. |
 | 09 · Catálogo contínuo | Painel com cadastro, consulta de permissão e revisão separada do site e do PDF. Primeira conta editorial autorizada. Comparar cada nova referência e registrar o que foi adaptado. Preservar os identificadores existentes. | Manter versões anteriores do renderizador quando houver mudanças incompatíveis. Validar textos extensos e impressão em A4. |
 | 10 · Qualidade e privacidade | Testes automatizados locais. Validar em Android e iPhone físicos. Sentry opcional no editor com evento de teste confirmado. Validar envio direto no celular e cobertura nativa. | Verificar falta de espaço, interrupções durante importação, leitores de tela e redução de movimento. Medir tempo para abrir, editar e trocar de modelo. |

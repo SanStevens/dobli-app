@@ -1,7 +1,10 @@
 // Only serve the standalone editor on its own origin. The admin bundle is excluded.
+import { jobEndpoint } from "./job-source.mjs";
 export default {
   async fetch(request, env) {
     const u = new URL(request.url);
+    if (u.origin === "https://dobli.kavri.site" && u.pathname === "/api/vaga")
+      return jobEndpoint(request);
     if (
       u.hostname !== "dobli.kavri.site" ||
       u.protocol !== "https:" ||
@@ -33,7 +36,7 @@ export default {
     );
     headers.set("Cache-Control", "no-cache");
     headers.set("X-Robots-Tag", "noindex, nofollow");
-    headers.set("X-Dobli-Version", "5.12.7");
+    headers.set("X-Dobli-Version", "5.13.2");
     if (request.method === "HEAD") return new Response(null, { headers });
     const stream = new TransformStream();
     const send = async () => {

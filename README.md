@@ -9,6 +9,24 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Dobli 5.13.2 · Analisar vaga
+
+Em **Gerar meu Currículo → Confira seus dados**, toque em **Analisar vaga**. A janela do Dobli permite colar a descrição e comparar os trechos com o currículo, mesmo sem internet. Toque em um termo para ver onde ele aparece. Confira níveis, prazos e qualificações no anúncio. O resultado é uma ajuda de leitura e não prevê aprovação.
+
+Com conexão, cole até cinco links de anúncios públicos compatíveis da Gupy, Vagas.com.br, Greenhouse ou Lever. Escolha um para consultar e confira o texto recebido. Se o site bloquear o acesso ou exigir login, cole a descrição. O HTML avulso depende da permissão de leitura do portal. A edição web e o aplicativo usam o serviço do Dobli após a implantação.
+
+**Treinar entrevista** faz perguntas com base na vaga e dá dicas sobre as respostas. Em **Adaptar meu resumo**, escolha trechos, escreva o que deseja acrescentar e revise a proposta. Apenas **Aceitar** troca o resumo deste documento. A descrição, os links e o treino ficam fora do rascunho. Fechar a janela descarta a sessão.
+
+O teste `npm run test:vacancy` cobre o funcionamento offline e as consultas com respostas simuladas. Veja o [roteiro de validação](docs/Dobli-Roadmap.md).
+
+## Dobli 5.13.1 · Assistente de escrita local
+
+No currículo, escolha **Escrever simples** ou **Responder tocando**. No portfólio, comece por **Escrever do meu jeito**. Toque em **Ver sugestão**. Quando o Dobli reconhecer o relato completo, use **Outra sugestão** para comparar duas formas de dizer o mesmo. A partir de duas atividades diferentes, você também pode alternar entre **Em frase** e **Em tópicos**.
+
+“Recebia mercadoria e ajudava no caixa” pode virar “Recebimento de mercadorias e apoio nas operações de caixa.” A outra opção é “Receber mercadorias e auxiliar nas operações de caixa.” O Dobli distingue prestar apoio de operar o caixa.
+
+O assistente funciona por regras no aparelho. Reconhece 130 atividades em 15 áreas. Quando não consegue organizar o relato inteiro, preserva as palavras e pode ajustar a inicial e a pontuação. Confira o resultado e escolha **Aceitar**, **Editar** ou **Manter original**. Guardar a versão escolhida na biblioteca continua opcional.
+
 ## Dobli 5.12.7 · Níveis de habilidade e idioma
 
 Em **Adicionar habilidade** ou **Adicionar idioma**, toque na barra que representa seu nível. Toque de novo para retirar a seleção. O nível é opcional. O editor mantém a escala interna dos registros antigos e mostra seu significado por extenso.
@@ -178,7 +196,7 @@ Abra **Gerar meu Currículo → Escrever simples → Informar empresa e cargo**.
 
 ## Assistente de escrita
 
-Escolha **Responder tocando** para montar uma experiência com 100 atividades de 15 áreas. Compare a versão em frase e em tópicos, edite ou mantenha seu texto. O assistente usa regras no aparelho e funciona sem conexão. Veja o [roteiro da etapa 07](docs/Dobli-Roadmap.md) e rode `npm run test:writing` com `CHROMIUM` apontando para o navegador.
+Escolha **Responder tocando** para montar uma experiência com 130 atividades de 15 áreas. Compare a versão em frase e em tópicos, edite ou mantenha seu texto. O assistente usa regras no aparelho e funciona sem conexão. Veja o [roteiro da etapa 07](docs/Dobli-Roadmap.md) e rode `npm run test:writing` com `CHROMIUM` apontando para o navegador.
 
 <p>
 <img src="docs/atividades.png" width="215" alt="Seleção de atividades de beleza no currículo">

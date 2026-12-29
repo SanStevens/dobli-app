@@ -57,7 +57,7 @@ dialog header button{min-width:56px;padding:8px}
 @media(prefers-reduced-motion:reduce){section button{transition:none}section button:hover{transform:none}}
 </style>
 <main>
-<nav><strong>dobli</strong><span>Galeria offline · 5.12.7</span></nav>
+<nav><strong>dobli</strong><span>Galeria offline · 5.13.2</span></nav>
 <h1>Habilidades e idiomas</h1>
 <p>Veja os níveis em ${rows.length} modelos com o mesmo currículo fictício. Toque na folha para abrir e mais uma vez para ampliar.</p>
 <form>

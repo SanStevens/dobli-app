@@ -154,6 +154,19 @@ try {
   assert.match(await p.innerText("dialog [role=alert]"), /antes/);
   await fill("end", "2024");
   await p.click("[data-suggest]");
+  await p.click("[data-other]");
+  assert.equal(
+    await p.inputValue(".recordSuggestion textarea"),
+    "Atender clientes e organizar produtos.",
+  );
+  assert.equal(
+    await p.inputValue("dialog [name=description]"),
+    "atendia clientes e organizava produtos",
+  );
+  await p.click("[data-other]");
+  await p.click("[data-edit]");
+  assert.ok(await p.locator("[data-other]").isHidden());
+  assert.ok(await p.locator("[data-suggest]").isDisabled());
   await p.click("dialog .primary");
   assert.match(await p.innerText("dialog [role=alert]"), /Aceite/);
   await p.click("[data-accept]");

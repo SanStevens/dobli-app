@@ -16,7 +16,7 @@ import {
 import { esc } from "./site";
 import { ask, celebrate } from "./feedback";
 import { paperCheck } from "./paper-check";
-import { suggest } from "./writing.mjs";
+import { suggest, formats, wording, reviewNote } from "./writing.mjs";
 import {
   kinds,
   recordsFor,
@@ -100,8 +100,9 @@ function form(key, old, portfolio, profile, existing, seed) {
       (kind.description
         ? `<label>${kind.description}<textarea name="description" rows="3" placeholder="Escreva do seu jeito">${esc(value.description)}</textarea></label>
     <button type="button" data-suggest>${icon(Sparkles)}Melhorar meu texto</button>
-    <section class="recordSuggestion" hidden><b>Minha sugestão</b><textarea aria-label="Texto sugerido" readonly></textarea>
+    <section class="recordSuggestion" hidden><b>Minha sugestão</b><small data-review-note></small><textarea aria-label="Texto sugerido" readonly></textarea>
     <div><button type="button" data-accept>${icon(Check)}Aceitar</button><button type="button" data-edit>${icon(PenLine)}Editar</button></div>
+    <button type="button" data-other hidden>${icon(Sparkles)}Outra sugestão</button>
     <button type="button" data-original>Manter original</button></section>`
         : "") +
       (kind.level
@@ -156,8 +157,10 @@ function form(key, old, portfolio, profile, existing, seed) {
     };
     $("[data-close]").onclick = () => d.close();
     d.oninput = (e) => {
-      if (e.target === field("description") && suggestion)
+      if (e.target === field("description") && suggestion) {
         suggestion.hidden = true;
+        $("[data-suggest]").disabled = false;
+      }
       preview();
     };
     for (const button of d.querySelectorAll("[data-level]")) {
@@ -178,12 +181,33 @@ function form(key, old, portfolio, profile, existing, seed) {
             "Conte o que você fazia para receber uma sugestão.";
           return;
         }
-        proposal.value = suggest(original.value);
+        const choices = formats(original.value);
+        proposal.value = choices?.sentence || suggest(original.value);
+        $("[data-review-note]").textContent = reviewNote(
+          choices,
+          original.value,
+          proposal.value,
+        );
+        $("[data-other]").hidden = !choices?.actions;
         proposal.readOnly = true;
+        $("[data-suggest]").disabled = true;
         suggestion.hidden = false;
         suggestion.scrollIntoView({ block: "nearest" });
       };
+      $("[data-other]").onclick = () => {
+        const changed = wording(
+          formats(original.value),
+          proposal.value,
+          "other",
+        );
+        if (!changed || !proposal.readOnly) return;
+        proposal.value = changed;
+        proposal.scrollTop = 0;
+      };
       $("[data-edit]").onclick = () => {
+        $("[data-review-note]").textContent =
+          "Confira sua versão antes de aceitar.";
+        $("[data-other]").hidden = true;
         proposal.readOnly = false;
         proposal.focus();
       };
@@ -196,10 +220,14 @@ function form(key, old, portfolio, profile, existing, seed) {
         original.dispatchEvent(new Event("refreshHelp"));
         celebrate(icon(Check), false, d);
         suggestion.hidden = true;
+        $("[data-suggest]").disabled = false;
+        error.textContent = "";
         preview();
       };
       $("[data-original]").onclick = () => {
         suggestion.hidden = true;
+        $("[data-suggest]").disabled = false;
+        error.textContent = "";
         preview();
       };
     }

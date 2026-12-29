@@ -2,16 +2,89 @@ import { PDFDocument } from "pdf-lib";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { pathToFileURL } from "node:url";
-import { formats, groups, guided, structure, suggest } from "./src/writing.mjs";
+import {
+  formats,
+  groups,
+  guided,
+  structure,
+  suggest,
+  findActivities,
+  wording,
+} from "./src/writing.mjs";
 import { extract, reviewItems } from "./src/text.mjs";
 
 const all = new Set(groups.flatMap((g) => g.items));
-assert.equal(all.size, 100);
+assert.equal(all.size, 130);
 for (const item of all) {
   assert.equal(structure(item), item + ".");
-  assert.equal(guided("", [item], "").sentence, item + ".");
+  const choices = guided("", [item], "");
+  assert.equal(choices.sentence, item + ".");
+  assert.ok(choices.actions);
+  assert.notEqual(choices.actions, choices.sentence);
+  assert.equal(wording(choices, choices.sentence, "other"), choices.actions);
+  assert.equal(wording(choices, choices.actions, "other"), choices.sentence);
+  assert.ok(findActivities(choices.actions.slice(0, -1)).includes(item));
+  assert.equal(formats(item).actions, choices.actions);
+}
+const report =
+  "trabalhava numa loja recebia mercadoria atendia cliente e ajudava no caixa";
+const options = formats(report);
+assert.equal(
+  options.list,
+  "Loja\n• Recebimento de mercadorias\n• Atendimento ao cliente\n• Apoio nas operações de caixa",
+);
+assert.equal(
+  options.actionList,
+  "Loja\n• Receber mercadorias\n• Atender clientes\n• Auxiliar nas operações de caixa",
+);
+assert.equal(wording(options, options.list, "other"), options.actionList);
+assert.equal(wording(options, options.actions, "list"), options.actionList);
+assert.equal(wording(options, options.actionList, "sentence"), options.actions);
+assert.equal(wording(options, "Minha versão", "other"), undefined);
+assert.equal(
+  suggest(
+    "trabalhei numa loja atendia cliente organizava produto e mexia no caixa",
+  ),
+  "Atendimento ao cliente, organização de produtos e operação de caixa em estabelecimento comercial.",
+);
+for (const phrase of [
+  "eu trabalhei por 2 anos e 3 meses numa loja, atendia cliente e também ajudava no caixa",
+  "trabalhei numa loja por 2 anos e 3 meses, atendia cliente e eu ajudava no caixa",
+  "trabalhei numa loja\n• atendia cliente\n• ajudava no caixa durante 2 anos e 3 meses",
+])
+  assert.equal(
+    formats(phrase)?.actionList,
+    "Loja · 2 anos e 3 meses\n• Atender clientes\n• Auxiliar nas operações de caixa",
+  );
+for (const phrase of [
+  "Trabalhei na loja Maria atendia clientes",
+  "atendia clientes e tinha outras funções",
+  "Trabalhei na loja Azul Atendia Clientes, organizava produtos",
+  "Trabalhei na loja. Ela fazia vendas.",
+  "eu pretendo trabalhar na loja",
+  "atendia clientes de 2025 a 2020",
+  "atendia clientes por 0 meses",
+  "trabalhei 2 anos numa loja atendia clientes por 3 meses",
+  "atendia clientes e nunca operava o caixa",
+  "ajudava no caixa?",
+  "atendia clientes teste@example.com",
+]) {
+  assert.equal(formats(phrase), undefined);
+  assert.equal(suggest(phrase), phrase);
 }
 assert.equal(guided("Loja Sol", [], "12 anos"), undefined);
+assert.equal(
+  formats("Trabalhei na loja Atendia Clientes, organizava produtos").actionList,
+  "Loja\n• Atender clientes\n• Organizar produtos",
+);
+assert.equal(
+  formats("trabalhei na loja Horizonte onde eu atendia clientes").actions,
+  "Loja Horizonte\nAtender clientes.",
+);
+assert.equal(
+  formats("trabalhei no salão fazia unhas em gel").actions,
+  "Salão\nAplicar unhas em gel.",
+);
 assert.equal(
   suggest(
     "trabalhei numa loja atendendo cliente e mexendo no caixa por 2 anos",
@@ -93,7 +166,7 @@ assert.deepEqual(
   }).map((t) => t.key),
   ["contact", "courses"],
 );
-console.log("100 atividades, datas, negações, autoria e campos opcionais OK");
+console.log("130 atividades, datas, negações, autoria e campos opcionais OK");
 const oldCV = extract(
   "Currículo\nAna Souza\nCargo: Atendente\nCidade: Recife\nExperiência profissional\nLoja da Praça\n2025 - 2023\nFormação acadêmica: Ensino médio\nCursos: Vendas\nCertificados\nAtendimento\nIdiomas: Português",
 );
@@ -236,6 +309,20 @@ try {
     "Sugestão do Dobli" + expected,
   );
   await fit();
+  const alternative =
+    "Salão Horizonte · 2023 a 2025\n• Cuidar das unhas\n• Fazer esmaltação\n• Agendar horários";
+  await hit("wording:other");
+  assert.equal(
+    await p.textContent(".panel.suggest"),
+    "Sugestão do Dobli" + alternative,
+  );
+  await hit("wording:sentence");
+  assert.match(
+    await p.textContent(".panel.suggest"),
+    /Cuidar das unhas, fazer esmaltação e agendar horários/,
+  );
+  await hit("wording:list");
+  await fit();
   await capture("suggest");
   await p.close();
   await launch();
@@ -243,6 +330,11 @@ try {
   await hit("cv");
   await p.locator('[data-action^="open:"]').first().click();
   await goStep("suggest");
+  assert.equal(
+    await p.textContent(".panel.suggest"),
+    "Sugestão do Dobli" + alternative,
+  );
+  await hit("wording:other");
   assert.equal(
     await p.textContent(".panel.suggest"),
     "Sugestão do Dobli" + expected,
@@ -284,6 +376,8 @@ try {
   assert.equal(await p.inputValue("#raw"), input);
   await hit("suggest");
   assert.equal(await p.locator(".writingModes").count(), 0);
+  assert.equal(await p.locator(".anotherDraft").count(), 0);
+  assert.match(await p.innerText("main"), /Mantive seu texto/);
   await hit("edit");
   await p.fill("#proposal", "");
   await hit("original");
@@ -323,6 +417,11 @@ try {
   await p.fill("#raw", "criava sites e editava videos");
   await hit("suggest");
   await hit("wording:list");
+  await hit("wording:other");
+  assert.equal(
+    await p.textContent(".panel.suggest"),
+    "Sugestão do Dobli• Criar sites\n• Editar vídeos",
+  );
   await capture("portfolio");
   await fit();
   await hit("edit");

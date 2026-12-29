@@ -44,6 +44,8 @@ import {
   inspectPDF,
 } from "./format";
 import { Settings, Sparkles, FileCheck2 } from "lucide";
+import { reviewVacancy } from "./vacancy-dialog";
+import jobStyle from "./vacancy.css";
 import { reviewSummary } from "./summary-dialog";
 import { paperCheck } from "./paper-check";
 import { createEditor, editorSteps } from "./editor";
@@ -64,6 +66,8 @@ import {
   groups as activityGroups,
   guided,
   formats,
+  wording,
+  reviewNote,
   findActivities,
   groupIndex,
 } from "./writing.mjs";
@@ -136,6 +140,7 @@ style.textContent =
   reviewStyle +
   explorerStyle +
   fieldStyle +
+  jobStyle +
   `main[data-screen=start],.previewLoad{--fold:url("${fold}")}`;
 document.head.append(style);
 const svg = (i) => createElement(i).outerHTML;
@@ -1569,13 +1574,8 @@ function variations() {
     ? picked
     : formats(editor.raw);
 }
-function formatChoices() {
-  const choices = variations();
-  if (
-    !choices?.list ||
-    ![choices.sentence, choices.list].includes(editor.proposal)
-  )
-    return "";
+function formatChoices(choices) {
+  if (!choices?.list || !wording(choices, editor.proposal)) return "";
   return (
     '<div class="writingModes" role="group" aria-label="Formato da sugestão">' +
     [
@@ -1587,7 +1587,7 @@ function formatChoices() {
           '<button type="button" data-action="wording:' +
           value +
           '" aria-pressed="' +
-          (editor.proposal === choices[value]) +
+          (editor.proposal === wording(choices, editor.proposal, value)) +
           '">' +
           label +
           "</button>",
@@ -2008,32 +2008,36 @@ function render() {
       field("duration", "Por quanto tempo? (opcional)", "Ex.: 2 anos") +
       next("suggest", "Ver sugestão");
   } else if (editor.step === "suggest") {
+    const choices = variations();
+    const canSwitch = wording(choices, editor.proposal, "other");
     s +=
       title("Olha como ficou") +
       '<div class="panel"><small>Você escreveu</small>' +
       rich(editor.raw, esc) +
       "</div>" +
-      formatChoices() +
+      formatChoices(choices) +
       '<div class="panel suggest" aria-live="polite"><b>Sugestão do Dobli</b>' +
       rich(editor.proposal, esc) +
-      "</div><p>" +
-      (editor.proposal === editor.raw
-        ? "Mantive suas palavras. Se quiser, toque em Editar."
-        : "Confira se tudo corresponde ao que você fez.") +
+      "</div>" +
+      (canSwitch
+        ? btn("wording:other", svg(Sparkles) + "Outra sugestão", "anotherDraft")
+        : "") +
+      "<p>" +
+      reviewNote(choices, editor.raw, editor.proposal) +
       "</p>" +
       rememberText +
       '<div class="row buttons">' +
       next("accept", svg(Check) + "Aceitar") +
       btn("edit", svg(PenLine) + "Editar") +
       "</div>" +
-      btn("original", "Usar meu texto original");
+      btn("original", "Manter original");
   } else if (editor.step === "edit") {
     s +=
       title("Ajuste o texto") +
       inputText("proposal", editor.proposal, "Sua experiência") +
       rememberText +
       next("accept", "Aceitar minha versão") +
-      btn("original", "Usar meu texto original");
+      btn("original", "Manter original");
   } else if (editor.step === "profile") {
     s =
       top(2) +
@@ -2065,6 +2069,9 @@ function render() {
       title("Confira seus dados") +
       "<p>Campos vazios ficam fora do documento.</p>" +
       goalCard() +
+      (editor.portfolio
+        ? ""
+        : btn("analyzeJob", svg(BriefcaseBusiness) + "Analisar vaga", "jobOpen")) +
       field("email", "E-mail") +
       field("contact", "Telefone ou WhatsApp") +
       field("city", "Cidade") +
@@ -3066,9 +3073,10 @@ root.onchange = (e) => {
 async function act(action) {
   const [a, v] = action.split(":");
   if (switching || publishing) return;
-  if (a === "buildSummary" && editor.step === "details") {
+  const job = a === "analyzeJob" && !editor.portfolio;
+  if ((a === "buildSummary" || job) && editor.step === "details") {
     const rev = revision;
-    const result = await reviewSummary(editor);
+    const result = await (job ? reviewVacancy(editor) : reviewSummary(editor));
     if (!result || rev !== revision || result === editor.data.bio) return;
     editor.data.bio = result;
     const field = root.querySelector('[data-field="bio"]');
@@ -3583,13 +3591,11 @@ async function act(action) {
   }
   if (a === "wording") {
     const choices = variations();
-    if (
-      !choices?.list ||
-      !["sentence", "list"].includes(v) ||
-      editor.proposal === choices[v]
-    )
+    if (editor.step !== "suggest" || !["sentence", "list", "other"].includes(v))
       return;
-    editor.proposal = choices[v];
+    const changed = wording(choices, editor.proposal, v);
+    if (!changed || changed === editor.proposal) return;
+    editor.proposal = changed;
     const card = root.querySelector(".panel.suggest");
     card.replaceChildren(
       card.querySelector("b"),
@@ -3598,7 +3604,13 @@ async function act(action) {
     for (const button of root.querySelectorAll(".writingModes button"))
       button.setAttribute(
         "aria-pressed",
-        String(button.dataset.action === action),
+        String(
+          wording(
+            choices,
+            editor.proposal,
+            button.dataset.action.split(":")[1],
+          ) === editor.proposal,
+        ),
       );
     checkpoint();
     updateTravel();

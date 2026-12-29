@@ -1898,6 +1898,15 @@ main[data-screen="suggest"] .panel {
 main[data-screen="suggest"] .suggest {
   background: var(--t);
 }
+main[data-screen="suggest"] .anotherDraft {
+  background: white;
+  border: 1px solid var(--line);
+  color: #086443;
+  min-height: 56px;
+  gap: 8px;
+}
+main.p[data-screen="suggest"] .anotherDraft { color: #913b28; }
+.recordSuggestion [data-other][hidden]{display:none}
 main[data-screen="suggest"] .suggest b {
   color: #086443;
 }
