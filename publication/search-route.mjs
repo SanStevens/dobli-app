@@ -23,6 +23,46 @@ export async function searchEndpoint(req, env) {
     return reply({}, 403);
   try {
     const f = criteria(JSON.parse(await bounded(new Response(req.body), 2500)));
+    if (
+      env.SEARCH_LIMIT &&
+      !(
+        await env.SEARCH_LIMIT.limit({
+          key: req.headers.get("CF-Connecting-IP") || "guest",
+        })
+      ).success
+    )
+      return reply({}, 429);
+    if (req.headers.get("Accept") === "application/x-ndjson") {
+      const control = new AbortController();
+      const stop = () => control.abort();
+      req.signal.addEventListener("abort", stop, { once: true });
+      const headers = reply({}, 200).headers;
+      headers.set("Content-Type", "application/x-ndjson; charset=utf-8");
+      return new Response(
+        new ReadableStream({
+          async start(controller) {
+            const write = (msg) => {
+              if (!control.signal.aborted)
+                controller.enqueue(
+                  new TextEncoder().encode(JSON.stringify(msg) + "\n"),
+                );
+            };
+            try {
+              const [{ status, partial }, posts] = await Promise.all([
+                searchPublic(f, control.signal, env, (rows) => write({ rows })),
+                indexedPosts(f, control.signal, env, req),
+              ]);
+              write({ status, partial, posts });
+            } finally {
+              req.signal.removeEventListener("abort", stop);
+              if (!control.signal.aborted) controller.close();
+            }
+          },
+          cancel: stop,
+        }),
+        { headers },
+      );
+    }
     const [results, posts] = await Promise.all([
       searchPublic(f, req.signal, env),
       indexedPosts(f, req.signal, env, req),

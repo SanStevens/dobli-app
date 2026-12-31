@@ -65,6 +65,12 @@ export function inArea(location, filters) {
     .split(/\s*(?:[·,;|/()]|\s+[–-]\s+)\s*/u)
     .map((x) => normalized(x.replace(/\.$/, "")))
     .filter(Boolean);
+  if (region && country === "BR") {
+    const codes = parts.filter((p) =>
+      Object.hasOwn(regions.BR[1], p.toUpperCase()),
+    );
+    if (codes.length && !codes.includes(normalized(region))) return false;
+  }
   if (region) {
     const idx = parts
       .reverse()

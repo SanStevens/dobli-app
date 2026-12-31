@@ -55,7 +55,7 @@ export default {
     );
     headers.set("Cache-Control", "no-cache");
     headers.set("X-Robots-Tag", "noindex, nofollow");
-    headers.set("X-Dobli-Version", "5.13.5");
+    headers.set("X-Dobli-Version", "5.13.6");
     if (request.method === "HEAD") return new Response(null, { headers });
     const stream = new TransformStream();
     const send = async () => {

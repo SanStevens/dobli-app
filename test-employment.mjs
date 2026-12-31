@@ -53,7 +53,7 @@ for (const bad of [
   { roles: Array(6).fill("Analista") },
   { roles: ["Ana@exemplo.com"] },
   { place: "11911116666" },
-  { days: 15 },
+  { days: 16 },
   { mode: "empresa" },
 ])
   assert.throws(() => criteria({ ...filters, ...bad }));

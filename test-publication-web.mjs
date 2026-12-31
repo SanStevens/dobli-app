@@ -16,7 +16,7 @@ const app = await editor.fetch(new Request("https://dobli.kavri.site/"), {
   ASSETS: { fetch: (r) => new Response(chunks.get(new URL(r.url).pathname)) },
 });
 assert.equal(app.status, 200);
-assert.equal(app.headers.get("X-Dobli-Version"), "5.13.5");
+assert.equal(app.headers.get("X-Dobli-Version"), "5.13.6");
 assert.deepEqual(Buffer.from(await app.arrayBuffer()), html);
 assert.equal(
   (await editor.fetch(new Request("https://dobli.kavri.site/admin.html"), {}))

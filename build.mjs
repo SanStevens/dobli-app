@@ -23,6 +23,7 @@ const factory =
   "\nreturn printAPI;}\n";
 // Include offline notices with the data used by the local field helpers.
 const fieldNotices = [
+  fs.readFileSync("docs/municipios-LICENSE.txt", "utf8"),
   fs.readFileSync("docs/iso-codes.txt", "utf8"),
   "estados-cidades · MIT · Airton Espindola",
   "libphonenumber-js",
@@ -109,7 +110,10 @@ for (const entry of webPublish || host ? ["app"] : ["app", "admin"]) {
   fs.mkdirSync("build", { recursive: true });
   if (host) {
     fs.mkdirSync("build/preview", { recursive: true });
-    fs.writeFileSync("build/preview/index.html", html.replace("<title>Dobli", "<title>Dobli · Teste 5.13.5"));
+    fs.writeFileSync(
+      "build/preview/index.html",
+      html.replace("<title>Dobli", "<title>Dobli · Teste 5.13.6"),
+    );
     continue;
   }
   if (webPublish) {

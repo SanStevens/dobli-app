@@ -9,6 +9,7 @@ const empty = () => ({
   files: [],
   texts: [],
   status: "loading",
+  employment: {},
   favorites: [],
   recent: [],
   quiet: false,
@@ -67,6 +68,7 @@ export async function init(scope = "") {
       profile: rows.find((x) => x.kind === "profile") || null,
       files: rows.filter((x) => x.kind === "file"),
       texts: rows.filter((x) => x.kind === "text"),
+      employment: prefs?.employment || {},
       favorites: prefs?.favorites || [],
       recent: prefs?.recent || [],
       quiet: !!prefs?.quiet,
@@ -320,6 +322,7 @@ export function preference(patch) {
       update(
         Object.fromEntries(
           [
+            "employment",
             "favorites",
             "recent",
             "quiet",

@@ -124,3 +124,91 @@ html.large .findWork .findGrid {
     background: #effaf4;
   }
 }
+.findWork .rangeBlock,
+.findWork .moreFilters[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.findWork .rangeBlock label,
+.findWork .moreFilters summary,
+.findWork .oppResults label {
+  font: 700 15px Jakarta;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.findWork .moreFilters summary {
+  align-items: center;
+  min-height: 56px;
+  cursor: pointer;
+}
+.findWork .rangeBlock select,
+.findWork .rangeBlock input,
+.findWork .oppResults select,
+.findWork .oppSummary select {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px;
+  border: 1px solid #bddccb;
+  border-radius: 16px;
+  background: white;
+  color: #12211b;
+  font: 500 16px Inter;
+}
+.findWork .rangeBlock button {
+  min-height: 56px;
+  border: 1px solid var(--line);
+}
+.findWork #jobShelf,
+.findWork .oppFit {
+  gap: 10px;
+  padding-block: 6px;
+}
+.findWork .oppGeo {
+  font: 600 14px Inter;
+  color: #086443;
+}
+.findWork .localActions button {
+  background: #e6f6ee;
+  font-size: 14px;
+  color: #075d42;
+}
+.findWork .localActions button[aria-pressed="true"] {
+  background: #08724f;
+  color: white;
+}
+.findWork .oppFit summary {
+  font-size: 15px;
+}
+.findWork .oppFit p,
+.findWork #partialList p {
+  font: 400 14px/1.5 Inter;
+  overflow-wrap: anywhere;
+}
+.findWork .oppSummary span {
+  overflow-wrap: anywhere;
+}
+.findWork .oppSummary span svg {
+  flex: none;
+}
+.findWork .moreFilters summary {
+  display: flex;
+  justify-content: space-between;
+}
+.findWork .moreFilters summary svg,
+.findWork .rangeBlock summary svg {
+  width: 20px;
+  color: #08724f;
+}
+.findWork .moreFilters[open] summary svg,
+.findWork .rangeBlock details[open] summary svg {
+  transform: rotate(180deg);
+}
+.findWork .rangeBlock button,
+.findWork .oppActions button {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

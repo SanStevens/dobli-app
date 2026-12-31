@@ -17,6 +17,9 @@ import {
   Users,
   Landmark,
   Link2,
+  Bookmark,
+  EyeOff,
+  Eye,
   Plus,
   RefreshCw,
   FileText,
@@ -33,6 +36,9 @@ import {
   publicPost,
   stamp,
 } from "./policy.mjs";
+import { state, preference } from "../library";
+import { areaSummary, linkChoices } from "./range.mjs";
+import { salaryText, refine, enrich, sequence, groups } from "./refine.mjs";
 import { areaLabel } from "./geography.mjs";
 import { orderResults } from "./profile.mjs";
 import { linkedInPosts, moreSearches } from "./search-links.mjs";
@@ -66,17 +72,37 @@ function openLink(url) {
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 
-function jobCard(r, i) {
+const local = () => state().employment || {};
+const saved = () => local().stars || [];
+const starred = (r) => saved().some((s) => s.url === r.url);
+const labels = {
+  city: "Na cidade",
+  near: "Na região ampliada",
+  area: "Na região",
+  remote: "Remota",
+  unknown: "Local a confirmar",
+};
+function jobCard(r, i, seen) {
   const credit =
     r.id === "jobs"
       ? button("credit-" + i, "Vagas via Joonow", ArrowUpRight, "oppCredit")
       : `<small>${esc(r.id === "boards" ? "Greenhouse" : catalogs[r.id])}</small>`;
   return `<article class="oppCard">
  <small class="oppDate">${date(r.date)}${modes[r.mode] ? " · " + modes[r.mode] : ""}</small>
+ <small class="oppGeo">${esc(labels[r.group] || "Confira o local")}${r.km != null ? " · ≈ " + r.km + " km" : ""}${seen.has(r.url) ? " · Vista" : ""}</small>
  <h3>${esc(r.title)}</h3><p>${esc([r.company, r.location].filter(Boolean).join(" · "))}</p>
+ ${r.salary ? "<b>" + esc(salaryText(r.salary)) + "</b>" : ""}
  ${r.found.length ? '<small class="oppMatch">Também no currículo · ' + r.found.slice(0, 4).map(esc).join(" · ") + "</small>" : ""}
+ ${r.unknown?.length ? "<small>Informação não disponível · " + esc(r.unknown.join(", ")) + "</small>" : ""}
+ ${r.alert ? "<b>Confira o anúncio. Não pague para participar da seleção.</b>" : ""}
+ <details class="oppFit"><summary>${esc(r.level)} ${icon(ChevronDown)}</summary>
+ ${r.absent.length ? "<p>Sem menção no currículo · " + r.absent.map(esc).join(", ") + "</p>" : ""}
+ <small>Comparação de termos do anúncio com seu currículo. Abra a análise para conferir os requisitos.</small>
+ ${r.description ? "<p>" + esc(r.description) + "</p>" : ""}</details>
  ${credit}
- <div class="oppActions">${button("open-" + i, "Abrir vaga", ArrowUpRight, "primary")}${button("compare-" + i, "Analisar vaga", ScanSearch)}</div></article>`;
+ <div class="oppActions">${button("open-" + i, "Abrir vaga", ArrowUpRight, "primary")}${button("compare-" + i, "Analisar vaga", ScanSearch)}</div>
+ <div class="oppActions localActions">${button("star-" + i, starred(r) ? "Salva" : "Salvar", Bookmark, "", 'aria-pressed="' + starred(r) + '"')}${button("hide-" + i, "Ocultar", EyeOff)}</div>
+ </article>`;
 }
 
 // The editor owns the draft. This route owns only the current query and results.
@@ -90,7 +116,14 @@ export function closeOpportunities() {
   active?.end({ next: "close" });
 }
 
-export function openOpportunities({ filters, common, excluded, compare }) {
+export function openOpportunities({
+  filters,
+  common,
+  excluded,
+  compare,
+  prefs = {},
+  cache = new Map(),
+}) {
   if (active) return Promise.resolve({ next: "close" });
   const page = document.createElement("section");
   page.className = "opportunities findWork";
@@ -100,7 +133,67 @@ export function openOpportunities({ filters, common, excluded, compare }) {
   const $ = (selector) => page.querySelector(selector);
   const editor = document.querySelector("main");
   const previousTitle = document.title;
-  const choices = availableSources(filters, viaWorker());
+  const scopes = linkChoices(filters);
+  let scope = 0,
+    order = "match",
+    shown = [],
+    zoneFilter = "",
+    force = false;
+  const target = () => ({
+    ...scopes[scope],
+    days: filters.days,
+    roles: filters.roles,
+  });
+  const kinds = [null, ["jobs", "remote"], ["boards"], ["posts"]][prefs.origin];
+  const choices = availableSources(filters, viaWorker()).filter(
+    (k) => !kinds || kinds.includes(k),
+  );
+  if (kinds && choices.length && choices.every((k) => excluded.has(k)))
+    excluded.delete(choices[0]);
+  const seen = new Set(local().seen || []);
+  const persist = async (patch) => {
+    const ok = await preference({ employment: { ...local(), ...patch } });
+    if (!done && $("#jobNote"))
+      $("#jobNote").textContent = ok
+        ? "Salvo neste aparelho."
+        : "Não consegui salvar. Confira o armazenamento.";
+    return ok;
+  };
+  const summary = Object.entries(groups)
+    .flatMap(([k, a]) => (prefs[k] ? [a[prefs[k]]] : []))
+    .concat(
+      prefs.min ? ["A partir de R$ " + prefs.min] : [],
+      prefs.max ? ["Até R$ " + prefs.max] : [],
+    )
+    .join(" · ");
+  function shelf() {
+    return (
+      '<details class="oppCard" id="jobShelf"><summary>Vagas salvas e histórico (' +
+      saved().length +
+      ")" +
+      icon(ChevronDown) +
+      "</summary>" +
+      "<small>Somente neste aparelho. Vagas salvas podem expirar.</small>" +
+      saved()
+        .map(
+          (s, i) =>
+            '<div class="rangeBlock">' +
+            linkRow("saved-" + i, s.title, s.company || s.location, Bookmark) +
+            button("forget-" + i, "Remover dos salvos", X) +
+            "</div>",
+        )
+        .join("") +
+      paperCheck({
+        id: "trackSeen",
+        title: "Lembrar vagas vistas",
+        detail: "Guardar até 100 links neste aparelho",
+        checked: !!local().track,
+      }) +
+      button("clear", "Limpar histórico e mostrar ocultas", Eye) +
+      (local().saved ? button("drop", "Apagar busca salva", X) : "") +
+      "</details>"
+    );
+  }
   const selected = () => choices.filter((id) => !excluded.has(id));
   let view = "links",
     selectedRole = 0,
@@ -180,7 +273,9 @@ export function openOpportunities({ filters, common, excluded, compare }) {
      <div class="oppHeading"><h1 id="findTitle" tabindex="-1">Oportunidades</h1>${pose("mala")}</div>
      <div class="oppSummary">
       ${title}
-      <span>${icon(MapPin)}${esc(areaLabel(filters))}</span>
+      ${view === "links" && scopes.length > 1 ? '<label>Abrir links para<select id="linkArea">' + scopes.map((t, i) => '<option value="' + i + '" ' + (scope === i ? "selected" : "") + ">" + esc(!t.region && t.mode === "remote" ? "Remotas · Brasil" : areaLabel(t)) + "</option>").join("") + "</select></label>" : ""}
+      ${summary ? "<small>" + esc(summary) + "</small>" : ""}
+      <span>${icon(MapPin)}${esc(areaSummary(filters))}</span>
       <span>${icon(CalendarDays)}${durations[filters.days]} · ${filters.mode === "all" ? "Todas as modalidades" : modes[filters.mode]}</span>
       <div class="oppEdit">${button("roles", "Trocar cargo" + (multi ? "s" : ""), BriefcaseBusiness)}${button("period", "Editar filtros", SlidersHorizontal)}</div>
      </div>
@@ -196,7 +291,7 @@ export function openOpportunities({ filters, common, excluded, compare }) {
   }
   function directory() {
     const role = filters.roles[selectedRole],
-      links = moreSearches(filters, role);
+      links = moreSearches(target(), role);
     const groups = [];
     links.forEach((item, i) => {
       if (item.group) groups.push({ label: item.group, content: [] });
@@ -223,8 +318,8 @@ export function openOpportunities({ filters, common, excluded, compare }) {
       linkRow(
         "linkedin",
         "Ver posts no LinkedIn",
-        filters.days === 3
-          ? "Confira se os posts saíram nos últimos 3 dias."
+        [3, 15].includes(filters.days)
+          ? "Confira se os posts saíram nos últimos " + filters.days + " dias."
           : "Publicações de empresas e recrutadores. Pode pedir login.",
         MessagesSquare,
       ),
@@ -233,6 +328,17 @@ export function openOpportunities({ filters, common, excluded, compare }) {
       hint(
         "Só o link que você abrir usará internet. Confira a data e o local no site.",
       ) +
+      (!choices.length && prefs.origin
+        ? "<small>A fonte escolhida está disponível pelos links externos.</small>"
+        : "") +
+      (filters.reach === "world"
+        ? linkRow(
+            "global",
+            "Pesquisar remotas internacionais",
+            "Anúncios globais. Confira os países elegíveis.",
+            Globe,
+          )
+        : "") +
       groups
         .map(
           (g) =>
@@ -249,6 +355,7 @@ export function openOpportunities({ filters, common, excluded, compare }) {
     <details id="findSources"><summary>Escolher fontes ${icon(ChevronDown)}</summary>
      ${choices.map((id) => paperCheck({ title: sources[id], name: "findSource", value: id, checked: !excluded.has(id) })).join("")}
     </details>
+    ${filters.radius || filters.extra ? "<small>A busca pode usar consultas estaduais. O Dobli confere as cidades nos anúncios recebidos. As fontes limitam a quantidade de vagas.</small>" : ""}
     <small id="findSelected"></small>
     ${hint("Só os cargos e filtros serão enviados. Seu currículo fica no aparelho e o Dobli não faz candidaturas.")}
     <small role="status" id="findStatus"></small>
@@ -290,12 +397,34 @@ export function openOpportunities({ filters, common, excluded, compare }) {
           "</p>",
       )
       .join("");
-    const count = items.length;
+    const hidden = local().hidden || [],
+      companies = local().companies || [];
+    shown = sequence(
+      items.filter(
+        (x) =>
+          !hidden.includes(x.url) &&
+          !companies.includes(x.company.toLowerCase()),
+      ),
+      order,
+      seen,
+    );
+    const buckets = Object.entries(labels)
+      .map(([key, label]) => ({
+        key,
+        label,
+        count: shown.filter((x) => x.group === key).length,
+      }))
+      .filter((t) => t.count);
+    if (!buckets.some((t) => t.key === zoneFilter)) zoneFilter = "";
+    if (zoneFilter) shown = shown.filter((x) => x.group === zoneFilter);
+    const count = shown.length;
     const message = !any
-      ? "Não consegui consultar as fontes. Tente novamente ou abra os links."
+      ? data.limited
+        ? "Muitas consultas. Aguarde um minuto e tente de novo."
+        : "Não consegui consultar as fontes. Tente novamente ou abra os links."
       : count
         ? count + (count === 1 ? " vaga encontrada" : " vagas encontradas")
-        : "Nenhuma vaga com data confirmada. Tente outro período ou cargo.";
+        : "Nenhuma vaga visível com esses filtros. Tente outro período ou confira as vagas ocultas.";
     return `<div class="oppResults">
    <h2 role="status">${message}</h2>
    ${any && missing.length ? "<small>Sem resposta de " + esc(missing.join(", ")) + ".</small>" : ""}
@@ -304,7 +433,32 @@ export function openOpportunities({ filters, common, excluded, compare }) {
     <small>Confira os prazos no anúncio original.</small>
    </details>
    ${posts?.items.length ? `<details><summary>Posts do LinkedIn (${posts.items.length}) ${icon(ChevronDown)}</summary><small>Confira a data no post original.</small>${posts.items.map((p, i) => linkRow("post-" + i, p.title, p.description, MessagesSquare)).join("")}</details>` : ""}
-   <div class="findCards">${items.slice(0, batch).map(jobCard).join("")}</div>
+   ${data.cached ? "<small>Resultado recente desta sessão. Para atualizar, revise as fontes.</small>" : ""}
+   <label>Organizar vagas<select id="sortResults">${Object.entries({
+     match: "Mais compatíveis",
+     recent: "Mais recentes",
+     ...(filters.country === "BR" && filters.place
+       ? { near: "Mais próximas" }
+       : {}),
+     region: "Por região",
+     unseen: "Ainda não vistas",
+   })
+     .map(
+       ([k, v]) =>
+         '<option value="' +
+         k +
+         '" ' +
+         (order === k ? "selected" : "") +
+         ">" +
+         v +
+         "</option>",
+     )
+     .join("")}</select></label>
+   ${buckets.length > 1 ? '<label>Ver vagas por local<select id="zoneResults"><option value="">Todas as regiões</option>' + buckets.map((t) => '<option value="' + t.key + '" ' + (zoneFilter === t.key ? "selected" : "") + ">" + t.label + " (" + t.count + ")</option>").join("") + "</select></label>" : ""}
+   <div class="findCards">${shown
+     .slice(0, batch)
+     .map((x, i) => jobCard(x, i, seen))
+     .join("")}</div>
    ${button("more", "Mostrar mais", Plus, "oppSecondary", batch >= count ? "hidden" : "")}
    ${button("again", "Revisar fontes e buscar de novo", RefreshCw, "oppSecondary")}
    </div>`;
@@ -324,10 +478,10 @@ export function openOpportunities({ filters, common, excluded, compare }) {
         ? review()
         : view === "results"
           ? results()
-          : `<div class="oppCard oppLoading">${pose("ler")}<h2 role="status">Procurando vagas…</h2><p>Vou conferir as datas e tirar as repetições.</p>${button("stop", "Cancelar busca", X)}</div>`;
+          : `<div class="oppCard oppLoading">${pose("ler")}<h2 role="status">Procurando vagas…</h2><p>Vou conferir as datas e tirar as repetições.</p>${button("stop", "Cancelar busca", X)}<div id="partialList" role="status"></div></div>`;
     page.innerHTML = `<div class="oppShell">
      <nav class="oppTop" aria-label="Navegação de vagas">${button("back", "Voltar", ArrowLeft)}<div class="logo">dobli</div>${button("close", "", X, "", 'aria-label="Fechar busca"')}</nav>
-     <div class="oppLayout">${header()}<div class="oppBody">${tabs}${body}</div></div>
+     <div class="oppLayout">${header()}<div class="oppBody">${tabs}${body}<small id="jobNote" role="status"></small>${view === "loading" ? "" : shelf()}</div></div>
    </div>`;
     connect();
     page.scrollTop = 0;
@@ -341,16 +495,59 @@ export function openOpportunities({ filters, common, excluded, compare }) {
       navigator.onLine === false
     )
       return;
+    zoneFilter = "";
     const f = { ...filters, sources: selected() };
     const current = (request = new AbortController());
     const timer = setTimeout(() => current.abort(), 22000);
     render("loading");
     try {
-      const response = await runSearch(f, current.signal);
+      const key = JSON.stringify(f),
+        previous = cache.get(key);
+      const reusable =
+        !force && previous && Date.now() - previous.time < 120000;
+      force = false;
+      const interim = [];
+      const response = reusable
+        ? previous.value
+        : await runSearch(f, current.signal, (rows) => {
+            if (request !== current || done) return;
+            interim.push(
+              ...rows.filter(
+                (r) =>
+                  refine(r, prefs) &&
+                  !local().hidden?.includes(r.url) &&
+                  !local().companies?.includes(r.company.toLowerCase()),
+              ),
+            );
+            $("#partialList").innerHTML = orderResults(interim, { common }, f)
+              .slice(0, 4)
+              .map(
+                (r) =>
+                  "<p><b>" +
+                  esc(r.title) +
+                  "</b> · " +
+                  esc(r.location) +
+                  "</p>",
+              )
+              .join("");
+          });
       if (request !== current || done) return;
       const status = response.status;
+      if (
+        !reusable &&
+        !response.partial &&
+        Object.values(status).some((x) => x.ok) &&
+        !Object.values(status).some((x) => x.failed)
+      ) {
+        if (cache.size >= 4) cache.delete(cache.keys().next().value);
+        cache.set(key, { value: response, time: Date.now() });
+      }
       data = {
-        items: orderResults(response.rows, { common }, f),
+        cached: reusable,
+        items: orderResults(response.rows, { common }, f).flatMap((row) => {
+          const unknown = refine(row, prefs);
+          return unknown ? [{ ...enrich(row, common, f), unknown }] : [];
+        }),
         status,
         partial:
           response.partial || Object.values(status).some((v) => v.failed),
@@ -360,9 +557,14 @@ export function openOpportunities({ filters, common, excluded, compare }) {
           items: (response.posts?.items || []).filter((x) => publicPost(x.url)),
         },
       };
-    } catch {
+    } catch (err) {
       if (request !== current || done) return;
-      data = { items: [], status: {}, partial: true };
+      data = {
+        items: [],
+        status: {},
+        partial: true,
+        limited: err.message === "limit",
+      };
     } finally {
       clearTimeout(timer);
       if (request === current) request = null;
@@ -370,7 +572,37 @@ export function openOpportunities({ filters, common, excluded, compare }) {
     batch = 8;
     render("results");
   }
+  function redraw(keep = false) {
+    const scroll = page.scrollTop;
+    render(view);
+    if (keep) $("#jobShelf").open = true;
+    page.scrollTop = scroll;
+  }
   page.onchange = (e) => {
+    if (e.target.id === "linkArea") {
+      scope = +e.target.value;
+      redraw();
+      return;
+    }
+    if (e.target.id === "zoneResults") {
+      zoneFilter = e.target.value;
+      batch = 8;
+      redraw();
+      return;
+    }
+    if (e.target.id === "sortResults") {
+      order = e.target.value;
+      batch = 8;
+      redraw();
+      return;
+    }
+    if (e.target.id === "trackSeen") {
+      persist({
+        track: e.target.checked,
+        seen: e.target.checked ? [...seen].slice(-100) : [],
+      });
+      return;
+    }
     if (e.target.id === "oneRole") {
       selectedRole = Number(e.target.value);
       render("links");
@@ -386,7 +618,7 @@ export function openOpportunities({ filters, common, excluded, compare }) {
     if (!key || done) return;
     const [cmd, n] = key.split("-"),
       role = filters.roles[selectedRole];
-    const row = data?.items[+n];
+    const row = shown[+n];
     switch (cmd) {
       case "back":
       case "stop":
@@ -407,6 +639,7 @@ export function openOpportunities({ filters, common, excluded, compare }) {
         if (view === "links") render(data ? "results" : "review");
         return;
       case "again":
+        force = true;
         data = null;
         return render("review");
       case "run":
@@ -415,25 +648,100 @@ export function openOpportunities({ filters, common, excluded, compare }) {
         const list = $(".findCards");
         const start = batch;
         batch += 8;
-        data.items
+        shown
           .slice(start, batch)
           .forEach((item, i) =>
-            list.insertAdjacentHTML("beforeend", jobCard(item, start + i)),
+            list.insertAdjacentHTML(
+              "beforeend",
+              jobCard(item, start + i, seen),
+            ),
           );
-        $('[data-find="more"]').hidden = batch >= data.items.length;
+        $('[data-find="more"]').hidden = batch >= shown.length;
         list.children[start]
           ?.querySelector("button.primary")
           ?.focus({ preventScroll: true });
         return;
       }
       case "linkedin":
-        return openLink(linkedInPosts(filters, role));
+        return openLink(linkedInPosts(target(), role));
       case "scope":
-        return openLink(moreSearches(filters, role)[+n].url);
+        return openLink(moreSearches(target(), role)[+n].url);
       case "post":
         return openLink(data.posts.items[+n].url);
-      case "open":
-        return openLink(row.url);
+      case "global":
+        return openLink(
+          "https://www.google.com/search?" +
+            new URLSearchParams({
+              q: '"' + role + '" ("remote worldwide" OR "work from anywhere")',
+              tbs: "qdr:d" + filters.days,
+            }),
+        );
+      case "clear":
+        seen.clear();
+        cache.clear();
+        await persist({ seen: [], hidden: [], companies: [] });
+        if (!done) redraw(true);
+        return;
+      case "drop":
+        await persist({ saved: null });
+        if (!done) redraw(true);
+        return;
+      case "forget":
+        await persist({ stars: saved().filter((_, i) => i !== +n) });
+        if (!done) redraw(true);
+        return;
+      case "star": {
+        const { url, title, location, company } = row;
+        if (!starred(row) && saved().length >= 100) {
+          $("#jobNote").textContent = "Remova uma vaga antes de salvar outra.";
+          return;
+        }
+        if (
+          (await persist({
+            stars: starred(row)
+              ? saved().filter((x) => x.url !== url)
+              : [{ url, title, location, company }, ...saved()],
+          })) &&
+          !done
+        )
+          redraw();
+        return;
+      }
+      case "hide": {
+        const parent = e.target.closest("article");
+        parent.querySelector(".localActions").innerHTML =
+          button("hidejob-" + n, "Só esta vaga", EyeOff) +
+          (row.company ? button("hidefirm-" + n, "Esta empresa", EyeOff) : "") +
+          button("undo", "Cancelar", X);
+        return;
+      }
+      case "undo":
+        redraw();
+        return;
+      case "hidejob":
+      case "hidefirm": {
+        const field = cmd === "hidejob" ? "hidden" : "companies";
+        if (
+          (await persist({
+            [field]: [
+              cmd === "hidejob" ? row.url : row.company.toLowerCase(),
+              ...(local()[field] || []),
+            ].slice(0, 100),
+          })) &&
+          !done
+        )
+          redraw();
+        return;
+      }
+      case "saved":
+      case "open": {
+        const url = cmd === "open" ? row.url : saved()[+n].url;
+        openLink(url);
+        seen.add(url);
+        if (local().track) persist({ seen: [...seen].slice(-100) });
+        redraw(cmd === "saved");
+        return;
+      }
       case "credit":
         return openLink(row.credit);
       case "analyze":

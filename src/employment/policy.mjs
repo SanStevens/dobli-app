@@ -1,12 +1,14 @@
+import { extend } from "./range.mjs";
 import { preview } from "../../publication/editor-origin.mjs";
 import { validArea, supportedCountry } from "./geography.mjs";
 export { trusted, publicPost } from "./destinations.mjs";
 // Shared by the app, the native bridge and the worker. No CV fields on the wire.
-export const windows = [1, 3, 7, 30];
+export const windows = [1, 3, 7, 15, 30];
 export const durations = {
   1: "Últimas 24 horas",
   3: "Últimos 3 dias",
   7: "Últimos 7 dias",
+  15: "Últimos 15 dias",
   30: "Últimos 30 dias",
 };
 export const modes = {
@@ -20,12 +22,19 @@ export const catalogs = {
   boards: "Páginas de empresas",
   remote: "Remote OK",
 };
-export function availableSources({ mode, place, region, country = "BR" }, web) {
+export function availableSources(
+  { mode, place, region, reach, country = "BR" },
+  web,
+) {
   if (country !== "BR") return supportedCountry(country) ? ["jobs"] : [];
   return Object.keys(catalogs)
     .filter((id) => {
       if (id === "remote")
-        return ["remote", "all"].includes(mode) && !place && !region;
+        return (
+          ["remote", "all"].includes(mode) &&
+          reach !== "none" &&
+          (reach === "world" || reach === "br" || (!place && !region))
+        );
       return true;
     })
     .concat(web && !preview ? ["posts"] : []);
@@ -61,6 +70,7 @@ export function criteria(value) {
     throw Error("filters");
   const filters = { roles: [...new Set(roles)], days, place, mode };
   if (country !== undefined) Object.assign(filters, { country, region });
+  extend(filters, value);
   if (sources !== undefined) {
     const allowed = availableSources(filters, true);
     if (

@@ -6,6 +6,7 @@ import {
   BriefcaseBusiness,
   Check,
   ChevronRight,
+  ChevronDown,
   FileText,
   Globe,
   MapPin,
@@ -19,7 +20,17 @@ import { esc } from "../site";
 import { pose } from "../visual";
 import { paperCheck } from "../paper-check";
 import { reviewVacancy } from "../vacancy-dialog";
-import { jobProfile, revealsName, ready } from "./profile.mjs";
+import { state, preference } from "../library";
+import { groups } from "./refine.mjs";
+import {
+  suggestLocation,
+  areaSummary,
+  reachLabels,
+  nearest,
+  cityOf,
+} from "./range.mjs";
+import { criteria } from "./policy.mjs";
+import { related, jobProfile, revealsName, ready } from "./profile.mjs";
 import { durations, windows, modes, validTerm, fold } from "./policy.mjs";
 import { areaLabel, countryName, regionName, validArea } from "./geography.mjs";
 import { choicesFor, filterChoices, updateArea } from "./locations.mjs";
@@ -52,6 +63,10 @@ export function findWork(documents, isCurrent = () => true) {
     mode = "all",
     geo = { country: "BR", region: "", place: "" },
     showPage = false;
+  let prefs = {},
+    cache = new Map(),
+    extraState = "",
+    suggested;
   const excluded = new Set(["boards", "posts", "remote"]);
   const choices = documents.filter((x) => ready(x.fields));
   const screen = (key, title, content, back = true) => {
@@ -111,10 +126,16 @@ export function findWork(documents, isCurrent = () => true) {
     doc = choices[i];
     profile = null;
     roles = [];
+    extraState = "";
     geo = { country: "BR", region: "", place: "" };
     mode = "all";
     days = 7;
     advanced = false;
+    cache.clear();
+    prefs = {};
+    suggested = suggestLocation(doc.fields.city);
+    excluded.clear();
+    for (const k of ["posts", "remote", "boards"]) excluded.add(k);
     screen(
       "confirm",
       "Usar este currículo?",
@@ -157,6 +178,9 @@ export function findWork(documents, isCurrent = () => true) {
       talk(
         "Escolha um cargo ou escreva outro. Na busca avançada, você pode combinar até cinco.",
       ) +
+        (state().employment.saved
+          ? button("restoreSearch", "Rever busca salva", Search, "jobAsk")
+          : "") +
         paperCheck({
           id: "findAdvanced",
           title: "Busca avançada",
@@ -218,10 +242,18 @@ export function findWork(documents, isCurrent = () => true) {
       if (i < 0)
         i = profile.options.push({ value, reason: "Você adicionou" }) - 1;
       const title = profile.options[i].value;
+      for (const term of related(value))
+        if (
+          !revealsName(term, doc.fields.name) &&
+          !profile.options.some((x) => fold(x.value) === fold(term))
+        )
+          profile.options.push({ value: term, reason: "Cargo relacionado" });
+
       if (!roles.includes(title))
         roles = advanced ? [...roles, title] : [title];
       $("#manualRole").value = "";
       draw();
+      action("role-" + i)?.scrollIntoView({ block: "nearest" });
       $("#roleMessage").textContent = title + " selecionado.";
     };
     $("#manualRole").onkeydown = (e) => {
@@ -246,6 +278,18 @@ export function findWork(documents, isCurrent = () => true) {
       "location",
       "Onde procurar?",
       talk("Escolha o país e, se quiser, o estado. A cidade é opcional.") +
+        (suggested && !geo.region && br
+          ? button(
+              "suggestCity",
+              "Usar " +
+                esc(suggested.place) +
+                " · " +
+                suggested.region +
+                " do currículo",
+              MapPin,
+              "jobAsk",
+            )
+          : "") +
         '<section class="findGeo">' +
         field("country", "País", countryName(geo.country), Globe) +
         (hasRegions
@@ -272,10 +316,14 @@ export function findWork(documents, isCurrent = () => true) {
         (!br
           ? `<label>Cidade (opcional)<input id="findPlace" autocomplete="off" maxlength="70" placeholder="Todas as cidades" value="${esc(geo.place)}"></label>`
           : "") +
+        (br
+          ? button("expand", "Ampliar região de busca", MapIcon, "jobAsk") +
+            (geo.extra || geo.radius || geo.reach
+              ? "<small>" + esc(areaSummary(geo)) + "</small>"
+              : "")
+          : "") +
         '<small id="placeMessage" role="status"></small>' +
-        footer(
-          "Você escolhe o local. O Dobli não usa o GPS nem o endereço do currículo.",
-        ) +
+        footer("Sem GPS. Só usamos o local que você escolher.") +
         button("period", "Escolher período", ArrowRight, "primary"),
     );
     if ($("#findPlace"))
@@ -283,8 +331,92 @@ export function findWork(documents, isCurrent = () => true) {
         geo.place = e.target.value;
       };
   }
+  function broaden() {
+    const base = cityOf(geo),
+      more = geo.extra || [];
+    const regions = choicesFor("region", geo);
+    if (!extraState) extraState = geo.region;
+    const nearby = geo.radius ? nearest(geo) : [];
+    screen(
+      "expand",
+      "Ampliar região",
+      talk(
+        "Você pode combinar cidades ou escolher uma distância em linha reta. A distância por estrada pode variar.",
+      ) +
+        (base
+          ? '<section class="jobBlock rangeBlock"><h3>' +
+            esc(geo.place) +
+            " · " +
+            geo.region +
+            '</h3><div class="findGrid">' +
+            [0, 10, 25, 50, 100]
+              .map((n) =>
+                option(
+                  "radius",
+                  n,
+                  n ? "Até " + n + " km" : "Só esta cidade",
+                  n === Number(geo.radius || 0) && !more.length,
+                ),
+              )
+              .join("") +
+            option("state", "all", "Estado inteiro", false) +
+            "</div>" +
+            (geo.radius
+              ? "<details><summary>" +
+                icon(ChevronDown) +
+                " Ver cidades próximas (" +
+                nearby.length +
+                ")</summary><p>" +
+                nearby.map((t) => esc(t.place) + " · " + t.region).join(", ") +
+                "</p></details>"
+              : "") +
+            "<b>Combinar até 5 cidades</b>" +
+            more
+              .map((t, i) =>
+                button("removeCity-" + i, esc(t.place) + " · " + t.region, X),
+              )
+              .join("") +
+            (more.length < 4
+              ? '<label>Estado da próxima cidade<select id="extraState">' +
+                regions
+                  .map(
+                    (t) =>
+                      '<option value="' +
+                      t.id +
+                      '" ' +
+                      (extraState === t.id ? "selected" : "") +
+                      ">" +
+                      esc(t.name) +
+                      "</option>",
+                  )
+                  .join("") +
+                "</select></label>" +
+                button("another", "Adicionar cidade", Plus, "jobAsk")
+              : "") +
+            "<small>Escolher cidades substitui o raio de busca.</small></section>"
+          : button("base", "Escolher uma cidade de referência", MapPin)) +
+        '<section class="jobBlock rangeBlock"><h3>Vagas remotas</h3>' +
+        Object.entries(reachLabels)
+          .map(([key, label]) =>
+            option("reach", key, label, (geo.reach || "local") === key),
+          )
+          .join("") +
+        "<small>Ao escolher presencial ou híbrido, a busca deixa de incluir vagas remotas.</small></section>" +
+        button("location", "Conferir localização", Check, "primary"),
+    );
+    if ($("#extraState"))
+      $("#extraState").onchange = (e) => (extraState = e.target.value);
+  }
   function pickArea(type) {
-    const items = choicesFor(type, geo);
+    const items =
+      type === "extra"
+        ? choicesFor("place", { ...geo, region: extraState }).filter(
+            (t) =>
+              ![geo, ...(geo.extra || [])].some(
+                (x) => x.region === extraState && x.place === t.name,
+              ),
+          )
+        : choicesFor(type, geo);
     const title =
       type === "region"
         ? geo.country === "BR"
@@ -305,7 +437,8 @@ export function findWork(documents, isCurrent = () => true) {
       const input = $("#findGeoSearch").value;
       const visible = filterChoices(items, input);
       const batch = visible.slice(0, count);
-      if (!input && type !== "country") batch.unshift({ id: "", name: all });
+      if (!input && type !== "country" && type !== "extra")
+        batch.unshift({ id: "", name: all });
       $(".geoOptions").innerHTML =
         batch
           .map(({ id, name }, i) =>
@@ -325,7 +458,19 @@ export function findWork(documents, isCurrent = () => true) {
       $(".geoOptions").onclick = (e) => {
         const target = e.target.closest("button");
         if (!target) return;
-        updateArea(geo, type, batch[+target.dataset.find.split("-")[1]].id);
+        const id = batch[+target.dataset.find.split("-")[1]].id;
+        if (type === "extra") {
+          delete geo.radius;
+          geo.extra = [...(geo.extra || []), { region: extraState, place: id }];
+          return broaden();
+        }
+        if (geo[type] !== id) {
+          delete geo.radius;
+          delete geo.extra;
+          extraState = "";
+          if (type === "country") delete geo.reach;
+        }
+        updateArea(geo, type, id);
         locationStep();
         action("geo-" + type)?.focus({ preventScroll: true });
       };
@@ -358,7 +503,7 @@ export function findWork(documents, isCurrent = () => true) {
       "Quando e como?",
       button(
         "location",
-        `<span>${esc(areaLabel(geo))}<small>Alterar localização</small></span>${icon(ChevronRight)}`,
+        `<span>${esc(areaSummary(geo))}<small>Alterar localização</small></span>${icon(ChevronRight)}`,
         MapPin,
         "findField",
       ) +
@@ -370,16 +515,90 @@ export function findWork(documents, isCurrent = () => true) {
        .map(([k, label]) => option("mode", k, label, k === mode))
        .join("")}</div>
      ` +
+        (advanced ? advancedFields() : "") +
+        '<small role="status" id="filterError"></small>' +
+        button("saveSearch", "Guardar busca neste aparelho", Check, "jobAsk") +
         footer(
           "Você vai ver os links antes de usar a internet. Nenhuma candidatura será enviada.",
         ) +
         button("directory", "Ver oportunidades", ArrowRight, "primary"),
     );
   }
+  function advancedFields() {
+    return (
+      '<details class="jobBlock moreFilters"><summary>Refinar a busca' +
+      icon(ChevronDown) +
+      '</summary><div class="rangeBlock"><small>Esses filtros são locais. Nos links externos, confira os critérios no site.</small>' +
+      Object.entries(groups)
+        .map(
+          ([k, [label, ...list]]) =>
+            "<label>" +
+            label +
+            '<select data-refine="' +
+            k +
+            '"><option value="0">Qualquer</option>' +
+            list
+              .map(
+                (v, i) =>
+                  '<option value="' +
+                  (i + 1) +
+                  '" ' +
+                  (prefs[k] === i + 1 ? "selected" : "") +
+                  ">" +
+                  v +
+                  "</option>",
+              )
+              .join("") +
+            "</select></label>",
+        )
+        .join("") +
+      "<small>Posts dependem da disponibilidade do índice. Você também pode usar os links de recrutadores.</small>" +
+      ["min", "max"]
+        .map(
+          (k, i) =>
+            "<label>Salário mensal " +
+            (i ? "máximo" : "mínimo") +
+            ' em reais<input data-refine="' +
+            k +
+            '" inputmode="numeric" maxlength="7" value="' +
+            (prefs[k] || "") +
+            '" placeholder="Opcional"></label>',
+        )
+        .join("") +
+      paperCheck({
+        id: "strict",
+        title: "Exigir informações completas",
+        detail: "Ocultar anúncios sem os dados escolhidos",
+        checked: !!prefs.strict,
+      }) +
+      "</div></details>"
+    );
+  }
+  d.oninput = (e) => {
+    const key = e.target.dataset.refine;
+    if (key) {
+      if (["min", "max"].includes(key))
+        e.target.value = e.target.value.replace(/\D/g, "");
+      prefs[key] = Number(e.target.value);
+    }
+    if (e.target.id === "strict") prefs.strict = e.target.checked;
+  };
+  function current() {
+    return { roles: [...roles], days, mode, ...geo };
+  }
+  function validPay() {
+    if (advanced && prefs.max && prefs.min > prefs.max) {
+      $("#filterError").textContent =
+        "O salário máximo precisa ser igual ou maior que o mínimo.";
+      return false;
+    }
+    return true;
+  }
   function back() {
     if (stage === "confirm" && choices.length > 1) start();
     else if (stage === "roles") select(choices.indexOf(doc));
     else if (stage === "location") roleScreen();
+    else if (stage === "expand") locationStep();
     else if (stage === "picker" || stage === "filters") locationStep();
     else d.close();
   }
@@ -418,7 +637,94 @@ export function findWork(documents, isCurrent = () => true) {
         case "geo":
           pickArea(val);
           break;
+        case "suggestCity":
+          geo = { ...suggested };
+          locationStep();
+          break;
+        case "expand":
+          broaden();
+          break;
+        case "base":
+          pickArea(geo.region ? "place" : "region");
+          break;
+        case "state":
+          delete geo.extra;
+          delete geo.radius;
+          geo.place = "";
+          locationStep();
+          break;
+        case "radius":
+          delete geo.extra;
+          delete geo.radius;
+          if (+val) geo.radius = +val;
+          broaden();
+          break;
+        case "another":
+          pickArea("extra");
+          break;
+        case "removeCity":
+          geo.extra.splice(+val, 1);
+          if (!geo.extra.length) delete geo.extra;
+          broaden();
+          break;
+        case "reach": {
+          const y = d.scrollTop;
+          delete geo.reach;
+          if (val !== "local") geo.reach = val;
+          if (
+            (val === "none" && mode === "remote") ||
+            (val !== "none" && ["onsite", "hybrid"].includes(mode))
+          )
+            mode = "all";
+          broaden();
+          d.scrollTop = y;
+          break;
+        }
+        case "saveSearch": {
+          if (!validPay()) break;
+          const saved = structuredClone({
+            filters: current(),
+            prefs: advanced ? prefs : {},
+            advanced,
+          });
+          preference({ employment: { ...state().employment, saved } }).then(
+            (ok) => {
+              if ($("#filterError"))
+                $("#filterError").textContent = ok
+                  ? "Busca salva neste aparelho."
+                  : "Não consegui salvar. Tente de novo.";
+            },
+          );
+          break;
+        }
+        case "restoreSearch": {
+          try {
+            const saved = structuredClone(state().employment.saved);
+            const {
+              roles: r,
+              days: n,
+              mode: m,
+              ...local
+            } = criteria(saved.filters);
+            if (r.some((t) => revealsName(t, doc.fields.name))) throw Error();
+            for (const value of r)
+              if (!profile.options.some((t) => t.value === value))
+                profile.options.push({ value, reason: "Busca salva" });
+            roles = r;
+            days = n;
+            mode = m;
+            geo = local;
+            advanced = saved.advanced;
+            prefs = saved.prefs;
+            roleScreen();
+          } catch {
+            $("#roleMessage").textContent =
+              "Não consegui recuperar a busca. Confira os cargos.";
+          }
+          break;
+        }
         case "directory":
+          if (!validPay()) break;
           showPage = true;
           d.close();
           break;
@@ -427,8 +733,17 @@ export function findWork(documents, isCurrent = () => true) {
           break;
         case "mode":
         case "days":
-          if (cmd === "mode") mode = val;
-          else days = Number(val);
+          if (cmd === "mode") {
+            mode = val;
+            if (
+              ["onsite", "hybrid"].includes(val) ||
+              (val === "remote" && geo.reach === "none")
+            ) {
+              delete geo.reach;
+              filters();
+              break;
+            }
+          } else days = Number(val);
           for (const b of e.target
             .closest(".findGrid")
             .querySelectorAll("button")) {
@@ -449,7 +764,9 @@ export function findWork(documents, isCurrent = () => true) {
       if (!showPage) return resolve(output);
       showPage = false;
       const result = await openOpportunities({
-        filters: { roles: [...roles], days, mode, ...geo },
+        filters: current(),
+        prefs: advanced ? prefs : {},
+        cache,
         common: profile.common,
         excluded,
         compare: (initialLink) =>

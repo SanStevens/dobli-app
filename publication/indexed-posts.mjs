@@ -18,10 +18,9 @@ export async function indexedPosts(f, signal, env, request) {
     if (!allowed.success) return { state: "limited", items: [] };
     const date = (ms) => new Date(ms).toISOString().slice(0, 10);
     const now = Date.now();
-    const freshness =
-      f.days === 3
-        ? date(now - 3 * 86400000) + "to" + date(now)
-        : { 1: "pd", 7: "pw", 30: "pm" }[f.days];
+    const freshness = [3, 15].includes(f.days)
+      ? date(now - f.days * 86400000) + "to" + date(now)
+      : { 1: "pd", 7: "pw", 30: "pm" }[f.days];
     const mode = {
       all: "",
       remote: "remoto",

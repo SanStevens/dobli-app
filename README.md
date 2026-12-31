@@ -9,6 +9,12 @@
 <img src="docs/portfolio.png" width="185" alt="Prévia do site">
 </p>
 
+## Dobli 5.13.6 · Filtros de oportunidades
+
+Em **Meu Dobli → Procurar emprego**, confirme o currículo, escolha um cargo e toque em **Ampliar região de busca**. Combine até cinco cidades brasileiras ou escolha um raio de 10, 25, 50 ou 100 km. Para o estado inteiro, deixe a cidade em branco.
+
+Ative **Busca avançada** para abrir **Refinar a busca** na etapa de período e modalidade. Confira a [cobertura e os limites](docs/Dobli-Busca-de-Emprego.md) e o [roteiro de teste](docs/Dobli-Previa.md).
+
 ## Dobli 5.13.5 · Oportunidades
 
 Em **Meu Dobli → Procurar emprego**, escolha o currículo e confirme a análise local. Quem ainda precisa criar ou completar o documento recebe orientação antes da busca. Escolha os cargos, a localização, o período e a modalidade. Toque em **Ver oportunidades** para abrir a página em tela cheia.
@@ -29,7 +35,7 @@ Entre em **Meu Dobli → Procurar emprego** ou use o botão no fluxo do currícu
 
 A pessoa pode abrir vagas, buscar posts no LinkedIn e analisar um anúncio. O Dobli não envia o currículo aos buscadores nem faz candidaturas. A preparação funciona offline. Consultar oportunidades atuais exige internet.
 
-O [guia de busca](docs/Dobli-Busca-de-Emprego.md) detalha as fontes, as opções do servidor, os limites e o teste `npm run test:employment`. O histórico da validação com fontes reais está no guia da versão 5.13.5.
+O [guia de busca](docs/Dobli-Busca-de-Emprego.md) detalha as fontes, as opções do servidor, os limites e o teste `npm run test:employment`. O histórico da validação com fontes reais está no guia da versão 5.13.6.
 
 ## Dobli 5.13.2 · Analisar vaga
 

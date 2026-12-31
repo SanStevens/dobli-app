@@ -1,4 +1,4 @@
-# Procurar emprego · Ciclo 13.5
+# Procurar emprego · Ciclo 13.6
 
 ## Como usar
 
@@ -12,13 +12,23 @@
 8. Em **Links de vagas**, escolha o cargo e procure **Posts e contratações** e abra uma pesquisa no LinkedIn ou Google. O site pode pedir login. Confira a data no post, em especial no intervalo de três dias. As buscas externas podem usar períodos aproximados.
 9. Volte aos filtros com **Voltar** ou **Editar filtros**. Use **Trocar cargo** para revisar as opções sugeridas. Para sair e descartar a sessão de busca, use o botão de fechar.
 
+## Filtros e resultados
+
+- Uma cidade brasileira reconhecida com UF no currículo pode aparecer como sugestão após a confirmação. A pessoa escolhe se aceita. Nada é enviado ao escolher o local.
+- **Ampliar região de busca** combina a cidade de referência com até quatro outras, inclusive de outras UFs. Escolher um raio substitui a lista manual. A distância entre coordenadas municipais é aproximada e em linha reta. Confira as cidades próximas antes de pesquisar. O app não mede tempo de viagem.
+- Escolha remotas no Brasil ou no Brasil e no exterior. Inclua Remote OK na revisão para pesquisar vagas internacionais compatíveis ou use o atalho global. Presencial e híbrido desligam a ampliação de remotas.
+- A aba de links permite escolher um destino por vez. Os sites têm filtros próprios e podem ignorar período, cidade ou modalidade. Confira as datas de posts especialmente nos períodos de 3 e 15 dias.
+- **Refinar a busca** aparece com a busca avançada. Contrato, escolaridade, experiência, jornada e inclusão usam termos do anúncio recebido. Salários usam limites mensais explícitos em reais. Esses filtros são locais. Se faltar informação, o anúncio recebe um aviso. **Exigir informações completas** elimina esses casos. A escolha de fonte restringe os serviços da consulta integrada.
+- A compatibilidade compara termos do anúncio com os campos do currículo. Nunca representa probabilidade de contratação. Os alertas de cobrança são pistas para revisão. Confira a autenticidade do anúncio original.
+- Ordene por compatibilidade, data, distância, região ou vagas ainda não vistas. Havendo mais de um grupo, refine por local. A falta de UF em um nome coincidente fica marcada para confirmação.
+
 ## Dados e consentimento
 
 O documento precisa de nome e de pelo menos um campo profissional preenchido. Formação, habilidades e projetos contam para primeiro emprego. Arquivo original, texto bruto pendente e foto não contam. A confirmação abre a análise local das informações preenchidas. As sugestões usam regras do Dobli, sem serviço externo de IA.
 
-A consulta integrada usa `roles`, `days`, `mode`, `country`, `region`, `place` e `sources`. As pesquisas externas incluem o cargo escolhido e filtros compatíveis com o destino. A cidade começa vazia. A validação rejeita números, e-mails, formatos comuns de links e combinações do nome do perfil. Texto livre ainda exige revisão. O pedido de busca não inclui o currículo, identificador do documento, credenciais do usuário, telefone, e-mail, foto ou arquivo.
+A consulta integrada usa `roles`, `days`, `mode`, `country`, `region`, `place` e `sources`. Os filtros brasileiros ampliados podem incluir `extra`, `radius` e `reach`. As pesquisas externas incluem o cargo escolhido e filtros compatíveis com o destino. A cidade começa vazia. A validação rejeita números, e-mails, formatos comuns de links e combinações do nome do perfil. Texto livre ainda exige revisão. O pedido de busca não inclui o currículo, identificador do documento, credenciais do usuário, telefone, e-mail, foto ou arquivo.
 
-A seleção de cargos, filtros e resultados vive só na memória durante a busca. Cancelar interrompe a espera e descarta respostas tardias. Uma consulta já enviada pode ter chegado ao serviço. O navegador e os sites abertos podem registrar visitas ou manter histórico. O Dobli não envia candidatura, não escreve a recrutadores e não usa uma sessão do LinkedIn para coletar conteúdo.
+Por padrão, os resultados ficam em memória. O botão de guardar salva uma configuração por espaço local. A nova configuração substitui a anterior. A pessoa pode salvar até 100 vagas e ocultar até 100 vagas e 100 empresas. A marcação de vistas dura até sair, salvo quando a pessoa ativa **Lembrar vagas vistas**. Nesse caso ficam até 100 links no aparelho. **Vagas salvas e histórico** permite remover favoritos, apagar a busca salva e limpar o histórico, inclusive as ocultações. As preferências ficam fora do currículo e da sincronização. Cancelar interrompe a espera e descarta respostas tardias. Uma consulta já enviada pode ter chegado ao serviço. O navegador e os sites abertos podem registrar visitas ou manter histórico. O Dobli não envia candidatura, não escreve a recrutadores e não usa uma sessão do LinkedIn para coletar conteúdo.
 
 ## Cobertura e manutenção da localização
 
@@ -27,6 +37,14 @@ A seleção de cargos, filtros e resultados vive só na memória durante a busca
 - O arquivo `regions.mjs` pode ser regenerado com `python3 scripts/job-regions.py` em ambiente Debian com `iso-codes`. A licença acompanha o HTML. Os dados geográficos são locais. O aplicativo não consulta GPS, IP para localização ou serviços de mapas.
 - `search-links.mjs` organiza o diretório de pesquisas. O modo integrado está configurado para Brasil, Estados Unidos, Canadá, México, Argentina, Chile, Colômbia, Peru, Uruguai, Equador, Bolívia e Paraguai. Fora do Brasil usa apenas a Joonow. A disponibilidade de resultados varia. Outros países usam a página de links. Motores externos podem ignorar algum filtro. Sempre conferir o anúncio.
 - Para a consulta integrada, a região deve ser identificável no retorno. Um município precisa coincidir com a cidade solicitada. Fontes de alcance mundial ficam de fora ao escolher uma região. A pesquisa descarta resultados sem dados suficientes para verificar o local selecionado.
+
+## Coordenadas e consumo
+
+A base usa o [CSV de municípios de Kelvin S. do Prado](https://github.com/kelvins/municipios-brasileiros/blob/main/csv/municipios.csv) sob [licença MIT](municipios-LICENSE.txt). Rode `node scripts/job-points.mjs municipios.csv` sempre que mudar a lista de cidades. O gerador confere a correspondência por UF e nome, incluindo 17 variações, e grava coordenadas com três casas decimais.
+
+A busca por raio usa consultas por UF e confere as cidades dos anúncios recebidos. Para muitas combinações de municípios e cargos, as consultas também são agrupadas por estado. Há um teto de 15 consultas à Joonow por busca. A cobertura pode ser parcial. O app recebe lotes progressivos. Até quatro consultas completas são reaproveitadas por dois minutos na mesma sessão. **Revisar fontes e buscar de novo** força nova consulta.
+
+A prévia exige `PREVIEW_LIMIT`. O editor comum aceita o vínculo opcional `SEARCH_LIMIT` para limitar a frequência da busca por IP. Esse vínculo precisa ser configurado na implantação. A branch não altera a produção.
 
 ## Manutenção
 

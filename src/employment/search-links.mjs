@@ -5,10 +5,12 @@ import { countryName, regionName } from "./geography.mjs";
 const languages = {
   pt: {
     locale: "pt-BR",
-    hiring: '("vaga" OR "estamos contratando" OR "oportunidade")',
+    hiring:
+      '("vaga" OR "estamos contratando" OR "contratação imediata" OR "venha fazer parte da nossa equipe" OR "oportunidade")',
     jobs: '("vaga" OR "emprego")',
     public: '("processo seletivo" OR "concurso" OR "vagas")',
-    local: '("estamos contratando" OR "vagas abertas" OR "trabalhe conosco")',
+    local:
+      '("estamos contratando" OR "nova unidade" OR "vagas abertas" OR "trabalhe conosco")',
     remote: "remoto",
     hybrid: "híbrido",
     onsite: "presencial",
@@ -90,7 +92,7 @@ export function linkedInPosts(filters, role) {
   return url("https://www.linkedin.com/search/results/content/", {
     keywords: query(words.hiring),
     sortBy: '"date_posted"',
-    ...(f.days === 3
+    ...([3, 15].includes(f.days)
       ? {}
       : {
           datePosted: JSON.stringify(
@@ -106,7 +108,7 @@ export function moreSearches(filters, role) {
       q: query(scope),
       hl: "pt-BR",
       gl: country.toLowerCase(),
-      tbs: "qdr:" + { 1: "d", 3: "d3", 7: "w", 30: "m" }[f.days],
+      tbs: "qdr:" + { 1: "d", 3: "d3", 7: "w", 15: "d15", 30: "m" }[f.days],
     });
   const boards =
     "site:jobs.lever.co OR site:job-boards.greenhouse.io OR site:jobs.ashbyhq.com";

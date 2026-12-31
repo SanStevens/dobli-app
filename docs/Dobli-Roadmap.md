@@ -1,8 +1,8 @@
 # Dobli · Roadmap de desenvolvimento
 
-**29 de dezembro de 2026**
+**31 de dezembro de 2026**
 
-Os ciclos 13.1 a 13.5 estão disponíveis na versão local 5.13.5. O roteiro de vagas foi testado com dados públicos e respostas simuladas. A implantação da versão web continua pendente.
+A versão 5.13.5 está na main e no site principal. A 5.13.6 segue em teste separado.
 O Ciclo 12.6 faz parte do editor 5.12.7, com as melhorias de formatação dos ciclos 12.3 e 12.4.
 O Ciclo 12.2 está em piloto web restrito. As pendências do Ciclo 11 e o painel administrativo permanecem em pausa. A edição local continua disponível sem conta ou conexão.
 
@@ -200,6 +200,12 @@ A página de links funciona offline até a pessoa abrir um destino. As consultas
 ### Ciclo 13.5 · Página Oportunidades
 
 O fluxo inicial verifica o currículo e reúne as escolhas. **Ver oportunidades** abre uma página própria com os links por categoria, a pesquisa integrada e a análise de vagas. A lista de links é local. Alternar entre links e resultados não repete a consulta. O botão de voltar retorna aos filtros. A busca em diários oficiais foi retirada do cliente e do servidor.
+
+### Ciclo 13.6 · Filtros e precisão
+
+A branch de testes inclui sugestão de cidade, municípios combinados, raio em linha reta, alcance das vagas remotas, cargos relacionados e filtros opcionais. A tela de oportunidades recebe resultados progressivos, indica informações ausentes e permite organizar, salvar e ocultar anúncios.
+
+O [guia de busca](Dobli-Busca-de-Emprego.md) registra os limites de cobertura. Antes da promoção, conferir o fluxo em aparelhos físicos, o consumo em carga e a configuração do limite de consultas. A publicação em produção depende de aprovação separada.
 
 ## Ciclo 14 · Lançamento oficial
 

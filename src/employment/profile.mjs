@@ -35,7 +35,7 @@ const occupations = [
   ],
   [
     /python|backend|back end|programador|desenvolved|engenharia de software/,
-    ["Desenvolvedor", "Programador", "Software Engineer"],
+    ["Desenvolvedor", "Programador", "Software Engineer", "Software Developer"],
   ],
   [
     /sql|power bi|analise de dados/,
@@ -43,7 +43,11 @@ const occupations = [
   ],
   [
     /excel|administrativ|planilha|escritorio/,
-    ["Auxiliar administrativo", "Assistente administrativo"],
+    [
+      "Auxiliar administrativo",
+      "Assistente administrativo",
+      "Auxiliar de escritório",
+    ],
   ],
   [
     /pesquisa de mercado|coleta de dados/,
@@ -51,11 +55,21 @@ const occupations = [
   ],
   [
     /venda|comercial|vendedor/,
-    ["Vendedor", "Consultor de vendas", "Assistente comercial"],
+    [
+      "Vendedor",
+      "Consultor de vendas",
+      "Consultor comercial",
+      "Atendente de vendas",
+      "Assistente comercial",
+    ],
   ],
   [
     /financ|contabil|fiscal/,
     ["Assistente financeiro", "Auxiliar contábil", "Assistente fiscal"],
+  ],
+  [
+    /advoga|juridic|direito/,
+    ["Advogado", "Analista jurídico", "Advogado associado"],
   ],
   [/juridic|direito|advoga/, ["Assistente jurídico", "Auxiliar jurídico"]],
   [
@@ -63,8 +77,14 @@ const occupations = [
     ["Assistente de marketing", "Social media"],
   ],
   [/professor|aulas|pedagog/, ["Auxiliar de sala", "Assistente pedagógico"]],
-  [/manicure|unha|esmaltacao/, ["Manicure", "Nail designer"]],
-  [/motorista|entrega/, ["Motorista", "Entregador"]],
+  [
+    /manicure|unha|esmaltacao/,
+    ["Manicure", "Nail designer", "Profissional de unhas"],
+  ],
+  [
+    /motorista|entrega/,
+    ["Motorista", "Condutor", "Motorista de entregas", "Entregador"],
+  ],
   [/cozinha|restaurante/, ["Auxiliar de cozinha", "Cozinheiro"]],
   [
     /limpeza|servicos gerais/,
@@ -83,6 +103,17 @@ export function revealsName(value, name) {
   return parts.length === 1
     ? terms.has(parts[0])
     : terms.has(parts[0]) && parts.slice(1).some((x) => terms.has(x));
+}
+export function related(value) {
+  return [
+    ...new Set(
+      occupations
+        .filter(([r]) => r.test(fold(value)))
+        .flatMap(([, list]) => list),
+    ),
+  ]
+    .filter((x) => fold(x) !== fold(value))
+    .slice(0, 5);
 }
 export function jobProfile(data, goal) {
   const usable = {};
